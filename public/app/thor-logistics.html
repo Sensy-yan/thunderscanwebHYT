@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Logistics Co DB — Thor Business Insights</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    .ai-page { display:flex; height:100vh; overflow:hidden; background:var(--bg); }
+    .ai-context-panel { width:300px; flex-shrink:0; background:var(--white); border-right:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
+    .ai-context-header { padding:18px 18px 14px; border-bottom:1px solid var(--border-2); }
+    .ai-context-logo { display:flex; align-items:center; gap:9px; margin-bottom:14px; }
+    .ai-context-logo-icon { width:30px; height:30px; background:linear-gradient(135deg,#d97706,#f59e0b); border-radius:8px; display:flex; align-items:center; justify-content:center; }
+    .ai-context-logo-name { font-size:0.88rem; font-weight:800; color:var(--navy); letter-spacing:-0.02em; }
+    .ai-score-tile { background:var(--bg); border-radius:var(--r-lg); padding:10px 12px; cursor:pointer; transition:all var(--t); border:1px solid transparent; }
+    .ai-score-tile:hover { border-color:#f59e0b44; background:#fef9ec44; }
+    .ai-score-val { font-size:1.4rem; font-weight:800; line-height:1; letter-spacing:-0.04em; }
+    .ai-score-lbl { font-size:0.65rem; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-tertiary); margin-top:3px; }
+    .ai-score-trend { font-size:0.65rem; margin-top:2px; }
+    /* KPI bar in chat panel */
+    .ai-kpi-bar { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:100%; max-width:700px; margin-bottom:28px; }
+    .ai-kpi-tile { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:14px 16px; cursor:pointer; transition:all var(--t); text-align:left; }
+    .ai-kpi-tile:hover { border-color:#f59e0b66; box-shadow:0 4px 16px rgba(245,158,11,0.10); transform:translateY(-1px); }
+    .ai-context-topics { padding:12px 14px 8px; flex:1; overflow-y:auto; }
+    .ai-context-topics::-webkit-scrollbar { width:3px; }
+    .ai-context-topics::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+    .ai-topic-label { font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-muted); padding:4px 4px 6px; }
+    .ai-topic-btn { width:100%; display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:var(--r-lg); border:none; background:transparent; cursor:pointer; text-align:left; transition:all var(--t); margin-bottom:2px; font-family:'Inter',sans-serif; }
+    .ai-topic-btn:hover { background:var(--bg-2); }
+    .ai-topic-btn.active { background:#fef9ec55; }
+    .ai-topic-icon { width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; }
+    .ai-topic-text { flex:1; }
+    .ai-topic-name { font-size:0.8rem; font-weight:600; color:var(--navy); }
+    .ai-topic-desc { font-size:0.68rem; color:var(--text-tertiary); margin-top:1px; }
+    .ai-topic-badge { font-size:0.62rem; font-weight:700; padding:2px 7px; border-radius:10px; flex-shrink:0; }
+    .ai-context-footer { padding:12px 14px; border-top:1px solid var(--border-2); display:flex; flex-direction:column; gap:2px; }
+    .ai-back-btn { display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--text-tertiary); font-size:0.78rem; font-weight:600; padding:7px 10px; border-radius:var(--r-lg); border:1px solid transparent; transition:all var(--t); }
+    .ai-back-btn:hover { background:var(--bg-2); color:var(--navy); }
+    .ai-chat-area { flex:1; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+    .ai-chat-topbar { background:var(--white); border-bottom:1px solid var(--border); padding:0 24px; height:56px; display:flex; align-items:center; gap:14px; flex-shrink:0; }
+    .ai-chat-topbar-icon { width:36px; height:36px; background:linear-gradient(135deg,#d97706,#f59e0b); border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .ai-chat-topbar h1 { font-size:0.96rem; font-weight:800; color:var(--navy); letter-spacing:-0.02em; }
+    .ai-welcome { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 24px; text-align:center; }
+    .ai-welcome h2 { font-size:1.6rem; font-weight:800; color:var(--navy); letter-spacing:-0.03em; margin-bottom:10px; }
+    .ai-welcome-sub { font-size:0.9rem; color:var(--text-muted); max-width:520px; line-height:1.6; margin-bottom:32px; }
+    .ai-starter-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; max-width:700px; width:100%; margin-bottom:28px; }
+    .ai-starter-card { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:16px 14px; cursor:pointer; text-align:left; transition:all var(--t); font-family:'Inter',sans-serif; }
+    .ai-starter-card:hover { border-color:#f59e0b; box-shadow:0 4px 16px rgba(245,158,11,0.12); transform:translateY(-1px); }
+    .ai-starter-card-icon { font-size:1.4rem; display:block; margin-bottom:8px; }
+    .ai-starter-card-title { font-size:0.82rem; font-weight:700; color:var(--navy); margin-bottom:4px; }
+    .ai-starter-card-desc { font-size:0.72rem; color:var(--text-muted); line-height:1.4; }
+    .ai-messages-wrap { flex:1; overflow-y:auto; padding:20px 24px; display:none; flex-direction:column; gap:20px; }
+    .ai-messages-wrap.visible { display:flex; }
+    .ai-welcome.hidden { display:none; }
+    .ai-msg-row { display:flex; gap:12px; align-items:flex-start; }
+    .ai-msg-row.user { flex-direction:row-reverse; }
+    .ai-msg-avatar-lg { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,#d97706,#f59e0b); display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:700; flex-shrink:0; }
+    .ai-msg-row.user .ai-msg-avatar-lg { background:linear-gradient(135deg,var(--navy),#1e40af); }
+    .ai-msg-content { max-width:72%; }
+    .ai-msg-row.user .ai-msg-content { align-items:flex-end; display:flex; flex-direction:column; }
+    .ai-msg-sender { font-size:0.7rem; font-weight:700; color:var(--text-muted); margin-bottom:4px; }
+    .ai-msg-bubble { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:12px 16px; font-size:0.84rem; line-height:1.6; color:var(--text); }
+    .ai-msg-row.user .ai-msg-bubble { background:linear-gradient(135deg,#d97706,#f59e0b); border:none; color:#fff; }
+    .ai-msg-time { font-size:0.65rem; color:var(--text-muted); margin-top:4px; }
+    .ai-input-zone { padding:16px 24px 20px; background:var(--white); border-top:1px solid var(--border); flex-shrink:0; }
+    .ai-quick-pills { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+    .ai-pill { background:var(--bg); border:1px solid var(--border); border-radius:999px; padding:5px 12px; font-size:0.75rem; font-weight:500; cursor:pointer; transition:all var(--t); font-family:'Inter',sans-serif; color:var(--text); }
+    .ai-pill:hover { border-color:#f59e0b; background:#fef9ec; color:#92400e; }
+    .ai-input-box { display:flex; align-items:flex-end; gap:10px; background:var(--bg); border:1px solid var(--border); border-radius:14px; padding:10px 14px; transition:all var(--t); }
+    .ai-input-box:focus-within { border-color:#f59e0b66; box-shadow:0 0 0 3px rgba(245,158,11,0.08); }
+    .ai-textarea { flex:1; border:none; background:transparent; resize:none; font-family:'Inter',sans-serif; font-size:0.875rem; line-height:1.5; color:var(--text); outline:none; min-height:24px; max-height:140px; }
+    .ai-input-actions { display:flex; align-items:flex-end; gap:6px; }
+    .ai-attach-btn { width:30px; height:30px; border:none; background:transparent; cursor:pointer; color:var(--text-muted); border-radius:8px; display:flex; align-items:center; justify-content:center; transition:all var(--t); }
+    .ai-attach-btn:hover { background:var(--bg-2); }
+    .ai-send-btn { width:34px; height:34px; border:none; background:linear-gradient(135deg,#d97706,#f59e0b); border-radius:10px; cursor:pointer; color:#fff; display:flex; align-items:center; justify-content:center; transition:all var(--t); flex-shrink:0; box-shadow:0 2px 8px rgba(245,158,11,0.35); }
+    .ai-send-btn:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(245,158,11,0.45); }
+    .ai-input-footer { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+    .ai-input-hint { font-size:0.68rem; color:var(--text-muted); }
+    .ai-kbd { background:var(--bg-2); border:1px solid var(--border); border-radius:4px; padding:1px 5px; font-family:'JetBrains Mono',monospace; font-size:0.65rem; }
+    .db-opt:hover { background:#f8fafc; }
+    .db-opt.active-db { background:#fff8ec !important; }
+    @media (max-width:768px) {
+      .ai-context-panel { display:none; }
+      .ai-starter-grid { grid-template-columns:1fr 1fr; }
+      .ai-input-zone { padding:12px 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="ts-shell">
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- ══ THOR SIDEBAR — Logistics (amber theme) ══ -->
+  <aside class="ts-sidebar thor-sidebar" style="--thor-accent:#f59e0b;">
+    <div class="ts-logo-block">
+      <a href="thor-logistics" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;">
+        <div class="ts-logo-icon" style="background:linear-gradient(135deg,#d97706,#f59e0b);"><i class="fas fa-truck"></i></div>
+        <div>
+          <div class="ts-logo-name">Thor</div>
+          <div class="ts-logo-tag">Business Insights AI</div>
+        </div>
+      </a>
+    </div>
+
+    <nav class="ts-nav">
+      <div class="ts-nav-section" style="margin-top:6px;">Insights</div>
+      <a href="#" class="ts-nav-link active" onclick="sidebarTopic(event,'ontime','What is our on-time delivery rate this month broken down by route and carrier? Which lanes have the most delays?')">
+        <span class="ico"><i class="fas fa-clock"></i></span> On-time delivery
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'fleet','What is the current utilization rate of our truck fleet? Which trucks are idle, in maintenance, or over-utilized?')">
+        <span class="ico"><i class="fas fa-truck"></i></span> Fleet utilization
+        <span class="ts-nav-badge" style="margin-left:auto;">Key</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'fuel','What is our total fuel cost this month per route and per truck? Which routes have the worst fuel efficiency?')">
+        <span class="ico"><i class="fas fa-gas-pump"></i></span> Fuel cost & efficiency
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'drivers','Which drivers have the best and worst safety and delivery performance scores this month?')">
+        <span class="ico"><i class="fas fa-id-card"></i></span> Driver performance
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'lanes','Which shipping lanes generate the highest revenue and margin this quarter? Which are unprofitable?')">
+        <span class="ico"><i class="fas fa-route"></i></span> Lane profitability
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'maintenance','Which trucks are due for maintenance this month? What is our unplanned downtime rate and cost?')">
+        <span class="ico"><i class="fas fa-wrench"></i></span> Maintenance & downtime
+        <span class="ts-nav-badge" style="margin-left:auto;background:rgba(200,35,51,0.2);color:#f87171;">Alert</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'customers','Who are our top 10 freight customers by revenue this quarter? What are their volume trends?')">
+        <span class="ico"><i class="fas fa-building"></i></span> Top freight customers
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'claims','How many cargo damage or loss claims were filed this month? What is the total claims cost and which routes have the most incidents?')">
+        <span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Cargo claims
+      </a>
+
+      <div class="ts-nav-section" style="margin-top:6px;">Tools</div>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+
+    <div class="ts-sidebar-footer">
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div>
+        </div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+      </div>
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i>
+      </div>
+    </div>
+  </aside>
+
+  <main class="ts-main" style="display:flex;flex-direction:column;overflow:hidden;">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="thor-db-dropdown" id="thorDbDropdown">
+          <button class="thor-db-trigger" onclick="toggleDbDropdown()" aria-haspopup="true">
+            <span class="thor-db-trigger-dot" style="background:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,0.2);"></span>
+            <div>
+              <div class="thor-topbar-title">Logistics Co DB</div>
+            </div>
+            <i class="fas fa-chevron-down thor-db-chevron"></i>
+          </button>
+          <div class="thor-db-menu" id="thorDbMenu">
+            <a href="thor-askdb" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#22c55e;"></span>
+              <span>Shopping DB</span>
+            </a>
+            <a href="thor-logistics" class="thor-db-item active">
+              <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+              <span>Logistics Co DB</span>
+            </a>
+            <a href="thor-realestate" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#8b5cf6;"></span>
+              <span>Real Estate DB</span>
+            </a>
+            <a href="thor-ib" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+              <span>Investment Banking DB</span>
+            </a>
+            <a href="thor-vc" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#10b981;"></span>
+              <span>Venture Capital DB</span>
+            </a>
+            <a href="thor-portcos" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#06b6d4;"></span>
+              <span>GSV PortCos Performance</span>
+            </a>
+          </div>
+        </div>
+        <a href="thor-talk2db-logistics" class="btn3 btn3-ghost btn3-sm" title="Fullscreen" style="text-decoration:none;display:flex;align-items:center;gap:5px;"><i class="fas fa-expand-alt"></i></a>
+      </div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <div class="mod-toggle">
+          <a class="mod-btn" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn active-thor" href="thor-askdb" style="text-decoration:none;">Thor</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="ai-chat-area">
+
+
+
+    <!-- Welcome screen -->
+    <div class="ai-welcome" id="aiWelcome">
+      <div class="thor-bot-icon"><i class="fas fa-robot" style="color:#fff;font-size:22px;"></i></div>
+      <h2>What would you like to know<br>about your fleet today?</h2>
+      <p class="ai-welcome-sub">Ask any question about shipments, routes, drivers, fuel costs, or fleet performance — in plain English. I query your live Logistics Co DB instantly.</p>
+
+      <div class="ai-starter-grid">
+        <button class="ai-starter-card" onclick="sendMsg('What are our top 10 most profitable shipping lanes this quarter by revenue and margin?')">
+          <span class="ai-starter-card-icon">🛣️</span>
+          <div class="ai-starter-card-title">Most profitable lanes</div>
+          <div class="ai-starter-card-desc">Revenue and margin by corridor this quarter</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which trucks are overdue for scheduled maintenance this month?')">
+          <span class="ai-starter-card-icon">🔧</span>
+          <div class="ai-starter-card-title">Maintenance due</div>
+          <div class="ai-starter-card-desc">Trucks overdue for scheduled service</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is our on-time delivery rate this month and which routes have the most delays?')">
+          <span class="ai-starter-card-icon">⏱️</span>
+          <div class="ai-starter-card-title">On-time delivery rate</div>
+          <div class="ai-starter-card-desc">Breakdown by route and carrier</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which drivers have the best safety scores and delivery performance this month?')">
+          <span class="ai-starter-card-icon">👷</span>
+          <div class="ai-starter-card-title">Top driver performance</div>
+          <div class="ai-starter-card-desc">Safety scores and on-time ratings</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is our total fuel cost per mile by route this month?')">
+          <span class="ai-starter-card-icon">⛽</span>
+          <div class="ai-starter-card-title">Fuel cost by route</div>
+          <div class="ai-starter-card-desc">Cost per mile and efficiency analysis</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('How many cargo claims or damage incidents were filed this month and what is the total cost?')">
+          <span class="ai-starter-card-icon">📋</span>
+          <div class="ai-starter-card-title">Cargo claims this month</div>
+          <div class="ai-starter-card-desc">Incidents, damage costs and liability</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="ai-messages-wrap" id="aiMessages"></div>
+
+    <div class="ai-input-zone">
+      <div class="ai-quick-pills" id="aiQuickPills">
+        <button class="ai-pill" onclick="sendMsg('Show me fleet utilization by region this week.')">Fleet utilization</button>
+        <button class="ai-pill" onclick="sendMsg('Which shipments are currently delayed and why?')">Delayed shipments</button>
+        <button class="ai-pill" onclick="sendMsg('What is the cost per mile trend over the last 6 months?')">Cost per mile trend</button>
+        <button class="ai-pill" onclick="sendMsg('Which customers have the highest freight volume this month?')">Top freight customers</button>
+        <button class="ai-pill" onclick="sendMsg('How many trucks are idle right now and in which depots?')">Idle trucks</button>
+      </div>
+      <div class="ai-input-box">
+        <textarea id="aiTextarea" class="ai-textarea" rows="3"
+          placeholder="Ask about shipments, routes, drivers, fuel, fleet performance…"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <div class="ai-input-actions">
+          <button class="ai-attach-btn" title="Attach context"><i class="fas fa-paperclip"></i></button>
+          <button class="ai-send-btn" id="aiSendBtn" onclick="sendFromInput()" aria-label="Send">
+            <i class="fas fa-paper-plane" style="font-size:13px;margin-left:1px;"></i>
+          </button>
+        </div>
+      </div>
+      <div class="ai-input-footer">
+        <div class="ai-input-hint">Press <span class="ai-kbd">Enter</span> to send &nbsp;·&nbsp; <span class="ai-kbd">Shift+Enter</span> for new line</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);"><i class="fas fa-lock" style="font-size:9px;"></i> Responses based on your scan data only</div>
+      </div>
+    </div>
+  </div><!-- /chat area -->
+  </main>
+</div><!-- /ts-shell -->
+
+<!-- DEMO MODAL -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">You're currently in <strong>Demo Mode</strong>. Connect your real database to unlock live AI business insights.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai"><i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+
+<script>
+function toggleDbDropdown() {
+  const dd = document.getElementById("thorDbDropdown");
+  dd.classList.toggle("open");
+}
+document.addEventListener("click", function(e) {
+  const dd = document.getElementById("thorDbDropdown");
+  if (dd && !dd.contains(e.target)) dd.classList.remove("open");
+});
+
+const RESPONSES = {
+  ontime: `<strong>On-Time Delivery Report — February 2026 MTD</strong><br><br>
+<strong>Overall OTD Rate: <span style="color:#d97706;">94.2%</span></strong> (industry benchmark: 91%) — above target ✅<br><br>
+<strong>By top lanes:</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Lane</th><th style="text-align:right;">OTD%</th><th style="text-align:right;">Avg Delay</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Houston → Dallas</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">97.8%</td><td style="text-align:right;">0.4h</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Chicago → Atlanta</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">95.1%</td><td style="text-align:right;">1.1h</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">LA → Phoenix</td><td style="text-align:right;color:var(--med);font-weight:600;">88.3%</td><td style="text-align:right;">3.2h</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Seattle → Portland</td><td style="text-align:right;color:var(--crit);font-weight:600;">82.1%</td><td style="text-align:right;">5.7h</td></tr>
+</table>
+<strong>💡 Insight:</strong> Seattle→Portland is your most delayed lane — winter weather + I-5 construction. Consider rerouting via SR-14 to recover 2–3 hours average. LA→Phoenix delays are driver-related (2 drivers with low scores on that corridor).`,
+
+  fleet: `<strong>Fleet Utilization — February 2026</strong><br><br>
+<strong>Overall utilization: <span style="color:#d97706;">81%</span></strong> (target: 85%) — 4pts below target ⚠️<br><br>
+• <strong style="color:#2D6A4F;">Active / In-transit:</strong> 412 trucks (81%)<br>
+• <strong style="color:var(--med);">Idle at depot:</strong> 63 trucks (12%) — 28 in Houston, 18 in Chicago, 17 elsewhere<br>
+• <strong style="color:var(--crit);">In maintenance:</strong> 34 trucks (7%) — 11 unplanned breakdowns<br><br>
+<strong>💡 Recommendation:</strong> The 28 idle trucks in Houston correlate with 3 major customers reducing spot freight orders this month. Consider cross-docking these trucks to the Chicago–Atlanta corridor where capacity is tightest.`,
+
+  fuel: `<strong>Fuel Cost & Efficiency — February 2026 MTD</strong><br><br>
+<strong>Total fuel spend: <span style="color:#dc2626;">$1.24M</span></strong> ($0.52/mile avg, up $0.04 vs January)<br><br>
+<strong>Worst efficiency routes (highest cost/mile):</strong><br>
+1. Seattle → Portland — $0.71/mile (mountain terrain + idling delays)<br>
+2. Miami → Orlando — $0.68/mile (stop-and-go urban distribution)<br>
+3. LA → Las Vegas — $0.65/mile (Grade climbs on I-15)<br><br>
+<strong>Best efficiency routes:</strong><br>
+1. Dallas → Houston — $0.38/mile (flat, high-volume, short-haul)<br>
+2. Indianapolis → Columbus — $0.41/mile<br><br>
+<strong>💡 Insight:</strong> Fuel is 30% of operating cost. The top 3 inefficient routes account for $280K of the monthly fuel bill. Installing real-time idle-reduction alerts on those corridors could save $40–60K/month.`,
+
+  drivers: `<strong>Driver Performance Scorecard — February 2026</strong><br><br>
+<strong>Fleet average safety score: 87/100</strong><br><br>
+<strong>🏆 Top 5 drivers this month:</strong><br>
+1. Marcus T. — Score 98 · 0 incidents · 99.1% OTD<br>
+2. Sandra K. — Score 96 · 0 incidents · 98.4% OTD<br>
+3. James W. — Score 95 · 0 incidents · 97.8% OTD<br>
+4. Priya M. — Score 94 · 0 incidents · 97.2% OTD<br>
+5. Carlos R. — Score 93 · 0 incidents · 96.8% OTD<br><br>
+<strong>⚠️ Drivers needing coaching (score below 75):</strong><br>
+• Driver #D-4412 — Score 68 · 3 hard-braking events · 81% OTD<br>
+• Driver #D-3891 — Score 71 · 2 speeding incidents · 84% OTD<br><br>
+<strong>💡 Recommendation:</strong> Drivers below 75 are 3× more likely to file cargo claims. Schedule coaching sessions before assigning high-value freight routes.`,
+
+  lanes: `<strong>Lane Profitability — Q1 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Lane</th><th style="text-align:right;">Revenue</th><th style="text-align:right;">Margin</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Houston → Dallas (backhaul)</td><td style="text-align:right;font-weight:600;">$842K</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">34%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Chicago → Atlanta</td><td style="text-align:right;font-weight:600;">$631K</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">29%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">LA → Phoenix</td><td style="text-align:right;font-weight:600;">$418K</td><td style="text-align:right;color:var(--med);font-weight:600;">18%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Seattle → Portland</td><td style="text-align:right;font-weight:600;">$287K</td><td style="text-align:right;color:var(--crit);font-weight:600;">6%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Miami → Orlando</td><td style="text-align:right;font-weight:600;">$194K</td><td style="text-align:right;color:var(--crit);font-weight:600;">-4%</td></tr>
+</table>
+<strong>💡 Insight:</strong> Miami→Orlando is loss-making at −4% margin. Primary driver: urban last-mile congestion adds 2.1 hours per run. Consider sub-contracting this lane to a local carrier or adding a fuel surcharge to the 3 customers on this route.`,
+
+  maintenance: `<strong>Maintenance & Downtime Alert — February 2026</strong><br><br>
+<strong>🔴 Overdue for scheduled maintenance (14 trucks):</strong><br>
+• Truck #T-1042 — 12,400 miles overdue (oil/filters) — Houston depot<br>
+• Truck #T-0887 — 9,800 miles overdue (brake inspection) — Chicago depot<br>
+• Truck #T-1156, T-1203, T-1244 — tire rotation overdue — Dallas depot<br>
++ 9 more trucks 500–3,000 miles past service interval<br><br>
+<strong>🟠 Unplanned breakdowns this month: 11</strong><br>
+Total unplanned downtime cost: <strong style="color:var(--crit);">$84,200</strong><br>
+Average breakdown delay per incident: 6.4 hours<br><br>
+<strong>💡 Recommendation:</strong> Preventive maintenance ROI is strong — each unplanned breakdown costs $7,655 avg vs $1,200 for scheduled service. Scheduling the 14 overdue trucks this week could prevent 4–6 additional breakdowns in March.`,
+
+  customers: `<strong>Top Freight Customers — Q1 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">#</th><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Customer</th><th style="text-align:right;">Revenue</th><th style="text-align:right;">Loads</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">1</td><td style="padding:5px 0;font-weight:600;">AmeriFreight Corp</td><td style="text-align:right;color:#d97706;font-weight:600;">$1.24M</td><td style="text-align:right;">412</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">2</td><td style="padding:5px 0;font-weight:600;">Gulf Coast Distributors</td><td style="text-align:right;color:#d97706;font-weight:600;">$890K</td><td style="text-align:right;">298</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">3</td><td style="padding:5px 0;font-weight:600;">Midwest Supply Chain</td><td style="text-align:right;color:#d97706;font-weight:600;">$641K</td><td style="text-align:right;">214</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">4</td><td style="padding:5px 0;font-weight:600;">Pacific Rim Imports</td><td style="text-align:right;color:#d97706;font-weight:600;">$487K</td><td style="text-align:right;">163</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">5</td><td style="padding:5px 0;font-weight:600;">Texas Steel Works</td><td style="text-align:right;color:#d97706;font-weight:600;">$312K</td><td style="text-align:right;">104</td></tr>
+</table>
+<strong>💡 Insight:</strong> AmeriFreight accounts for 30% of Q1 revenue — key account risk. Their load volume dropped 12% vs Q4 2025; worth a proactive QBR to ensure contract renewal and identify expansion opportunities.`,
+
+  claims: `<strong>Cargo Claims & Incidents — February 2026</strong><br><br>
+<strong>Total claims filed: <span style="color:var(--crit);">23</span></strong> (vs 18 in January — <strong>↑ +28%</strong>)<br>
+Total claims cost: <strong style="color:var(--crit);">$142,400</strong><br><br>
+<strong>By type:</strong><br>
+• Damage in transit: 14 claims ($89,200) — mainly Electronics & Fragile goods<br>
+• Shortage / missing items: 6 claims ($41,100)<br>
+• Theft: 3 claims ($12,100) — all on the I-10 corridor (Houston↔El Paso)<br><br>
+<strong>Top incident routes:</strong><br>
+1. Houston → El Paso: 8 claims (I-10 high-theft zone)<br>
+2. LA → Phoenix: 6 claims (harsh braking incidents — see driver scores)<br><br>
+<strong>💡 Recommendation:</strong> I-10 Houston→El Paso has a 3× claims rate vs fleet average. Consider adding GPS cargo seals and mandating 2-driver teams for high-value loads on this corridor.`,
+};
+
+function getResponse(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('on-time') || m.includes('delivery rate') || m.includes('late') || m.includes('delay') || m.includes('otd')) return RESPONSES.ontime;
+  if (m.includes('fleet') || m.includes('utiliz') || m.includes('idle') || m.includes('truck') && m.includes('status')) return RESPONSES.fleet;
+  if (m.includes('fuel') || m.includes('mpg') || m.includes('per mile') || m.includes('efficiency')) return RESPONSES.fuel;
+  if (m.includes('driver') || m.includes('safety score') || m.includes('performance') && m.includes('driver')) return RESPONSES.drivers;
+  if (m.includes('lane') || m.includes('corridor') || m.includes('profitable') || m.includes('margin') && m.includes('route')) return RESPONSES.lanes;
+  if (m.includes('maintenance') || m.includes('breakdown') || m.includes('downtime') || m.includes('service') && m.includes('truck')) return RESPONSES.maintenance;
+  if (m.includes('customer') || m.includes('shipper') || m.includes('account') || m.includes('client')) return RESPONSES.customers;
+  if (m.includes('claim') || m.includes('damage') || m.includes('incident') || m.includes('loss') || m.includes('theft')) return RESPONSES.claims;
+  if (m.includes('route') || m.includes('shipment')) return RESPONSES.lanes;
+  if (m.includes('truck') || m.includes('vehicle')) return RESPONSES.fleet;
+  return `I've looked at your Logistics Co DB data for that question.<br><br>
+Based on February 2026 data — <strong>$4.1M freight revenue, 2,847 active shipments, 94.2% OTD, 81% fleet utilization</strong> — here are the key insights:<br><br>
+• <strong>On-time delivery</strong> at 94.2% is above industry benchmark (91%) ✅<br>
+• <strong>Biggest risk</strong>: 14 trucks overdue for maintenance — potential $84K+ unplanned downtime exposure<br>
+• <strong>Cost opportunity</strong>: Miami→Orlando lane is loss-making at −4% margin<br>
+• <strong>Key customer</strong>: AmeriFreight (30% of revenue) showing −12% volume trend — needs attention<br><br>
+Would you like me to drill into a specific route, driver, customer, or cost area?`;
+}
+
+let messageCount = 0;
+function getNow() { const d = new Date(); return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+
+function appendMessage(role, html) {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-msg-row ' + role;
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.innerHTML = role === 'bot' ? '<i class="fas fa-truck"></i>' : 'IS';
+  const content = document.createElement('div');
+  content.className = 'ai-msg-content';
+  const sender = document.createElement('div');
+  sender.className = 'ai-msg-sender';
+  sender.textContent = role === 'bot' ? 'Thor AI' : 'Isaac Shi';
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-msg-bubble';
+  bubble.innerHTML = html;
+  const time = document.createElement('div');
+  time.className = 'ai-msg-time';
+  time.textContent = getNow();
+  content.appendChild(sender); content.appendChild(bubble); content.appendChild(time);
+  row.appendChild(avatar); row.appendChild(content);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function sendMsg(msg) {
+  const welcome = document.getElementById('aiWelcome');
+  const msgs = document.getElementById('aiMessages');
+  if (!msgs.classList.contains('visible')) {
+    welcome.classList.add('hidden');
+    msgs.classList.add('visible');
+    document.getElementById('aiQuickPills').style.display = 'none';
+  }
+  appendMessage('user', msg);
+  messageCount++;
+  setTimeout(() => {
+    appendMessage('bot', getResponse(msg));
+    document.getElementById('aiTextarea').focus();
+  }, 900 + Math.random() * 800);
+}
+
+function sendFromInput() {
+  const ta = document.getElementById('aiTextarea');
+  const val = ta.value.trim();
+  if (!val) return;
+  ta.value = ''; ta.style.height = '';
+  sendMsg(val);
+}
+
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFromInput(); } }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 140) + 'px'; }
+
+function setTopic(btn, msg) {
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  sendMsg(msg);
+}
+
+function sidebarTopic(e, topicId, msg) {
+  e.preventDefault();
+  document.querySelectorAll('.ts-nav .ts-nav-link').forEach(l => {
+    if (l.href && l.href.includes('#')) l.classList.remove('active');
+  });
+  e.currentTarget.classList.add('active');
+  sendMsg(msg);
+}
+
+function askAbout(msg) { sendMsg(msg); document.getElementById('aiTextarea').focus(); }
+
+function clearChat() {
+  document.getElementById('aiMessages').innerHTML = '';
+  document.getElementById('aiMessages').classList.remove('visible');
+  document.getElementById('aiWelcome').classList.remove('hidden');
+  document.getElementById('aiQuickPills').style.display = '';
+  messageCount = 0;
+}
+
+function toggleSidebar() {
+  var sb = document.querySelector('.ts-sidebar');
+  var ov = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb = document.querySelector('.ts-sidebar');
+  var ov = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if (btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+function toggleUserPill(e) {
+  e.stopPropagation();
+  document.getElementById('userPopup').classList.toggle('open');
+}
+document.addEventListener('click', () => {
+  const p = document.getElementById('userPopup');
+  if (p) p.classList.remove('open');
+});
+function openDemoModal()  { document.getElementById('demoModalOverlay').classList.add('open'); document.body.style.overflow='hidden'; }
+function closeDemoModal() { document.getElementById('demoModalOverlay').classList.remove('open'); document.body.style.overflow=''; }
+function closeDemoModalOnBg(e) { if (e.target===document.getElementById('demoModalOverlay')) closeDemoModal(); }
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeDemoModal(); });
+
+window.addEventListener('load', () => { document.getElementById('aiTextarea').focus(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Fund Performance — Section Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg, #f8fafc);
+      display: flex; align-items: flex-start; justify-content: center;
+      padding: 32px 24px; min-height: 100vh;
+    }
+
+    /* ── SECTION CARD (same shell as dashboard sections) ── */
+    .fp-card {
+      width: 100%; max-width: 780px;
+      background: var(--white, #fff);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    /* ── CARD HEADER ── */
+    .fp-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--border-2, #f1f5f9);
+    }
+    .fp-header-icon {
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; color: #fff;
+    }
+    .fp-header-title { font-size: 0.88rem; font-weight: 800; color: var(--navy, #0f172a); letter-spacing: -0.02em; flex: 1; }
+    .fp-header-sub   { font-size: 0.65rem; color: var(--text-muted, #94a3b8); margin-top: 1px; }
+    .fp-header-date  {
+      font-size: 0.68rem; font-weight: 600; color: var(--text-tertiary, #64748b);
+      background: var(--bg-2, #f8fafc); border: 1px solid var(--border-2, #f1f5f9);
+      border-radius: 6px; padding: 3px 8px; white-space: nowrap;
+    }
+
+    /* ── KPI STRIP ── */
+    .fp-kpi-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border-2, #f1f5f9);
+    }
+    .fp-kpi {
+      padding: 12px 14px;
+      border-right: 1px solid var(--border-2, #f1f5f9);
+    }
+    .fp-kpi:last-child { border-right: none; }
+    .fp-kpi-label {
+      font-size: 0.58rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-muted, #94a3b8); margin-bottom: 4px;
+    }
+    .fp-kpi-val {
+      font-size: 1.05rem; font-weight: 900; color: var(--navy, #0f172a);
+      letter-spacing: -0.03em; line-height: 1;
+    }
+    .fp-kpi-val.blue  { color: #2563eb; }
+    .fp-kpi-val.green { color: #059669; }
+    .fp-kpi-arrow { font-size: 0.72rem; margin-left: 2px; }
+
+    /* ── METRICS TABLE ── */
+    .fp-table { width: 100%; border-collapse: collapse; }
+
+    .fp-table-section-head td {
+      padding: 8px 14px 5px;
+      font-size: 0.58rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-muted, #94a3b8);
+      background: var(--bg, #f8fafc);
+      border-top: 1px solid var(--border-2, #f1f5f9);
+      border-bottom: 1px solid var(--border-2, #f1f5f9);
+    }
+    .fp-table-section-head td:first-child { padding-left: 14px; }
+
+    .fp-col-head {
+      font-size: 0.58rem; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--text-muted, #94a3b8);
+      text-align: right; white-space: nowrap;
+    }
+    .fp-col-head:first-child { text-align: left; }
+
+    .fp-row { border-bottom: 1px solid var(--border-2, #f1f5f9); transition: background 0.12s; }
+    .fp-row:last-child { border-bottom: none; }
+    .fp-row:hover { background: var(--bg, #f8fafc); }
+
+    .fp-row td { padding: 9px 14px; vertical-align: middle; }
+    .fp-metric-name {
+      font-size: 0.77rem; font-weight: 500; color: var(--text-secondary, #475569);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .fp-help {
+      width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+      background: var(--bg-2, #f1f5f9); border: 1px solid var(--border-2, #e2e8f0);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.55rem; color: var(--text-muted, #94a3b8); cursor: help;
+    }
+    .fp-val {
+      font-size: 0.78rem; font-weight: 700; text-align: right;
+      color: #2563eb; text-decoration: none; display: block;
+    }
+    .fp-val.green  { color: #059669; }
+    .fp-val.muted  { color: var(--text-muted, #94a3b8); }
+    .fp-val.dark   { color: var(--navy, #0f172a); }
+
+    /* ── FOOTER ── */
+    .fp-footer {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-2, #f1f5f9);
+      background: var(--bg, #f8fafc);
+    }
+    .fp-footer-note {
+      font-size: 0.63rem; color: var(--text-muted, #94a3b8); flex: 1; line-height: 1.4;
+    }
+    .fp-footer-note strong { color: var(--text-tertiary, #64748b); font-weight: 600; }
+    .fp-export-btn {
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 12px; border-radius: 7px;
+      background: var(--navy, #0f172a); color: #fff;
+      font-size: 0.68rem; font-weight: 700; border: none; cursor: pointer;
+      transition: background 0.15s; white-space: nowrap; font-family: 'Inter', sans-serif;
+    }
+    .fp-export-btn:hover { background: #1e293b; }
+  </style>
+</head>
+<body>
+
+  <!-- ── FUND PERFORMANCE SECTION CARD ── -->
+  <div class="fp-card">
+
+    <!-- Header -->
+    <div class="fp-header">
+      <div class="fp-header-icon"><i class="fas fa-chart-line"></i></div>
+      <div>
+        <div class="fp-header-title">Fund Performance</div>
+        <div class="fp-header-sub">GSV Investors II, LP · Fund</div>
+      </div>
+      <div class="fp-header-date"><i class="fas fa-calendar-alt" style="margin-right:4px; font-size:9px;"></i>As of 03/01/2026</div>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="fp-kpi-strip">
+      <div class="fp-kpi">
+        <div class="fp-kpi-label">Total Value</div>
+        <div class="fp-kpi-val">$126.1M</div>
+      </div>
+      <div class="fp-kpi">
+        <div class="fp-kpi-label">Total Invested</div>
+        <div class="fp-kpi-val">$51.8M</div>
+      </div>
+      <div class="fp-kpi">
+        <div class="fp-kpi-label">MOIC</div>
+        <div class="fp-kpi-val blue">2.44× <span class="fp-kpi-arrow">↗</span></div>
+      </div>
+      <div class="fp-kpi">
+        <div class="fp-kpi-label">Deal IRR</div>
+        <div class="fp-kpi-val green">49.83% <span class="fp-kpi-arrow">↗</span></div>
+      </div>
+    </div>
+
+    <!-- Tables -->
+    <table class="fp-table">
+
+      <!-- Section 1 header row -->
+      <thead>
+        <tr class="fp-table-section-head">
+          <td>Return Multiples</td>
+          <td class="fp-col-head">LP only</td>
+          <td class="fp-col-head">Total Fund</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="fp-row">
+          <td><div class="fp-metric-name">TVPI </div></td>
+          <td><span class="fp-val dark">1.81×</span></td>
+          <td><span class="fp-val dark">2.02×</span></td>
+        </tr>
+        <tr class="fp-row">
+          <td><div class="fp-metric-name">DPI </div></td>
+          <td><span class="fp-val muted">0.00×</span></td>
+          <td><span class="fp-val muted">0.00×</span></td>
+        </tr>
+        <tr class="fp-row">
+          <td><div class="fp-metric-name">RVPI </div></td>
+          <td><span class="fp-val dark">1.81×</span></td>
+          <td><span class="fp-val dark">2.02×</span></td>
+        </tr>
+        <tr class="fp-row">
+          <td><div class="fp-metric-name">Net IRR </div></td>
+          <td><span class="fp-val green">33.58%</span></td>
+          <td><span class="fp-val green">40.74%</span></td>
+        </tr>
+      </tbody>
+
+      <!-- Section 2 header row -->
+      <thead>
+        <tr class="fp-table-section-head">
+          <td>Capital Values</td>
+          <td class="fp-col-head">LP only</td>
+          <td class="fp-col-head">Total Fund</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="fp-row">
+          <td><div class="fp-metric-name">Total Value </div></td>
+          <td><span class="fp-val">$107,294,530.65</span></td>
+          <td><span class="fp-val">$126,092,109.53</span></td>
+        </tr>
+        <tr class="fp-row">
+          <td><div class="fp-metric-name">Net Asset Value </div></td>
+          <td><span class="fp-val">$107,294,530.65</span></td>
+          <td><span class="fp-val">$125,946,043.52</span></td>
+        </tr>
+        <tr class="fp-row">
+          <td><div class="fp-metric-name">Distributions </div></td>
+          <td><span class="fp-val muted">$0.00</span></td>
+          <td><span class="fp-val">$146,066.01</span></td>
+        </tr>
+        <tr class="fp-row">
+          <td><div class="fp-metric-name">Capital Contributions </div></td>
+          <td><span class="fp-val">$59,329,906.30</span></td>
+          <td><span class="fp-val">$62,415,781.30</span></td>
+        </tr>
+      </tbody>
+
+    </table>
+
+    <!-- Footer -->
+    <div class="fp-footer">
+      <div class="fp-footer-note">
+        <strong>Last updated Sep 30, 2025.</strong> Preliminary — excludes carry, subsequent closes, accruals &amp; valuation changes.
+      </div>
+      <button class="fp-export-btn"><i class="fas fa-download" style="font-size:9px;"></i> Export</button>
+    </div>
+
+  </div><!-- /fp-card -->
+
+</body>
+</html>

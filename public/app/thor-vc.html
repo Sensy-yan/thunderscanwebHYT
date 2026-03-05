@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Venture Capital DB — Thor Business Insights</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    .ai-chat-area { flex:1; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+    .ai-welcome { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 24px; text-align:center; }
+    .ai-welcome h2 { font-size:1.6rem; font-weight:800; color:var(--navy); letter-spacing:-0.03em; margin-bottom:10px; }
+    .ai-welcome-sub { font-size:0.9rem; color:var(--text-muted); max-width:540px; line-height:1.6; margin-bottom:32px; }
+    .ai-welcome.hidden { display:none; }
+    .ai-starter-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; max-width:700px; width:100%; margin-bottom:28px; }
+    .ai-starter-card { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:16px 14px; cursor:pointer; text-align:left; transition:all var(--t); font-family:'Inter',sans-serif; }
+    .ai-starter-card:hover { border-color:#10b981; box-shadow:0 4px 16px rgba(16,185,129,0.12); transform:translateY(-1px); }
+    .ai-starter-card-icon { font-size:1.4rem; display:block; margin-bottom:8px; }
+    .ai-starter-card-title { font-size:0.82rem; font-weight:700; color:var(--navy); margin-bottom:4px; }
+    .ai-starter-card-desc { font-size:0.72rem; color:var(--text-muted); line-height:1.4; }
+    .ai-messages-wrap { flex:1; overflow-y:auto; padding:20px 24px; display:none; flex-direction:column; gap:20px; }
+    .ai-messages-wrap.visible { display:flex; }
+    .ai-msg-row { display:flex; gap:12px; align-items:flex-start; }
+    .ai-msg-row.user { flex-direction:row-reverse; }
+    .ai-msg-avatar-lg { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,#065f46,#10b981); display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:700; flex-shrink:0; }
+    .ai-msg-row.user .ai-msg-avatar-lg { background:linear-gradient(135deg,var(--navy),#1e40af); }
+    .ai-msg-content { max-width:72%; }
+    .ai-msg-row.user .ai-msg-content { align-items:flex-end; display:flex; flex-direction:column; }
+    .ai-msg-sender { font-size:0.7rem; font-weight:700; color:var(--text-muted); margin-bottom:4px; }
+    .ai-msg-bubble { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:12px 16px; font-size:0.84rem; line-height:1.6; color:var(--text); }
+    .ai-msg-row.user .ai-msg-bubble { background:linear-gradient(135deg,#065f46,#059669); border:none; color:#fff; }
+    .ai-msg-time { font-size:0.65rem; color:var(--text-muted); margin-top:4px; }
+    .ai-input-zone { padding:16px 24px 20px; background:var(--white); border-top:1px solid var(--border); flex-shrink:0; }
+    .ai-quick-pills { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+    .ai-pill { background:var(--bg); border:1px solid var(--border); border-radius:999px; padding:5px 12px; font-size:0.75rem; font-weight:500; cursor:pointer; transition:all var(--t); font-family:'Inter',sans-serif; color:var(--text); }
+    .ai-pill:hover { border-color:#10b981; background:rgba(16,185,129,0.05); color:#065f46; }
+    .ai-input-box { display:flex; align-items:flex-end; gap:10px; background:var(--bg); border:1px solid var(--border); border-radius:14px; padding:10px 14px; transition:all var(--t); }
+    .ai-input-box:focus-within { border-color:rgba(16,185,129,0.5); box-shadow:0 0 0 3px rgba(16,185,129,0.08); }
+    .ai-textarea { flex:1; border:none; background:transparent; resize:none; font-family:'Inter',sans-serif; font-size:0.875rem; line-height:1.5; color:var(--text); outline:none; min-height:24px; max-height:140px; }
+    .ai-input-actions { display:flex; align-items:flex-end; gap:6px; }
+    .ai-attach-btn { width:30px; height:30px; border:none; background:transparent; cursor:pointer; color:var(--text-muted); border-radius:8px; display:flex; align-items:center; justify-content:center; transition:all var(--t); }
+    .ai-attach-btn:hover { background:var(--bg-2); }
+    .ai-send-btn { width:34px; height:34px; border:none; background:linear-gradient(135deg,#065f46,#059669); border-radius:10px; cursor:pointer; color:#fff; display:flex; align-items:center; justify-content:center; transition:all var(--t); flex-shrink:0; box-shadow:0 2px 8px rgba(5,150,105,0.35); }
+    .ai-send-btn:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(5,150,105,0.45); }
+    .ai-input-footer { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+    .ai-input-hint { font-size:0.68rem; color:var(--text-muted); }
+    .ai-kbd { background:var(--bg-2); border:1px solid var(--border); border-radius:4px; padding:1px 5px; font-family:'JetBrains Mono',monospace; font-size:0.65rem; }
+    @media (max-width:768px) {
+      .ai-starter-grid { grid-template-columns:1fr 1fr; }
+      .ai-input-zone { padding:12px 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="ts-shell">
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- ══ THOR SIDEBAR — Venture Capital (emerald theme) ══ -->
+  <aside class="ts-sidebar thor-sidebar" style="--thor-accent:#10b981;">
+    <div class="ts-logo-block">
+      <a href="thor-vc" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;">
+        <div class="ts-logo-icon" style="background:linear-gradient(135deg,#065f46,#10b981);"><i class="fas fa-seedling"></i></div>
+        <div>
+          <div class="ts-logo-name">Thor</div>
+          <div class="ts-logo-tag">Business Insights AI</div>
+        </div>
+      </a>
+    </div>
+
+    <nav class="ts-nav">
+      <div class="ts-nav-section" style="margin-top:6px;">Portfolio Intelligence</div>
+      <a href="#" class="ts-nav-link active" onclick="sidebarTopic(event,'portfolio','Which portfolio companies are the top performers by MOIC and ARR growth? Which are at risk?')">
+        <span class="ico"><i class="fas fa-briefcase"></i></span> Portfolio Companies
+        <span class="ts-nav-badge" style="margin-left:auto;">24 cos</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'basket','What is the blended portfolio ARR growth and how does our virtual basket compare to top-quartile SaaS VC benchmarks?')">
+        <span class="ico"><i class="fas fa-layer-group"></i></span> Virtual Basket Analytics
+        <span class="ts-nav-badge" style="margin-left:auto;background:rgba(16,185,129,0.15);color:#059669;">Hot</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'valuation','What are current EV/ARR multiples across the portfolio by stage? Are any companies over- or under-marked?')">
+        <span class="ico"><i class="fas fa-calculator"></i></span> Valuation & FMV
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'benchmark','How do our Net IRR, TVPI, and portfolio ARR growth compare to top-quartile VCs for 2021 vintage?')">
+        <span class="ico"><i class="fas fa-chart-bar"></i></span> Benchmarking
+      </a>
+
+      <div class="ts-nav-section" style="margin-top:6px;">Fund Management</div>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'lp','Which LPs are re-upping for Fund III? What is the current soft-circle amount and any LP concerns?')">
+        <span class="ico"><i class="fas fa-university"></i></span> LP Management
+        <span class="ts-nav-badge" style="margin-left:auto;">18 LPs</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'exits','What is the exit pipeline for the next 12 months? Which companies are on IPO or M&A track?')">
+        <span class="ico"><i class="fas fa-sign-out-alt"></i></span> Exit Pipeline
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'risk','Which portfolio companies are at risk right now? What is the runway situation and recommended GP actions?')">
+        <span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Risk Monitor
+        <span class="ts-nav-badge" style="margin-left:auto;background:rgba(239,68,68,0.15);color:#ef4444;">3 Critical</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'models','Run a sensitivity analysis on Fund II — what are the projected TVPI scenarios if top 3 holdings exit at different multiples?')">
+        <span class="ico"><i class="fas fa-project-diagram"></i></span> Financial Models
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'fund3','What is the Fund III fundraising status? How much is soft-circled, which LPs are confirmed, and what is the timeline to close?')">
+        <span class="ico"><i class="fas fa-rocket"></i></span> Fund III Fundraising
+        <span class="ts-nav-badge" style="margin-left:auto;background:rgba(16,185,129,0.15);color:#059669;">$340M</span>
+      </a>
+
+      <div class="ts-nav-section" style="margin-top:6px;">Tools</div>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+
+    <div class="ts-sidebar-footer">
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div>
+        </div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+      </div>
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main class="ts-main" style="display:flex;flex-direction:column;overflow:hidden;">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="thor-db-dropdown" id="thorDbDropdown">
+          <button class="thor-db-trigger" onclick="toggleDbDropdown()" aria-haspopup="true">
+            <span class="thor-db-trigger-dot" style="background:#10b981;box-shadow:0 0 0 2px rgba(16,185,129,0.2);"></span>
+            <div>
+              <div class="thor-topbar-title">Venture Capital DB</div>
+            </div>
+            <i class="fas fa-chevron-down thor-db-chevron"></i>
+          </button>
+          <div class="thor-db-menu" id="thorDbMenu">
+            <a href="thor-askdb" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#22c55e;"></span>
+              <span>Shopping DB</span>
+            </a>
+            <a href="thor-logistics" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+              <span>Logistics Co DB</span>
+            </a>
+            <a href="thor-realestate" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#8b5cf6;"></span>
+              <span>Real Estate DB</span>
+            </a>
+            <a href="thor-ib" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+              <span>Investment Banking DB</span>
+            </a>
+            <a href="thor-vc" class="thor-db-item active">
+              <span class="thor-db-item-dot" style="background:#10b981;"></span>
+              <span>Venture Capital DB</span>
+            </a>
+            <a href="thor-portcos" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#06b6d4;"></span>
+              <span>GSV PortCos Performance</span>
+            </a>
+          </div>
+        </div>
+        <a href="thor-talk2db-vc" class="btn3 btn3-ghost btn3-sm" title="Fullscreen AI Chat" style="text-decoration:none;display:flex;align-items:center;gap:5px;"><i class="fas fa-expand-alt"></i></a>
+        <a href="thor-dashboard-vc" class="btn3 btn3-ghost btn3-sm" title="VC Dashboard" style="text-decoration:none;display:flex;align-items:center;gap:5px;"><i class="fas fa-chart-bar"></i></a>
+      </div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <div class="mod-toggle">
+          <a class="mod-btn" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn active-thor" href="thor-vc" style="text-decoration:none;">Thor</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="ai-chat-area">
+
+    <!-- Welcome screen -->
+    <div class="ai-welcome" id="aiWelcome">
+      <div class="thor-bot-icon" style="background:linear-gradient(135deg,#065f46,#10b981);"><i class="fas fa-seedling" style="color:#fff;font-size:22px;"></i></div>
+      <h2>What would you like to know<br>about your portfolio today?</h2>
+      <p class="ai-welcome-sub">Ask any question about portfolio companies, fund performance, LP relationships, valuations, exit pipeline, or financial models — in plain English. I query your live Venture Capital DB instantly.</p>
+
+      <div class="ai-starter-grid">
+        <button class="ai-starter-card" onclick="sendMsg('Which portfolio companies are the top performers this year by MOIC and ARR growth rate?')">
+          <span class="ai-starter-card-icon">🚀</span>
+          <div class="ai-starter-card-title">Top performers by MOIC</div>
+          <div class="ai-starter-card-desc">ARR growth, valuation uplifts &amp; MOIC leaders</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is the blended portfolio ARR growth and how does our virtual basket compare to top-quartile SaaS VC benchmarks?')">
+          <span class="ai-starter-card-icon">📊</span>
+          <div class="ai-starter-card-title">Portfolio basket vs. benchmarks</div>
+          <div class="ai-starter-card-desc">Blended ARR, NRR, Rule of 40 vs. peers</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which LPs are committing to Fund III and what is the current soft-circle amount?')">
+          <span class="ai-starter-card-icon">🏦</span>
+          <div class="ai-starter-card-title">Fund III LP status</div>
+          <div class="ai-starter-card-desc">Soft-circle progress, commitments, timeline</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which companies are at risk right now and what are the recommended GP actions?')">
+          <span class="ai-starter-card-icon">⚠️</span>
+          <div class="ai-starter-card-title">At-risk portfolio triage</div>
+          <div class="ai-starter-card-desc">Runway alerts, action items, bridge options</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is the exit pipeline for the next 12 months and which companies are on IPO track?')">
+          <span class="ai-starter-card-icon">📈</span>
+          <div class="ai-starter-card-title">Exit pipeline 12-month view</div>
+          <div class="ai-starter-card-desc">IPO candidates, M&amp;A targets, secondaries</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Run a TVPI sensitivity analysis — what happens to fund returns if top 3 holdings exit at 5×, 8×, and 12× MOIC?')">
+          <span class="ai-starter-card-icon">🧮</span>
+          <div class="ai-starter-card-title">TVPI scenario analysis</div>
+          <div class="ai-starter-card-desc">Exit multiple sensitivity on fund returns</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="ai-messages-wrap" id="aiMessages"></div>
+
+    <div class="ai-input-zone">
+      <div class="ai-quick-pills" id="aiQuickPills">
+        <button class="ai-pill" onclick="sendMsg('What is our Net IRR vs. 2021 vintage benchmark?')">📊 Net IRR vs. benchmark</button>
+        <button class="ai-pill" onclick="sendMsg('Which companies need a bridge round in the next 6 months?')">⚠️ Bridge round candidates</button>
+        <button class="ai-pill" onclick="sendMsg('Show me the top 5 holdings by FMV and their MOIC trajectory')">💎 Top 5 by FMV</button>
+        <button class="ai-pill" onclick="sendMsg('What is the Nexus AI IPO timeline and which banks should we engage?')">🚀 Nexus AI IPO prep</button>
+        <button class="ai-pill" onclick="sendMsg('Summarize Q4 2025 portfolio performance for LP quarterly report')">📄 LP quarterly summary</button>
+      </div>
+      <div class="ai-input-box">
+        <textarea id="aiTextarea" class="ai-textarea" rows="3"
+          placeholder="Ask about portfolio companies, fund returns, LP management, exits, valuations…"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <div class="ai-input-actions">
+          <button class="ai-attach-btn" title="Attach context"><i class="fas fa-paperclip"></i></button>
+          <button class="ai-send-btn" id="aiSendBtn" onclick="sendFromInput()" aria-label="Send">
+            <i class="fas fa-paper-plane" style="font-size:13px;margin-left:1px;"></i>
+          </button>
+        </div>
+      </div>
+      <div class="ai-input-footer">
+        <div class="ai-input-hint">Press <span class="ai-kbd">Enter</span> to send &nbsp;·&nbsp; <span class="ai-kbd">Shift+Enter</span> for new line</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);"><i class="fas fa-lock" style="font-size:9px;"></i> Responses based on your Venture Capital DB data</div>
+      </div>
+    </div>
+  </div><!-- /chat area -->
+  </main>
+</div><!-- /ts-shell -->
+
+<!-- DEMO MODAL -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">You're currently in <strong>Demo Mode</strong>. Connect your real VC data sources (Carta, Affinity CRM, QuickBooks, custom data warehouse) to unlock live portfolio analytics and AI-powered insights.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai"><i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+
+<script>
+function toggleDbDropdown() {
+  const dd = document.getElementById("thorDbDropdown");
+  dd.classList.toggle("open");
+}
+document.addEventListener("click", function(e) {
+  const dd = document.getElementById("thorDbDropdown");
+  if (dd && !dd.contains(e.target)) dd.classList.remove("open");
+});
+
+const RESPONSES = {
+  portfolio: `<strong>Portfolio Company Performance — Fund II (Q4 2025)</strong><br><br>
+<strong>24 active portfolio companies · $612M FMV · 2.28× TVPI</strong><br><br>
+<strong>🏆 Top performers by MOIC:</strong><br>
+1. <strong>SecureEdge</strong> — <span style="color:#10b981;font-weight:700;">6.5× MOIC</span> · $18M ARR · +201% YoY · Series A · IPO-eligible 2027<br>
+2. <strong>Nexus AI</strong> — <span style="color:#10b981;font-weight:700;">6.2×</span> · $38M ARR · +142% YoY · S-1 confidential filed · Q4 IPO target<br>
+3. <strong>DataPulse</strong> — <span style="color:#10b981;font-weight:700;">5.4×</span> · $29M ARR · +118% YoY · NRR 128% · Series B<br>
+4. <strong>CloudStack</strong> — <span style="color:#3b82f6;font-weight:700;">3.9×</span> · $45M ARR · +88% YoY · 3 M&A bidders at LOI<br>
+5. <strong>HealthSignal</strong> — <span style="color:#3b82f6;font-weight:700;">3.4×</span> · $22M ARR · +97% YoY · Healthcare SaaS<br><br>
+<strong>🚨 At-risk companies:</strong><br>
+• <strong>AdaptML</strong> — 0.6× MOIC · ARR -12% · 4 months runway · CRITICAL<br>
+• <strong>RetailIQ</strong> — 1.2× · ARR +18% vs. 55% plan · 7 months runway<br>
+• <strong>WorkLoop</strong> — 1.8× · Growth decelerating · 11 months runway<br><br>
+<strong>💡 Insight:</strong> Top 5 holdings represent 52% of FMV. AI/ML cohort (Nexus AI, SecureEdge, DataPulse) is growing 150%+ blended — significantly outperforming the broader portfolio. AdaptML requires an emergency board call this week.`,
+
+  basket: `<strong>Virtual Portfolio Basket Analytics — Fund II</strong><br><br>
+📦 <strong>Total Basket ARR: $342M</strong> — blended YoY growth of <span style="color:#10b981;font-weight:700;">+94%</span><br>
+🔄 <strong>Blended NRR: 118%</strong> — strong expansion, especially AI/ML and Cybersecurity cohorts<br>
+📐 <strong>Rule of 40: 54</strong> — top quartile for software VC portfolios globally<br>
+💸 <strong>Blended Gross Margin: 74%</strong> — healthy for SaaS stage mix<br><br>
+<strong>Sector ARR breakdown:</strong><br>
+• AI/ML: $98M (29%) · avg growth 163% YoY<br>
+• Infrastructure / DevOps: $72M (21%) · avg growth 88%<br>
+• FinTech: $54M (16%) · avg growth 71%<br>
+• Healthcare SaaS: $49M (14%) · avg growth 97%<br>
+• Other B2B SaaS: $69M (20%) · avg growth 42%<br><br>
+<strong>QoQ acceleration:</strong> Q4 2025 +23% on $342M base. Trajectory on track for $450M basket ARR by Q2 2026.<br><br>
+<strong>💡 Benchmark comparison:</strong> Our 94% blended ARR growth outpaces Sequoia '21 (79%), a16z '21 (74%), Benchmark '21 (61%). We are in the top decile for 2021 vintage growth.`,
+
+  valuation: `<strong>Portfolio Valuation & Fair Market Value (FMV)</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.79rem;margin-bottom:14px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Company</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">FMV</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">EV/ARR</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">MOIC</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Stage</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Nexus AI</td><td style="text-align:right;color:#10b981;font-weight:700;">$112M</td><td style="text-align:right;">15.6×</td><td style="text-align:right;color:#10b981;">6.2×</td><td style="text-align:right;">Pre-IPO</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">CloudStack</td><td style="text-align:right;color:#10b981;font-weight:700;">$98M</td><td style="text-align:right;">21.3×</td><td style="text-align:right;color:#10b981;">3.9×</td><td style="text-align:right;">Series C</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">DataPulse</td><td style="text-align:right;color:#10b981;font-weight:700;">$76M</td><td style="text-align:right;">18.2×</td><td style="text-align:right;color:#10b981;">5.4×</td><td style="text-align:right;">Series B</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">SecureEdge</td><td style="text-align:right;color:#10b981;font-weight:700;">$52M</td><td style="text-align:right;">12.9×</td><td style="text-align:right;color:#10b981;">6.5×</td><td style="text-align:right;">Series A</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">HealthSignal</td><td style="text-align:right;color:#3b82f6;font-weight:700;">$44M</td><td style="text-align:right;">14.7×</td><td style="text-align:right;color:#3b82f6;">3.4×</td><td style="text-align:right;">Series B</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">AdaptML</td><td style="text-align:right;color:#ef4444;font-weight:700;">$4M</td><td style="text-align:right;color:#ef4444;">0.5×</td><td style="text-align:right;color:#ef4444;">0.6×</td><td style="text-align:right;">Series A</td></tr>
+</table>
+<strong>Mark-to-market notes:</strong><br>
+• Series B avg: 16.8× ARR (justified by 100%+ growth vs. public SaaS median 7.6×)<br>
+• Series A avg: 12.6× ARR — above market but defensible given NRR 115%+ cohort<br>
+• ⚠️ AdaptML likely needs impairment write-down from 0.6× to 0.3× this quarter<br><br>
+<strong>💡 Insight:</strong> Total FMV of $612M vs. $285M deployed = 2.28× gross TVPI. CloudStack's 21.3× EV/ARR reflects premium for infrastructure software with 88% growth — within top 10% of comparable public SaaS.`,
+
+  benchmark: `<strong>Peer Benchmarking — Vintage 2021 SaaS VC Funds</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.79rem;margin-bottom:14px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Metric</th><th style="text-align:right;">Golden Section</th><th style="text-align:right;">Q1 Peer</th><th style="text-align:right;">Median</th><th style="text-align:right;">vs. Q1</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Net IRR</td><td style="text-align:right;color:#10b981;font-weight:700;">38.4%</td><td style="text-align:right;">28.4%</td><td style="text-align:right;">18.2%</td><td style="text-align:right;color:#10b981;">+10pts 🏆</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">TVPI</td><td style="text-align:right;color:#10b981;font-weight:700;">2.28×</td><td style="text-align:right;">1.74×</td><td style="text-align:right;">1.31×</td><td style="text-align:right;color:#10b981;">+0.54× 🏆</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">DPI</td><td style="text-align:right;color:#10b981;font-weight:700;">1.6×</td><td style="text-align:right;">0.9×</td><td style="text-align:right;">0.4×</td><td style="text-align:right;color:#10b981;">+0.7× 🏆</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Basket ARR growth</td><td style="text-align:right;color:#10b981;font-weight:700;">94%</td><td style="text-align:right;">79%</td><td style="text-align:right;">52%</td><td style="text-align:right;color:#10b981;">+15pts 🏆</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Rule of 40 (avg)</td><td style="text-align:right;color:#10b981;font-weight:700;">54</td><td style="text-align:right;">44</td><td style="text-align:right;">32</td><td style="text-align:right;color:#10b981;">+10pts 🏆</td></tr>
+</table>
+<strong>Peers referenced:</strong> Sequoia '21, a16z '21, Benchmark '21, Bessemer '21, Battery '21 (ILPA data)<br><br>
+<strong>💡 Insight:</strong> Golden Section Fund II is tracking in the <strong>top decile</strong> of 2021 vintage SaaS funds across all key metrics. The exceptional DPI of 1.6× (vs. peer median 0.4×) reflects disciplined early liquidity — 4 exits closed in 2024–25, including the SaaSmetrics IPO at 8.0× MOIC. Fund II is on track for 3× net TVPI by 2030 fund life end.`,
+
+  lp: `<strong>LP Management Summary — Fund II</strong><br><br>
+🏛️ <strong>18 LPs · $285M committed · $87M distributed YTD (DPI 1.6×)</strong><br><br>
+<strong>Fund III soft-circle status: $340M / $400M target (85%)</strong><br>
+First close target: Q2 2026 · Final close: Q4 2026<br><br>
+<strong>Confirmed re-ups (12 of 18):</strong><br>
+• University Endowment A: $60M (↑$10M vs Fund II)<br>
+• State Pension B: $50M (same)<br>
+• Chen Family Office: $40M (↑$10M)<br>
+• Tech Corporate VC: $35M (new)<br>
+• Sovereign Wealth Fund: $30M (in final diligence)<br>
+• 7 additional institutions: $125M combined<br><br>
+<strong>⚠️ LP flags:</strong><br>
+• Foundation EduTrust — TVPI 1.7×, below their 2.0× hurdle. Recommend 1:1 GP meeting before Q2 close.<br>
+• Family Office Williams — considering reducing allocation. Needs updated portfolio update call.<br><br>
+<strong>💡 Recommendation:</strong> Schedule LP Day in March 2026. Strong DPI story (1.6×) is your best Fund III sales tool. Focus meetings on Nexus AI IPO narrative and TVPI trajectory vs. peers.`,
+
+  exits: `<strong>Exit Activity & Pipeline</strong><br><br>
+<strong>✅ Realized exits (2024–2025): $164M total · 4 deals</strong><br>
+• SaaSmetrics IPO → <span style="color:#10b981;font-weight:700;">$72M · 8.0× MOIC</span> 🏆<br>
+• FlowOps M&A (Oracle) → $46M · 5.7× MOIC<br>
+• APICore M&A (Snowflake) → $31M · 3.9× MOIC<br>
+• SnapML IPO → $15M · 2.1× MOIC<br><br>
+<strong>🔭 12-month exit pipeline:</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.79rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Company</th><th style="text-align:right;">Route</th><th style="text-align:right;">Est. FMV</th><th style="text-align:right;">Probability</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Nexus AI</td><td style="text-align:right;">IPO Q4 2026</td><td style="text-align:right;color:#10b981;">$112M+</td><td style="text-align:right;color:#10b981;">75%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">CloudStack</td><td style="text-align:right;">M&A (3 bidders)</td><td style="text-align:right;color:#10b981;">$98M+</td><td style="text-align:right;color:#10b981;">60%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">SecureEdge</td><td style="text-align:right;">LP Secondary</td><td style="text-align:right;color:#3b82f6;">$52M</td><td style="text-align:right;color:#10b981;">85%</td></tr>
+</table>
+<strong>💡 Insight:</strong> Nexus AI IPO is the fund's marquee exit — if it prices at 12× ARR, it would add $56M additional FMV above current mark. CloudStack M&A process is most time-sensitive: lead bidder (enterprise software strategic) has submitted an LOI at $95M. Recommend engaging Goldman Sachs and Morgan Stanley as deal advisors.`,
+
+  risk: `<strong>Portfolio Risk Monitor — GP Action Items</strong><br><br>
+🚨 <strong>CRITICAL — AdaptML</strong><br>
+• Runway: 4 months ($1.2M burn/mo)<br>
+• ARR: $8M, declining -12% YoY<br>
+• Last round: Series A at $6.6M (March 2023)<br>
+• Options: (1) Emergency bridge $3M from existing investors (2) Acqui-hire process — 2 inbound strategic interest (3) Wind-down planning<br>
+→ <em>Action: Schedule emergency board call by Friday. Initiate acqui-hire conversations in parallel.</em><br><br>
+⚠️ <strong>HIGH WATCH — RetailIQ</strong><br>
+• Runway: 7 months · ARR +18% vs. 55% plan<br>
+• Options: Down-round bridge at $10M or strategic sale<br>
+→ <em>Action: GP/CEO alignment call needed. Pipeline is there but churn is elevated (NRR 84%).</em><br><br>
+⚠️ <strong>WATCH — WorkLoop</strong><br>
+• Runway: 11 months · Growth decelerating to 28% from 62%<br>
+• Next capital event: Q3 2026 Series B<br>
+→ <em>Action: Intro to 3 Tier 1 VC leads for Series B. Ensure ARR >$15M before raise.</em><br><br>
+<strong>💡 Portfolio-wide:</strong> 3 of 24 companies (12.5%) are in risk/watch status — in line with vintage peer average (10–15%). The key risk is AdaptML; a clean wind-down or acqui-hire at $3–5M would be better than holding.`,
+
+  models: `<strong>TVPI Scenario Analysis — Fund II</strong><br><br>
+Base assumption: Top 3 holdings (Nexus AI $112M, CloudStack $98M, DataPulse $76M) = 47% of total FMV.<br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.79rem;margin-bottom:14px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Scenario</th><th style="text-align:right;">Avg Exit</th><th style="text-align:right;">Gross TVPI</th><th style="text-align:right;">Net TVPI</th><th style="text-align:right;">Net IRR</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;color:#ef4444;">Bear</td><td style="text-align:right;">5× MOIC</td><td style="text-align:right;">3.1×</td><td style="text-align:right;color:#ef4444;">2.6×</td><td style="text-align:right;color:#ef4444;">32%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;color:#10b981;">Base</td><td style="text-align:right;">8× MOIC</td><td style="text-align:right;">3.8×</td><td style="text-align:right;color:#10b981;">3.2×</td><td style="text-align:right;color:#10b981;">38%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;color:#3b82f6;">Bull</td><td style="text-align:right;">12× MOIC</td><td style="text-align:right;">4.8×</td><td style="text-align:right;color:#3b82f6;">4.1×</td><td style="text-align:right;color:#3b82f6;">52%</td></tr>
+</table>
+<strong>J-curve analysis:</strong> Fund II crossed positive NPV at Month 18 (January 2023). DPI already at 1.6× — above vintage peers at same point in fund life.<br><br>
+<strong>Carry calculation (base case):</strong><br>
+• 3.2× net TVPI on $285M = $912M returned to LPs<br>
+• GP carry (20% above 1× hurdle): ~$127M<br>
+• Per-GP carry estimate (2 GPs): ~$63.5M each<br><br>
+<strong>💡 Insight:</strong> Base case 3.2× net TVPI is achievable with just the top 3 exits — remaining 21 portfolio companies provide upside. Bull case (4.1×) requires Nexus AI to reach $180M+ at IPO, which is realistic if they sustain 100%+ growth.`,
+
+  fund3: `<strong>Fund III Fundraising Status</strong><br><br>
+🎯 <strong>Target: $400M · Soft-circle: $340M (85%)</strong><br>
+First close: Q2 2026 · Final close: Q4 2026<br><br>
+<strong>Strategy: Same Series A–B focus (B2B SaaS/AI), adding $50M opportunity fund for follow-ons</strong><br><br>
+<strong>Confirmed anchor LPs:</strong><br>
+• University Endowment A: $60M (↑$10M from Fund II)<br>
+• State Pension B: $50M (same)<br>
+• Chen Family Office: $40M (↑$10M)<br>
+• New LP — Sovereign Wealth Fund: $30M (final diligence)<br>
+• New LP — Insurance Float: $25M (in documentation)<br>
+• 7 returning Fund II LPs: $135M combined<br><br>
+<strong>Gaps to fill ($60M remaining):</strong><br>
+• 2 new institutional LPs in conversation (University Endowment C, Corporate VC D)<br>
+• Estimated Q1 2026 first-close at $320M+ (80% of target)<br><br>
+<strong>💡 GP Target:</strong> Isaac Shi personally committed to leading 6 new LP introductions in Q1 2026, focused on Houston-area family offices and Texas pension plans. Fund II DPI 1.6× is the strongest fundraising asset.`
+};
+
+function getResponse(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('portfolio') || m.includes('company') || m.includes('companies') || m.includes('moic') || m.includes('performer') || m.includes('securedge') || m.includes('nexus') || m.includes('adaptml')) return RESPONSES.portfolio;
+  if (m.includes('basket') || m.includes('blended') || m.includes('arr growth') || m.includes('nrr') || m.includes('rule of 40')) return RESPONSES.basket;
+  if (m.includes('valuation') || m.includes('fmv') || m.includes('mark') || m.includes('ev/arr') || m.includes('multiple') || m.includes('waterfall')) return RESPONSES.valuation;
+  if (m.includes('benchmark') || m.includes('peer') || m.includes('quartile') || m.includes('vintage') || m.includes('irr') || m.includes('tvpi') || m.includes('dpi')) return RESPONSES.benchmark;
+  if (m.includes('lp') || m.includes('limited partner') || m.includes('commit') || m.includes('distribution') || m.includes('capital call')) return RESPONSES.lp;
+  if (m.includes('exit') || m.includes('ipo') || m.includes('acquisition') || m.includes('m&a') || m.includes('secondary') || m.includes('liquidity')) return RESPONSES.exits;
+  if (m.includes('risk') || m.includes('runway') || m.includes('bridge') || m.includes('critical') || m.includes('watch') || m.includes('at-risk') || m.includes('triage')) return RESPONSES.risk;
+  if (m.includes('model') || m.includes('scenario') || m.includes('sensitivity') || m.includes('carry') || m.includes('j-curve') || m.includes('projection')) return RESPONSES.models;
+  if (m.includes('fund iii') || m.includes('fund3') || m.includes('fundrais') || m.includes('soft-circle') || m.includes('raise')) return RESPONSES.fund3;
+  return `I've analyzed your Venture Capital DB for that question.<br><br>
+Based on Fund II current data — <strong>24 portfolio companies, $612M FMV, 2.28× TVPI, 38.4% Net IRR, $342M basket ARR (+94% YoY)</strong>:<br><br>
+• <strong>Top performer: SecureEdge at 6.5× MOIC</strong> — highest return in fund, IPO-eligible<br>
+• <strong>Marquee exit: Nexus AI IPO target Q4 2026</strong> — $112M current FMV, S-1 filed confidentially<br>
+• <strong>Fund III 85% soft-circled</strong> at $340M against $400M target — on track for Q2 first close<br>
+• <strong>3 companies at risk</strong>: AdaptML (critical, 4-month runway), RetailIQ (watch), WorkLoop (watch)<br>
+• <strong>Benchmark: Top decile</strong> on Net IRR, TVPI, and DPI vs. 2021 vintage peers<br><br>
+Would you like to drill into a specific company, fund metric, LP relationship, or exit scenario?`;
+}
+
+let messageCount = 0;
+function getNow() { const d = new Date(); return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+
+function appendMessage(role, html) {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-msg-row ' + role;
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.innerHTML = role === 'bot' ? '<i class="fas fa-seedling"></i>' : 'IS';
+  const content = document.createElement('div');
+  content.className = 'ai-msg-content';
+  const sender = document.createElement('div');
+  sender.className = 'ai-msg-sender';
+  sender.textContent = role === 'bot' ? 'Thor AI · Venture Capital DB' : 'Isaac Shi';
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-msg-bubble';
+  bubble.innerHTML = html;
+  const time = document.createElement('div');
+  time.className = 'ai-msg-time';
+  time.textContent = getNow();
+  content.appendChild(sender); content.appendChild(bubble); content.appendChild(time);
+  row.appendChild(avatar); row.appendChild(content);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function sendMsg(msg) {
+  const welcome = document.getElementById('aiWelcome');
+  const msgs = document.getElementById('aiMessages');
+  if (!msgs.classList.contains('visible')) {
+    welcome.classList.add('hidden');
+    msgs.classList.add('visible');
+    document.getElementById('aiQuickPills').style.display = 'none';
+  }
+  appendMessage('user', msg);
+  messageCount++;
+  setTimeout(() => {
+    appendMessage('bot', getResponse(msg));
+    document.getElementById('aiTextarea').focus();
+  }, 900 + Math.random() * 800);
+}
+
+function sendFromInput() {
+  const ta = document.getElementById('aiTextarea');
+  const val = ta.value.trim();
+  if (!val) return;
+  ta.value = ''; ta.style.height = '';
+  sendMsg(val);
+}
+
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFromInput(); } }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 140) + 'px'; }
+
+function sidebarTopic(e, topicId, msg) {
+  e.preventDefault();
+  document.querySelectorAll('.ts-nav .ts-nav-link').forEach(l => {
+    if (l.href && l.href.includes('#')) l.classList.remove('active');
+  });
+  e.currentTarget.classList.add('active');
+  sendMsg(msg);
+}
+
+function toggleSidebar() {
+  var sb = document.querySelector('.ts-sidebar');
+  var ov = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb = document.querySelector('.ts-sidebar');
+  var ov = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if (btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+function toggleUserPill(e) {
+  e.stopPropagation();
+  document.getElementById('userPopup').classList.toggle('open');
+}
+document.addEventListener('click', () => {
+  const p = document.getElementById('userPopup');
+  if (p) p.classList.remove('open');
+});
+function openDemoModal()  { document.getElementById('demoModalOverlay').classList.add('open'); document.body.style.overflow='hidden'; }
+function closeDemoModal() { document.getElementById('demoModalOverlay').classList.remove('open'); document.body.style.overflow=''; }
+function closeDemoModalOnBg(e) { if (e.target===document.getElementById('demoModalOverlay')) closeDemoModal(); }
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeDemoModal(); });
+
+window.addEventListener('load', () => { document.getElementById('aiTextarea').focus(); });
+</script>
+</body>
+</html>

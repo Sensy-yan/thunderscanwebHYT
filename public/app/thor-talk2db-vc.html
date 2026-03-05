@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Thor AI — Venture Capital DB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    .ai-page { display:flex; height:100vh; overflow:hidden; background:var(--bg); }
+
+    /* ── LEFT CONTEXT PANEL (35%) ── */
+    .ai-context-panel {
+      width:35%; flex-shrink:0; background:var(--white);
+      border-right:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden;
+    }
+    .ai-context-header { padding:18px 18px 14px; border-bottom:1px solid var(--border-2); }
+    .ai-context-logo { display:flex; align-items:center; gap:9px; margin-bottom:14px; }
+    .ai-context-logo-icon {
+      width:30px; height:30px; background:linear-gradient(135deg,#065f46,#10b981);
+      border-radius:8px; display:flex; align-items:center; justify-content:center;
+      box-shadow:0 2px 8px rgba(16,185,129,0.3);
+    }
+    .ai-context-logo-name { font-size:0.88rem; font-weight:800; color:var(--navy); letter-spacing:-0.02em; }
+    .ai-context-logo-tag  { font-size:0.65rem; color:var(--text-tertiary); font-weight:500; margin-top:1px; }
+    .ai-db-selector {
+      display:flex; align-items:center; gap:8px; background:var(--bg);
+      border:1px solid var(--border); border-radius:var(--r-lg); padding:8px 12px;
+      cursor:pointer; transition:all var(--t);
+    }
+    .ai-db-selector:hover { background:rgba(16,185,129,0.05); border-color:rgba(6,95,70,0.3); }
+    .ai-db-dot { width:8px; height:8px; border-radius:50%; background:#10b981; flex-shrink:0; box-shadow:0 0 0 2px rgba(16,185,129,0.2); }
+    .ai-db-name { font-size:0.8rem; font-weight:600; color:var(--navy); flex:1; }
+    .ai-db-sub  { font-size:0.68rem; color:var(--text-tertiary); }
+    .ai-context-scores {
+      padding:14px 18px; border-bottom:1px solid var(--border-2);
+      display:grid; grid-template-columns:1fr 1fr; gap:8px;
+    }
+    .ai-score-tile {
+      background:var(--bg); border-radius:var(--r-lg); padding:10px 12px;
+      cursor:pointer; transition:all var(--t); border:1px solid transparent;
+    }
+    .ai-score-tile:hover  { border-color:rgba(16,185,129,0.25); background:rgba(16,185,129,0.05); }
+    .ai-score-tile.active { border-color:#10b981; background:rgba(16,185,129,0.06); }
+    .ai-score-val  { font-size:1.3rem; font-weight:800; line-height:1; letter-spacing:-0.04em; }
+    .ai-score-lbl  { font-size:0.62rem; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-tertiary); margin-top:3px; }
+    .ai-score-trend{ font-size:0.63rem; margin-top:2px; }
+    .ai-context-topics { padding:12px 14px 8px; flex:1; overflow-y:auto; }
+    .ai-context-topics::-webkit-scrollbar { width:3px; }
+    .ai-context-topics::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+    .ai-topic-label { font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-muted); padding:4px 4px 6px; }
+    .ai-topic-btn {
+      width:100%; display:flex; align-items:center; gap:10px; padding:9px 10px;
+      border-radius:var(--r-lg); border:none; background:transparent;
+      cursor:pointer; text-align:left; transition:all var(--t); margin-bottom:2px;
+      font-family:'Inter',sans-serif;
+    }
+    .ai-topic-btn:hover  { background:var(--bg-2); }
+    .ai-topic-btn.active { background:rgba(16,185,129,0.08); }
+    .ai-topic-icon { width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; }
+    .ai-topic-text { flex:1; }
+    .ai-topic-name { font-size:0.8rem; font-weight:600; color:var(--navy); }
+    .ai-topic-desc { font-size:0.68rem; color:var(--text-tertiary); margin-top:1px; }
+    .ai-topic-badge { font-size:0.62rem; font-weight:700; padding:2px 7px; border-radius:10px; flex-shrink:0; }
+    .ai-context-footer { padding:12px 14px; border-top:1px solid var(--border-2); }
+    .ai-back-btn {
+      display:flex; align-items:center; gap:8px; text-decoration:none;
+      color:var(--text-tertiary); font-size:0.78rem; font-weight:600;
+      padding:7px 10px; border-radius:var(--r-lg); transition:all var(--t);
+    }
+    .ai-back-btn:hover { background:var(--bg-2); color:var(--navy); }
+
+    /* ── RIGHT CHAT AREA (65%) ── */
+    .ai-chat-area { flex:1; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+    .ai-chat-topbar {
+      background:var(--white); border-bottom:1px solid var(--border);
+      padding:0 24px; height:56px; display:flex; align-items:center; gap:14px; flex-shrink:0;
+    }
+    .ai-chat-topbar-icon {
+      width:36px; height:36px; background:linear-gradient(135deg,#065f46,#10b981);
+      border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    }
+    .ai-chat-topbar h1 { font-size:0.96rem; font-weight:800; color:var(--navy); letter-spacing:-0.02em; flex:1; }
+    .ai-model-pill {
+      display:flex; align-items:center; gap:6px; background:var(--bg);
+      border:1px solid var(--border); border-radius:var(--r-full);
+      padding:5px 12px; font-size:0.72rem; font-weight:600; color:var(--text-secondary);
+    }
+    .ai-model-dot { width:7px; height:7px; border-radius:50%; background:#10b981; animation:pulse-g 2s infinite; }
+    @keyframes pulse-g { 0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,0.4);} 50%{box-shadow:0 0 0 4px rgba(16,185,129,0);} }
+    .ai-clear-btn {
+      background:none; border:1px solid var(--border); border-radius:var(--r-md);
+      padding:5px 12px; font-size:0.72rem; font-weight:600; color:var(--text-tertiary);
+      cursor:pointer; display:flex; align-items:center; gap:5px; transition:all var(--t);
+      font-family:'Inter',sans-serif; text-decoration:none;
+    }
+    .ai-clear-btn:hover { border-color:var(--crit-border); color:var(--crit); background:var(--crit-bg); }
+
+    /* Welcome */
+    .ai-welcome { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px 0; overflow-y:auto; }
+    .ai-welcome.hidden { display:none; }
+    .ai-welcome-orb {
+      width:72px; height:72px; border-radius:20px;
+      background:linear-gradient(135deg,#065f46,#10b981);
+      display:flex; align-items:center; justify-content:center;
+      margin-bottom:18px; box-shadow:0 12px 36px rgba(16,185,129,0.28); position:relative;
+    }
+    .ai-welcome-orb::after {
+      content:''; position:absolute; inset:-6px; border-radius:26px;
+      border:1.5px solid rgba(16,185,129,0.25); animation:orbRing 3s ease-in-out infinite;
+    }
+    @keyframes orbRing { 0%,100%{opacity:0.6;transform:scale(1);} 50%{opacity:1;transform:scale(1.04);} }
+    .ai-welcome h2 { font-size:1.3rem; font-weight:800; color:var(--navy); letter-spacing:-0.03em; margin-bottom:8px; text-align:center; }
+    .ai-welcome-sub { font-size:0.85rem; color:var(--text-tertiary); text-align:center; max-width:440px; line-height:1.65; margin-bottom:32px; }
+    .ai-starter-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; width:100%; max-width:600px; margin-bottom:28px; }
+    .ai-starter-card {
+      background:var(--white); border:1.5px solid var(--border); border-radius:var(--r-xl);
+      padding:14px 16px; cursor:pointer; transition:all 0.18s; text-align:left; font-family:'Inter',sans-serif;
+    }
+    .ai-starter-card:hover { border-color:#10b981; box-shadow:0 4px 16px rgba(16,185,129,0.15); transform:translateY(-2px); }
+    .ai-starter-card-icon  { font-size:18px; margin-bottom:8px; display:block; }
+    .ai-starter-card-title { font-size:0.82rem; font-weight:700; color:var(--navy); margin-bottom:3px; }
+    .ai-starter-card-desc  { font-size:0.72rem; color:var(--text-tertiary); line-height:1.5; }
+
+    /* Messages */
+    .ai-messages-wrap { flex:1; overflow-y:auto; padding:24px 24px 16px; display:none; flex-direction:column; gap:20px; scroll-behavior:smooth; }
+    .ai-messages-wrap.visible { display:flex; }
+    .ai-messages-wrap::-webkit-scrollbar { width:5px; }
+    .ai-messages-wrap::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+    .ai-msg-row { display:flex; gap:12px; align-items:flex-start; max-width:780px; }
+    .ai-msg-row.user { align-self:flex-end; flex-direction:row-reverse; }
+    .ai-msg-row.bot  { align-self:flex-start; }
+    .ai-msg-avatar-lg {
+      width:32px; height:32px; border-radius:9px;
+      display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; margin-top:2px;
+    }
+    .ai-msg-row.bot  .ai-msg-avatar-lg { background:linear-gradient(135deg,#065f46,#10b981); color:#fff; }
+    .ai-msg-row.user .ai-msg-avatar-lg { background:var(--bg-3); color:var(--text-secondary); font-size:0.65rem; font-weight:700; }
+    .ai-msg-content { flex:1; }
+    .ai-msg-sender { font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:5px; }
+    .ai-msg-row.user .ai-msg-sender { text-align:right; }
+    .ai-msg-bubble { padding:12px 16px; border-radius:14px; font-size:0.85rem; line-height:1.7; word-break:break-word; }
+    .ai-msg-row.bot  .ai-msg-bubble { background:var(--white); color:var(--text-primary); border:1px solid var(--border-2); border-top-left-radius:4px; box-shadow:var(--shadow-xs); }
+    .ai-msg-row.user .ai-msg-bubble { background:linear-gradient(135deg,#065f46,#059669); color:#fff; border-top-right-radius:4px; }
+    .ai-msg-bubble code { font-family:'JetBrains Mono',monospace; font-size:0.78rem; background:rgba(6,95,70,0.08); padding:1px 5px; border-radius:4px; color:#065f46; }
+    .ai-msg-row.user .ai-msg-bubble code { background:rgba(255,255,255,0.2); color:#fff; }
+    .ai-msg-time { font-size:0.65rem; color:var(--text-muted); margin-top:5px; }
+    .ai-msg-row.user .ai-msg-time { text-align:right; }
+    .ai-typing-row { display:flex; gap:12px; align-items:flex-start; align-self:flex-start; }
+    .ai-typing-bubble {
+      background:var(--white); border:1px solid var(--border-2); border-radius:14px;
+      border-top-left-radius:4px; padding:14px 16px; display:flex; gap:5px; align-items:center; box-shadow:var(--shadow-xs);
+    }
+    .ai-typing-bubble span { width:7px; height:7px; border-radius:50%; background:#10b981; animation:aiDot 1.3s infinite ease-in-out; }
+    .ai-typing-bubble span:nth-child(2) { animation-delay:0.18s; }
+    .ai-typing-bubble span:nth-child(3) { animation-delay:0.36s; }
+    @keyframes aiDot { 0%,80%,100%{transform:scale(0.55);opacity:0.35;} 40%{transform:scale(1);opacity:1;} }
+
+    /* Input */
+    .ai-input-zone { padding:16px 24px 20px; background:var(--white); border-top:1px solid var(--border-2); flex-shrink:0; }
+    .ai-input-box {
+      display:flex; align-items:flex-end; gap:10px; background:var(--bg);
+      border:1.5px solid var(--border); border-radius:16px; padding:10px 10px 10px 16px;
+      transition:border-color 0.18s, box-shadow 0.18s;
+    }
+    .ai-input-box:focus-within { border-color:#10b981; box-shadow:0 0 0 3px rgba(16,185,129,0.12); background:var(--white); }
+    .ai-textarea {
+      flex:1; border:none; background:transparent; font-size:0.87rem;
+      font-family:'Inter',sans-serif; color:var(--text-primary); resize:none; outline:none;
+      line-height:1.55; max-height:200px; min-height:60px; padding:4px 0;
+    }
+    .ai-textarea::placeholder { color:var(--text-muted); }
+    .ai-input-actions { display:flex; gap:6px; align-items:center; flex-shrink:0; }
+    .ai-attach-btn {
+      width:34px; height:34px; border-radius:9px; border:none;
+      background:transparent; color:var(--text-muted); cursor:pointer;
+      display:flex; align-items:center; justify-content:center; font-size:14px; transition:all var(--t);
+    }
+    .ai-attach-btn:hover { background:var(--bg-2); color:var(--text-secondary); }
+    .ai-send-btn {
+      width:36px; height:36px; border-radius:10px; border:none;
+      background:linear-gradient(135deg,#065f46,#059669);
+      color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;
+      font-size:14px; transition:all var(--t); box-shadow:0 2px 8px rgba(6,95,70,0.3);
+    }
+    .ai-send-btn:hover { opacity:0.88; transform:scale(1.05); }
+    .ai-send-btn:disabled { opacity:0.35; cursor:not-allowed; transform:none; }
+    .ai-input-footer { display:flex; align-items:center; justify-content:space-between; margin-top:8px; padding:0 4px; }
+    .ai-input-hint { font-size:0.68rem; color:var(--text-muted); display:flex; align-items:center; gap:4px; }
+    .ai-kbd {
+      display:inline-flex; align-items:center; justify-content:center;
+      background:var(--bg-3); border:1px solid var(--border); border-radius:4px;
+      padding:1px 5px; font-size:0.62rem; font-weight:600; color:var(--text-secondary);
+      font-family:'JetBrains Mono',monospace;
+    }
+    .ai-quick-pills { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px; }
+    .ai-pill {
+      background:var(--white); border:1px solid var(--border); border-radius:var(--r-full);
+      padding:5px 13px; font-size:0.73rem; font-weight:600; color:var(--text-secondary);
+      cursor:pointer; transition:all var(--t); font-family:'Inter',sans-serif; white-space:nowrap;
+    }
+    .ai-pill:hover { background:rgba(16,185,129,0.06); border-color:rgba(16,185,129,0.4); color:#065f46; }
+
+    @media (max-width:900px) { .ai-context-panel { display:none; } }
+    @media (max-width:600px) {
+      .ai-chat-topbar { padding:0 14px; }
+      .ai-welcome { padding:24px 14px 0; }
+      .ai-starter-grid { grid-template-columns:1fr; }
+      .ai-messages-wrap { padding:16px 14px; }
+      .ai-input-zone { padding:12px 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="ai-page">
+
+  <!-- ══ LEFT CONTEXT PANEL ══ -->
+  <div class="ai-context-panel">
+
+    <div class="ai-context-header">
+      <div class="ai-context-logo">
+        <a href="thor-vc" style="display:flex;align-items:center;gap:9px;text-decoration:none;">
+          <div class="ai-context-logo-icon"><i class="fas fa-seedling" style="color:#fff;font-size:13px;"></i></div>
+          <div>
+            <div class="ai-context-logo-name">Thor</div>
+            <div class="ai-context-logo-tag">Venture Capital AI</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- KPI tiles -->
+    <div class="ai-context-scores">
+      <div class="ai-score-tile" onclick="askAbout('What is our current fund AUM and deployment status?')">
+        <div class="ai-score-val" style="color:#10b981;">$285M</div>
+        <div class="ai-score-lbl">Fund AUM</div>
+        <div class="ai-score-trend" style="color:#10b981;">94% deployed</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('What is our portfolio fair market value and TVPI?')">
+        <div class="ai-score-val" style="color:#059669;">$612M</div>
+        <div class="ai-score-lbl">Portfolio FMV</div>
+        <div class="ai-score-trend" style="color:#10b981;">2.28× TVPI</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('What is our Net IRR and how does it compare to top-quartile benchmarks?')">
+        <div class="ai-score-val" style="color:#3b82f6;">38.4%</div>
+        <div class="ai-score-lbl">Net IRR</div>
+        <div class="ai-score-trend" style="color:#10b981;">Top Quartile</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('What is our total blended portfolio ARR and YoY growth rate?')">
+        <div class="ai-score-val" style="color:#8b5cf6;">$342M</div>
+        <div class="ai-score-lbl">Basket ARR</div>
+        <div class="ai-score-trend" style="color:#10b981;">↑94% YoY</div>
+      </div>
+    </div>
+
+    <!-- Topic nav -->
+    <div class="ai-context-topics">
+      <div class="ai-topic-label">Ask about</div>
+
+      <button class="ai-topic-btn active" id="topic-portfolio" onclick="setTopic(this,'Which portfolio companies are the top performers by MOIC and ARR growth? Which are at risk?')">
+        <div class="ai-topic-icon" style="background:rgba(59,130,246,0.12);color:#3b82f6;"><i class="fas fa-briefcase"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Portfolio Companies</div>
+          <div class="ai-topic-desc">MOIC, ARR growth, health status</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(59,130,246,0.12);color:#2563eb;">24 cos</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-basket" onclick="setTopic(this,'What is the blended ARR growth rate of the portfolio as a whole? How does our virtual basket perform vs. peers?')">
+        <div class="ai-topic-icon" style="background:rgba(16,185,129,0.12);color:#10b981;"><i class="fas fa-layer-group"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Virtual Basket Analytics</div>
+          <div class="ai-topic-desc">Blended ARR, NRR, Rule of 40</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(16,185,129,0.12);color:#059669;">Hot</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-valuation" onclick="setTopic(this,'What are current EV/ARR multiples across the portfolio by stage? Are any companies over- or under-marked?')">
+        <div class="ai-topic-icon" style="background:rgba(139,92,246,0.12);color:#8b5cf6;"><i class="fas fa-calculator"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Valuation & FMV</div>
+          <div class="ai-topic-desc">EV/ARR, mark-to-market, FMV waterfall</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-benchmark" onclick="setTopic(this,'How do our Net IRR, TVPI, and portfolio ARR growth compare to top-quartile VCs for 2021 vintage?')">
+        <div class="ai-topic-icon" style="background:rgba(245,158,11,0.12);color:#f59e0b;"><i class="fas fa-chart-bar"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Benchmarking</div>
+          <div class="ai-topic-desc">IRR, TVPI, ARR growth vs. peers</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-lp" onclick="setTopic(this,'Which LPs are re-upping for Fund III? What is the current soft-circle amount and any LP concerns?')">
+        <div class="ai-topic-icon" style="background:rgba(59,130,246,0.12);color:#3b82f6;"><i class="fas fa-university"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">LP Management</div>
+          <div class="ai-topic-desc">Capital calls, distributions, re-ups</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(59,130,246,0.12);color:#2563eb;">18 LPs</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-exits" onclick="setTopic(this,'What is the exit pipeline for the next 12 months? Which companies are on IPO or M&A track?')">
+        <div class="ai-topic-icon" style="background:rgba(16,185,129,0.12);color:#10b981;"><i class="fas fa-sign-out-alt"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Exit Pipeline</div>
+          <div class="ai-topic-desc">IPO candidates, M&A targets, secondaries</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-risk" onclick="setTopic(this,'Which portfolio companies are at risk right now? What is the runway situation and recommended GP actions?')">
+        <div class="ai-topic-icon" style="background:rgba(239,68,68,0.1);color:#ef4444;"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Risk Monitor</div>
+          <div class="ai-topic-desc">Runway, at-risk flags, GP action items</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(239,68,68,0.1);color:#dc2626;">3 critical</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-models" onclick="setTopic(this,'Run a sensitivity analysis on Fund II — what are the projected TVPI scenarios if top 3 holdings exit at different multiples?')">
+        <div class="ai-topic-icon" style="background:rgba(99,102,241,0.1);color:#6366f1;"><i class="fas fa-project-diagram"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Financial Models</div>
+          <div class="ai-topic-desc">TVPI scenarios, DPI projection, J-curve</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-fund3" onclick="setTopic(this,'What is the Fund III fundraising status? How much is soft-circled, which LPs are confirmed, and what is the timeline to close?')">
+        <div class="ai-topic-icon" style="background:rgba(16,185,129,0.1);color:#10b981;"><i class="fas fa-rocket"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Fund III Fundraising</div>
+          <div class="ai-topic-desc">Soft-circle, LP commitments, timeline</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(16,185,129,0.12);color:#059669;">$340M</span>
+      </button>
+
+    </div>
+
+    <div class="ai-context-footer">
+      <a href="thor-vc" class="ai-back-btn"><i class="fas fa-bars" style="font-size:11px;"></i> Menu</a>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT CHAT AREA ══ -->
+  <div class="ai-chat-area">
+
+    <div class="ai-chat-topbar">
+      <div class="ai-chat-topbar-icon">
+        <i class="fas fa-robot" style="color:#fff;font-size:15px;"></i>
+      </div>
+      <div class="thor-db-dropdown" id="thorDbDropdown">
+        <button class="thor-db-trigger" onclick="toggleDbDropdown()" aria-haspopup="true"
+          style="background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0;font-family:'Inter',sans-serif;">
+          <span class="thor-db-trigger-dot" style="background:#10b981;box-shadow:0 0 0 2px rgba(16,185,129,0.2);"></span>
+          <div>
+            <div class="thor-topbar-title" style="font-size:0.96rem;font-weight:800;color:var(--navy);letter-spacing:-0.02em;">Venture Capital DB</div>
+          </div>
+          <i class="fas fa-chevron-down thor-db-chevron" style="font-size:10px;color:var(--text-muted);margin-left:2px;"></i>
+        </button>
+        <div class="thor-db-menu" id="thorDbMenu">
+          <a href="thor-talk2db" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#22c55e;"></span><span>Shopping DB</span>
+          </a>
+          <a href="thor-talk2db-logistics" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#f59e0b;"></span><span>Logistics Co DB</span>
+          </a>
+          <a href="thor-talk2db-realestate" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#8b5cf6;"></span><span>Real Estate DB</span>
+          </a>
+          <a href="thor-talk2db-ib" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#f59e0b;"></span><span>Investment Banking DB</span>
+          </a>
+          <a href="thor-talk2db-vc" class="thor-db-item active">
+            <span class="thor-db-item-dot" style="background:#10b981;"></span><span>Venture Capital DB</span>
+          </a>
+          <a href="thor-talk2db-gsv" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#10b981;"></span>
+            <span>Golden Section VC</span>
+          </a>
+          <a href="thor-talk2db-portcos" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#06b6d4;"></span>
+            <span>GSV PortCos Performance</span>
+          </a>
+        </div>
+      </div>
+      <a href="thor-vc" class="btn3 btn3-ghost btn3-sm" style="text-decoration:none;display:flex;align-items:center;gap:6px;">
+        <i class="fas fa-compress-alt"></i>
+      </a>
+      <a href="thor-dashboard-vc" class="btn3 btn3-ghost btn3-sm" style="text-decoration:none;display:flex;align-items:center;gap:6px;">
+        <i class="fas fa-chart-bar"></i> Dashboard
+      </a>
+      <div style="flex:1;"></div>
+      <div class="demo-pill" title="Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+      <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+      <div class="mod-toggle">
+        <a class="mod-btn" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+        <a class="mod-btn active-thor" href="thor-talk2db-vc" style="text-decoration:none;">Thor</a>
+      </div>
+    </div>
+
+    <!-- Welcome screen -->
+    <div class="ai-welcome" id="aiWelcome">
+      <div class="ai-welcome-orb">
+        <i class="fas fa-seedling" style="color:#fff;font-size:28px;"></i>
+      </div>
+      <h2>What do you want to know<br>about your portfolio?</h2>
+      <p class="ai-welcome-sub">I have full context of your Venture Capital DB — 24 portfolio companies, fund returns, LP relationships, exit pipeline, financial models, and benchmarks. Ask me anything in plain English.</p>
+
+      <div class="ai-starter-grid">
+        <button class="ai-starter-card" onclick="sendMsg('Which portfolio companies are the top performers this year by MOIC and ARR growth rate?')">
+          <span class="ai-starter-card-icon">🚀</span>
+          <div class="ai-starter-card-title">Top performers by MOIC</div>
+          <div class="ai-starter-card-desc">ARR growth, valuation uplifts & MOIC leaders</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is the blended portfolio ARR growth and how does our virtual basket compare to top-quartile SaaS VC benchmarks?')">
+          <span class="ai-starter-card-icon">📊</span>
+          <div class="ai-starter-card-title">Portfolio basket vs. benchmarks</div>
+          <div class="ai-starter-card-desc">Blended ARR, NRR, Rule of 40 vs. peers</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which LPs are committing to Fund III and what is the current soft-circle amount?')">
+          <span class="ai-starter-card-icon">🏦</span>
+          <div class="ai-starter-card-title">Fund III LP status</div>
+          <div class="ai-starter-card-desc">Soft-circle progress, commitments, timeline</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which companies are at risk right now and what are the recommended GP actions?')">
+          <span class="ai-starter-card-icon">⚠️</span>
+          <div class="ai-starter-card-title">At-risk portfolio triage</div>
+          <div class="ai-starter-card-desc">Runway alerts, action items, bridge options</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is the exit pipeline for the next 12 months and which companies are on IPO track?')">
+          <span class="ai-starter-card-icon">📈</span>
+          <div class="ai-starter-card-title">Exit pipeline 12-month view</div>
+          <div class="ai-starter-card-desc">IPO candidates, M&A targets, secondaries</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Run a TVPI sensitivity analysis — what happens to fund returns if top 3 holdings exit at 5×, 8×, and 12× MOIC?')">
+          <span class="ai-starter-card-icon">🧮</span>
+          <div class="ai-starter-card-title">TVPI scenario analysis</div>
+          <div class="ai-starter-card-desc">Exit multiple sensitivity on fund returns</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="ai-messages-wrap" id="aiMessagesWrap">
+      <div class="ai-typing-row" id="aiTypingRow" style="display:none;">
+        <div class="ai-msg-avatar-lg" style="background:linear-gradient(135deg,#065f46,#10b981);color:#fff;"><i class="fas fa-seedling" style="font-size:12px;"></i></div>
+        <div class="ai-typing-bubble"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+
+    <!-- Input zone -->
+    <div class="ai-input-zone">
+      <div class="ai-quick-pills" id="quickPills">
+        <button class="ai-pill" onclick="sendMsg('What is our Net IRR vs. 2021 vintage benchmark?')">📊 Net IRR vs. benchmark</button>
+        <button class="ai-pill" onclick="sendMsg('Which companies need a bridge round in the next 6 months?')">⚠️ Bridge round candidates</button>
+        <button class="ai-pill" onclick="sendMsg('Show me the top 5 holdings by FMV and their MOIC trajectory')">💎 Top 5 holdings by FMV</button>
+        <button class="ai-pill" onclick="sendMsg('What is the Nexus AI IPO timeline and which banks should we engage?')">🚀 Nexus AI IPO prep</button>
+        <button class="ai-pill" onclick="sendMsg('Summarize Q2 2025 portfolio performance for LP quarterly report')">📄 LP quarterly summary</button>
+      </div>
+      <div class="ai-input-box">
+        <textarea class="ai-textarea" id="aiTextarea" rows="2"
+          placeholder="Ask about portfolio companies, fund returns, LP management, exits, valuations…"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <div class="ai-input-actions">
+          <button class="ai-attach-btn" title="Attach file"><i class="fas fa-paperclip"></i></button>
+          <button class="ai-send-btn" id="aiSendBtn" onclick="sendMsg()" title="Send"><i class="fas fa-paper-plane"></i></button>
+        </div>
+      </div>
+      <div class="ai-input-footer">
+        <span class="ai-input-hint"><kbd class="ai-kbd">↵ Enter</kbd> send &nbsp;·&nbsp; <kbd class="ai-kbd">⇧ Shift+↵</kbd> new line</span>
+        <span style="font-size:0.65rem;color:var(--text-muted);">Venture Capital DB · Fund II · Demo Mode</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let isTyping = false;
+let activeTopic = 'portfolio';
+
+const RESPONSES = {
+  portfolio: `<strong>Portfolio Company Performance</strong><br><br>
+    🥇 <strong>SecureEdge (6.5× MOIC)</strong> — $18M ARR, 201% YoY growth. Series A, highest MOIC in fund. IPO-eligible in 24 months.<br>
+    🥈 <strong>Nexus AI (6.2×)</strong> — $38M ARR, 142% growth. S-1 confidential filing in progress, Q4 IPO target.<br>
+    🥉 <strong>DataPulse (5.4×)</strong> — $29M ARR, 118% growth. Series B, $76M FMV. Strong expansion revenue (NRR 128%).<br>
+    🔴 <strong>AdaptML (0.6×)</strong> — ARR declining -12%, 4 months runway. CRITICAL — schedule board call immediately.<br>
+    🟡 <strong>RetailIQ (1.2×)</strong> — 18% ARR growth vs. 55% plan. 7 months runway. Down-round bridge likely needed.`,
+  basket: `<strong>Virtual Portfolio Basket Analysis</strong><br><br>
+    📦 <strong>Total Basket ARR: $342M</strong> — blended YoY growth of 94%.<br>
+    🔄 <strong>Blended NRR: 118%</strong> — strong expansion revenue, particularly in AI/ML and Cybersecurity cohorts.<br>
+    📐 <strong>Rule of 40: 54</strong> — top quartile for software VC portfolios globally.<br><br>
+    Sector breakdown: AI/ML leads at $98M (29%), Infrastructure $72M (21%), FinTech $54M (16%).<br><br>
+    QoQ acceleration: Q2 2025 +23% on $342M base. Trajectory on track for $450M basket ARR by year end.`,
+  valuation: `<strong>Portfolio Valuation & FMV</strong><br><br>
+    📊 Series B average mark: <strong>16.8× ARR</strong> — justified by 100%+ growth rates vs. public SaaS median 7.6×.<br>
+    📊 Series A average mark: <strong>12.6× ARR</strong> — above market, but defensible given NRR 115%+ cohort average.<br><br>
+    Top value creators:<br>
+    — Nexus AI: $112M FMV (cost $18M, 6.2× MOIC, 15.6× ARR)<br>
+    — CloudStack: $98M FMV (cost $25M, 3.9× MOIC, 21.3× ARR)<br>
+    — DataPulse: $76M FMV (cost $14M, 5.4× MOIC, 18.2× ARR)<br><br>
+    ⚠️ AdaptML requires impairment review — current mark 0.6× likely needs write-down to 0.3×.`,
+  benchmark: `<strong>Peer Benchmarking — Vintage 2021</strong><br><br>
+    🏆 Net IRR: <strong>38.4%</strong> vs. Q1 benchmark 28.4% — you're in the <strong>top decile</strong> of 2021 vintage VC funds.<br>
+    🏆 TVPI: <strong>2.28×</strong> vs. Q1 peer 1.74× — <strong>+54bps outperformance</strong>.<br>
+    🏆 DPI: <strong>1.6×</strong> vs. Q1 peer 0.9× — exceptional early liquidity, especially strong for stage 4-year-old fund.<br><br>
+    Portfolio ARR growth 94% outpaces: Sequoia '21 (79%), a16z '21 (74%), Benchmark '21 (61%).<br><br>
+    Fund II is on track for 3× net TVPI by 2030 fund life end.`,
+  lp: `<strong>LP Management Summary</strong><br><br>
+    🏛️ 18 LPs · $285M committed · $87M distributed YTD (DPI 1.6×).<br><br>
+    <strong>Fund III status:</strong> $340M soft-circled from 12 of 18 LPs. Hard-close target Q3 2025.<br>
+    ✅ Confirmed re-ups: Endowment A ($60M), Pension B ($50M), Chen FO ($40M), plus 9 others.<br><br>
+    🚨 <strong>Foundation EduTrust</strong> — TVPI 1.7×, below their 2.0× hurdle. Recommend 1:1 meeting before Q3 close.<br>
+    📋 Q1 2025 reports delivered to all 18 LPs. Next GP/LP meeting: July 14.`,
+  exits: `<strong>Exit Activity & Pipeline</strong><br><br>
+    ✅ 4 exits YTD — <strong>$164M realized</strong>:<br>
+    • SaaSmetrics IPO → $72M (8.0× MOIC) 🏆<br>
+    • FlowOps M&A → $46M (5.7×) · acquired by Oracle<br>
+    • APICore M&A → $31M (3.9×) · acquired by Snowflake<br>
+    • SnapML IPO → $15M (2.1×)<br><br>
+    🔭 <strong>12-month pipeline:</strong><br>
+    • Nexus AI — IPO Q4 2025 (75% probability, $112M+)<br>
+    • CloudStack — M&A inbound, 3 strategic bidders at LOI (60%)<br>
+    • SecureEdge — LP-led secondary at $52M (85%)`,
+  risk: `<strong>Portfolio Risk Assessment — GP Action Items</strong><br><br>
+    🚨 <strong>AdaptML — CRITICAL</strong><br>
+    4 months runway. ARR -12% YoY. Burn $1.2M/mo. Options:<br>
+    (1) Bridge $3M from existing investors · (2) Initiate acqui-hire process · (3) Wind-down planning<br>
+    → <em>Schedule emergency board call this week.</em><br><br>
+    ⚠️ <strong>RetailIQ — HIGH WATCH</strong><br>
+    7 months runway. ARR growth 18% vs. 55% plan. Options:<br>
+    (1) Down-round bridge · (2) Strategic sale · (3) Pivot evaluation<br><br>
+    ⚠️ <strong>WorkLoop — WATCH</strong><br>
+    11 months runway. Growth decelerating. Next capital call Q3 2025.`,
+  models: `<strong>TVPI Scenario Analysis — Fund II</strong><br><br>
+    Base assumption: Top 3 holdings (Nexus AI $112M, CloudStack $98M, DataPulse $76M) represent 47% of FMV.<br><br>
+    <strong>Bear case</strong> (5× avg exit): Fund TVPI → <strong>2.6×</strong> | Net IRR ~32%<br>
+    <strong>Base case</strong> (8× avg exit): Fund TVPI → <strong>3.2×</strong> | Net IRR ~38%<br>
+    <strong>Bull case</strong> (12× avg exit): Fund TVPI → <strong>4.1×</strong> | Net IRR ~52%<br><br>
+    J-curve: Fund II crossed positive at Month 18 (Jan 2023). DPI 1.6× already above vintage peers.<br><br>
+    <em>3× net TVPI target achievable with base-case exits across top 5 holdings.</em>`,
+  fund3: `<strong>Fund III Fundraising Status</strong><br><br>
+    🎯 Target: <strong>$400M</strong> · Current soft-circle: <strong>$340M (85%)</strong><br>
+    ✅ 12 of 18 Fund II LPs re-committed. 6 new LP conversations in progress.<br><br>
+    Key anchors confirmed:<br>
+    • University Endowment A: $60M (↑$10M from Fund II)<br>
+    • State Pension B: $50M (same)<br>
+    • Family Office Chen: $40M (↑$10M)<br>
+    • New LP — Sovereign Wealth: $30M (in diligence)<br><br>
+    Timeline: First close Q3 2025 · Final close Q1 2026.<br>
+    Strategy: Same Series A–B focus, adding $50M opportunity fund for follow-ons.`
+};
+
+function setTopic(btn, query) {
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeTopic = btn.id.replace('topic-','');
+  sendMsg(query);
+}
+
+function askAbout(q) { sendMsg(q); }
+
+function sendMsg(msg) {
+  if (!msg) {
+    const ta = document.getElementById('aiTextarea');
+    msg = ta.value.trim();
+    if (!msg) return;
+    ta.value = ''; autoResize(ta);
+  }
+  if (isTyping) return;
+
+  const welcome = document.getElementById('aiWelcome');
+  if (welcome) welcome.classList.add('hidden');
+  const wrap = document.getElementById('aiMessagesWrap');
+  wrap.classList.add('visible');
+
+  appendMsg('user', msg);
+  showTyping();
+
+  setTimeout(() => {
+    hideTyping();
+    const resp = RESPONSES[activeTopic] || RESPONSES['portfolio'];
+    appendMsg('bot', resp);
+  }, 1200 + Math.random() * 800);
+}
+
+function appendMsg(role, content) {
+  const wrap = document.getElementById('aiMessagesWrap');
+  const row = document.createElement('div');
+  row.className = `ai-msg-row ${role}`;
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  if (role === 'user') {
+    row.innerHTML = `<div class="ai-msg-avatar-lg">GP</div>
+      <div class="ai-msg-content">
+        <div class="ai-msg-sender">You</div>
+        <div class="ai-msg-bubble">${escHtml(content)}</div>
+        <div class="ai-msg-time">${time}</div>
+      </div>`;
+  } else {
+    row.innerHTML = `<div class="ai-msg-avatar-lg"><i class="fas fa-seedling" style="font-size:12px;"></i></div>
+      <div class="ai-msg-content">
+        <div class="ai-msg-sender">Thor VC AI</div>
+        <div class="ai-msg-bubble">${content}</div>
+        <div class="ai-msg-time">${time}</div>
+      </div>`;
+  }
+  const typingRow = document.getElementById('aiTypingRow');
+  wrap.insertBefore(row, typingRow);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function showTyping() {
+  isTyping = true;
+  const t = document.getElementById('aiTypingRow');
+  t.style.display = 'flex';
+  document.getElementById('aiMessagesWrap').scrollTop = 99999;
+}
+function hideTyping() {
+  isTyping = false;
+  document.getElementById('aiTypingRow').style.display = 'none';
+}
+
+function toggleDbDropdown() {
+  document.getElementById('thorDbDropdown').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#thorDbDropdown')) document.getElementById('thorDbDropdown')?.classList.remove('open');
+});
+
+function handleKey(e) { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,200)+'px'; }
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeDemoModal(); });
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">You're currently exploring in <strong>Demo Mode</strong> with sample data.<br><br>To connect your real database and unlock live insights — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai"><i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+</body>
+</html>

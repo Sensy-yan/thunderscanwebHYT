@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>GSV PortCos Performance — Thor Business Insights</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    .ai-chat-area { flex:1; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+    .ai-welcome { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 24px; text-align:center; }
+    .ai-welcome h2 { font-size:1.6rem; font-weight:800; color:var(--navy); letter-spacing:-0.03em; margin-bottom:10px; }
+    .ai-welcome-sub { font-size:0.9rem; color:var(--text-muted); max-width:560px; line-height:1.6; margin-bottom:32px; }
+    .ai-welcome.hidden { display:none; }
+    .ai-starter-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; max-width:720px; width:100%; margin-bottom:28px; }
+    .ai-starter-card { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:16px 14px; cursor:pointer; text-align:left; transition:all var(--t); font-family:'Inter',sans-serif; }
+    .ai-starter-card:hover { border-color:#06b6d4; box-shadow:0 4px 16px rgba(6,182,212,0.12); transform:translateY(-1px); }
+    .ai-starter-card-icon { font-size:1.4rem; display:block; margin-bottom:8px; }
+    .ai-starter-card-title { font-size:0.82rem; font-weight:700; color:var(--navy); margin-bottom:4px; }
+    .ai-starter-card-desc { font-size:0.72rem; color:var(--text-muted); line-height:1.4; }
+    .ai-messages-wrap { flex:1; overflow-y:auto; padding:20px 24px; display:none; flex-direction:column; gap:20px; }
+    .ai-messages-wrap.visible { display:flex; }
+    .ai-msg-row { display:flex; gap:12px; align-items:flex-start; }
+    .ai-msg-row.user { flex-direction:row-reverse; }
+    .ai-msg-avatar-lg { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,#0e7490,#06b6d4); display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:700; flex-shrink:0; }
+    .ai-msg-row.user .ai-msg-avatar-lg { background:linear-gradient(135deg,var(--navy),#1e40af); }
+    .ai-msg-content { max-width:72%; }
+    .ai-msg-row.user .ai-msg-content { align-items:flex-end; display:flex; flex-direction:column; }
+    .ai-msg-sender { font-size:0.7rem; font-weight:700; color:var(--text-muted); margin-bottom:4px; }
+    .ai-msg-bubble { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:12px 16px; font-size:0.84rem; line-height:1.6; color:var(--text); }
+    .ai-msg-row.user .ai-msg-bubble { background:linear-gradient(135deg,#0e7490,#0891b2); border:none; color:#fff; }
+    .ai-msg-time { font-size:0.65rem; color:var(--text-muted); margin-top:4px; }
+    .ai-input-zone { padding:16px 24px 20px; background:var(--white); border-top:1px solid var(--border); flex-shrink:0; }
+    .ai-quick-pills { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+    .ai-pill { background:var(--bg); border:1px solid var(--border); border-radius:999px; padding:5px 12px; font-size:0.75rem; font-weight:500; cursor:pointer; transition:all var(--t); font-family:'Inter',sans-serif; color:var(--text); }
+    .ai-pill:hover { border-color:#06b6d4; background:rgba(6,182,212,0.05); color:#0e7490; }
+    .ai-input-box { display:flex; align-items:flex-end; gap:10px; background:var(--bg); border:1px solid var(--border); border-radius:14px; padding:10px 14px; transition:all var(--t); }
+    .ai-input-box:focus-within { border-color:rgba(6,182,212,0.5); box-shadow:0 0 0 3px rgba(6,182,212,0.08); }
+    .ai-textarea { flex:1; border:none; background:transparent; resize:none; font-family:'Inter',sans-serif; font-size:0.875rem; line-height:1.5; color:var(--text); outline:none; min-height:24px; max-height:140px; }
+    .ai-input-actions { display:flex; align-items:flex-end; gap:6px; }
+    .ai-attach-btn { width:30px; height:30px; border:none; background:transparent; cursor:pointer; color:var(--text-muted); border-radius:8px; display:flex; align-items:center; justify-content:center; transition:all var(--t); }
+    .ai-attach-btn:hover { background:var(--bg-2); }
+    .ai-send-btn { width:34px; height:34px; border:none; background:linear-gradient(135deg,#0e7490,#0891b2); border-radius:10px; cursor:pointer; color:#fff; display:flex; align-items:center; justify-content:center; transition:all var(--t); flex-shrink:0; box-shadow:0 2px 8px rgba(8,145,178,0.35); }
+    .ai-send-btn:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(8,145,178,0.45); }
+    .ai-input-footer { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+    .ai-input-hint { font-size:0.68rem; color:var(--text-muted); }
+    .ai-kbd { background:var(--bg-2); border:1px solid var(--border); border-radius:4px; padding:1px 5px; font-family:'JetBrains Mono',monospace; font-size:0.65rem; }
+    @media (max-width:768px) {
+      .ai-starter-grid { grid-template-columns:1fr 1fr; }
+      .ai-input-zone { padding:12px 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="ts-shell">
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- ══ THOR SIDEBAR — GSV PortCos Performance (cyan theme) ══ -->
+  <aside class="ts-sidebar thor-sidebar" style="--thor-accent:#06b6d4;">
+    <div class="ts-logo-block">
+      <a href="thor-portcos" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;">
+        <div class="ts-logo-icon" style="background:linear-gradient(135deg,#0e7490,#06b6d4);"><i class="fas fa-chart-line"></i></div>
+        <div>
+          <div class="ts-logo-name">Thor</div>
+          <div class="ts-logo-tag">Business Insights AI</div>
+        </div>
+      </a>
+    </div>
+
+    <nav class="ts-nav">
+      <div class="ts-nav-section" style="margin-top:6px;">Fund Performance</div>
+      <a href="#" class="ts-nav-link active" onclick="sidebarTopic(event,'fund1','Show me Fund I (GSV Investors I, LP) complete performance: TVPI, DPI, RVPI, Net IRR, total value, and capital contributions.')">
+        <span class="ico"><i class="fas fa-seedling"></i></span> Fund I Performance
+        <span class="ts-nav-badge" style="margin-left:auto;">2019</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'fund2','Show me Fund II (GSV Investors II, LP) complete performance: TVPI, DPI, RVPI, Net IRR, total value, and capital contributions.')">
+        <span class="ico"><i class="fas fa-rocket"></i></span> Fund II Performance
+        <span class="ts-nav-badge" style="margin-left:auto;background:rgba(6,182,212,0.15);color:#0891b2;">2022</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'compare','Compare Fund I vs Fund II across all key metrics: TVPI, DPI, Net IRR, total value, and deployment rate.')">
+        <span class="ico"><i class="fas fa-balance-scale"></i></span> Fund I vs. II Comparison
+        <span class="ts-nav-badge" style="margin-left:auto;background:rgba(6,182,212,0.15);color:#0891b2;">Hot</span>
+      </a>
+
+      <div class="ts-nav-section" style="margin-top:6px;">Portfolio Intelligence</div>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'portfolio','Which portfolio companies have the highest MOIC? What is the deal-level multiple and IRR across investments?')">
+        <span class="ico"><i class="fas fa-briefcase"></i></span> Portfolio Companies
+        <span class="ts-nav-badge" style="margin-left:auto;">54 cos</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'valuation','What are current valuations across the portfolio? How do TVPI and RVPI break down by fund?')">
+        <span class="ico"><i class="fas fa-calculator"></i></span> Valuation & FMV
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'distributions','What distributions have been made to LPs? What is the DPI status for Fund I and Fund II?')">
+        <span class="ico"><i class="fas fa-hand-holding-usd"></i></span> Distributions & DPI
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'benchmark','How do our Fund I and Fund II metrics compare to top-quartile VC benchmarks for their respective vintages?')">
+        <span class="ico"><i class="fas fa-chart-bar"></i></span> Benchmark Analysis
+      </a>
+
+      <div class="ts-nav-section" style="margin-top:6px;">Tools</div>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+
+    <div class="ts-sidebar-footer">
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div>
+        </div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+      </div>
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main class="ts-main" style="display:flex;flex-direction:column;overflow:hidden;">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="thor-db-dropdown" id="thorDbDropdown">
+          <button class="thor-db-trigger" onclick="toggleDbDropdown()" aria-haspopup="true">
+            <span class="thor-db-trigger-dot" style="background:#06b6d4;box-shadow:0 0 0 2px rgba(6,182,212,0.2);"></span>
+            <div>
+              <div class="thor-topbar-title">GSV PortCos Performance</div>
+            </div>
+            <i class="fas fa-chevron-down thor-db-chevron"></i>
+          </button>
+          <div class="thor-db-menu" id="thorDbMenu">
+            <a href="thor-askdb" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#22c55e;"></span>
+              <span>Shopping DB</span>
+            </a>
+            <a href="thor-logistics" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+              <span>Logistics Co DB</span>
+            </a>
+            <a href="thor-realestate" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#8b5cf6;"></span>
+              <span>Real Estate DB</span>
+            </a>
+            <a href="thor-ib" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+              <span>Investment Banking DB</span>
+            </a>
+            <a href="thor-vc" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#10b981;"></span>
+              <span>Venture Capital DB</span>
+            </a>
+            <a href="thor-vc" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#f97316;"></span>
+              <span>Golden Section VC</span>
+            </a>
+            <a href="thor-portcos" class="thor-db-item active">
+              <span class="thor-db-item-dot" style="background:#06b6d4;"></span>
+              <span>GSV PortCos Performance</span>
+            </a>
+          </div>
+        </div>
+        <a href="thor-talk2db-portcos" class="btn3 btn3-ghost btn3-sm" title="Fullscreen AI Chat" style="text-decoration:none;display:flex;align-items:center;gap:5px;"><i class="fas fa-expand-alt"></i></a>
+        <a href="thor-dashboard-portcos" class="btn3 btn3-ghost btn3-sm" title="PortCos Dashboard" style="text-decoration:none;display:flex;align-items:center;gap:5px;"><i class="fas fa-chart-bar"></i></a>
+      </div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <div class="mod-toggle">
+          <a class="mod-btn" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn active-thor" href="thor-portcos" style="text-decoration:none;">Thor</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="ai-chat-area">
+
+    <!-- Welcome screen -->
+    <div class="ai-welcome" id="aiWelcome">
+      <div class="thor-bot-icon" style="background:linear-gradient(135deg,#0e7490,#06b6d4);"><i class="fas fa-chart-line" style="color:#fff;font-size:22px;"></i></div>
+      <h2>What would you like to know<br>about GSV fund performance today?</h2>
+      <p class="ai-welcome-sub">Ask any question about Fund I & Fund II performance metrics — TVPI, DPI, RVPI, Net IRR, total value, distributions, and capital contributions. Data sourced directly from Carta as of 03/01/2026.</p>
+
+      <div class="ai-starter-grid">
+        <button class="ai-starter-card" onclick="sendMsg('Show me Fund I complete performance metrics: TVPI, DPI, RVPI, Net IRR, total value, and capital contributions.')">
+          <span class="ai-starter-card-icon">🌱</span>
+          <div class="ai-starter-card-title">Fund I Performance</div>
+          <div class="ai-starter-card-desc">2019 vintage · $17.9M fund · 13 investments</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Show me Fund II complete performance metrics: TVPI, DPI, RVPI, Net IRR, total value, and capital contributions.')">
+          <span class="ai-starter-card-icon">🚀</span>
+          <div class="ai-starter-card-title">Fund II Performance</div>
+          <div class="ai-starter-card-desc">2022 vintage · $68.3M fund · 41 investments</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Compare Fund I vs Fund II across all key metrics: TVPI, DPI, Net IRR, total value, and capital deployment.')">
+          <span class="ai-starter-card-icon">⚖️</span>
+          <div class="ai-starter-card-title">Fund I vs. Fund II</div>
+          <div class="ai-starter-card-desc">Side-by-side performance comparison</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is the deal-level MOIC and IRR across both funds? Which investments have the highest multiples?')">
+          <span class="ai-starter-card-icon">💎</span>
+          <div class="ai-starter-card-title">Deal-Level MOIC & IRR</div>
+          <div class="ai-starter-card-desc">Investment multiples and return rates</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What distributions have been paid to LPs across Fund I and Fund II? What is the DPI trajectory?')">
+          <span class="ai-starter-card-icon">🏦</span>
+          <div class="ai-starter-card-title">LP Distributions & DPI</div>
+          <div class="ai-starter-card-desc">Realized returns, distribution timeline</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('How do Fund I and Fund II benchmark against top-quartile VC funds for their respective vintages (2019 and 2022)?')">
+          <span class="ai-starter-card-icon">📊</span>
+          <div class="ai-starter-card-title">Vintage Benchmarks</div>
+          <div class="ai-starter-card-desc">2019 vs. 2022 vintage peer comparison</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="ai-messages-wrap" id="aiMessages"></div>
+
+    <div class="ai-input-zone">
+      <div class="ai-quick-pills" id="aiQuickPills">
+        <button class="ai-pill" onclick="sendMsg('What is Fund I Net IRR and TVPI from Carta?')">📊 Fund I IRR & TVPI</button>
+        <button class="ai-pill" onclick="sendMsg('What is Fund II Net IRR and TVPI from Carta?')">🚀 Fund II IRR & TVPI</button>
+        <button class="ai-pill" onclick="sendMsg('What is the total value across both funds?')">💰 Combined total value</button>
+        <button class="ai-pill" onclick="sendMsg('What is the Deal MOIC and Deal IRR for each fund?')">💎 Deal MOIC & IRR</button>
+        <button class="ai-pill" onclick="sendMsg('What is the capital called and deployed for Fund I and Fund II?')">📋 Capital deployment status</button>
+      </div>
+      <div class="ai-input-box">
+        <textarea id="aiTextarea" class="ai-textarea" rows="3"
+          placeholder="Ask about Fund I & Fund II performance, TVPI, DPI, IRR, distributions, valuations…"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <div class="ai-input-actions">
+          <button class="ai-attach-btn" title="Attach context"><i class="fas fa-paperclip"></i></button>
+          <button class="ai-send-btn" id="aiSendBtn" onclick="sendFromInput()" aria-label="Send">
+            <i class="fas fa-paper-plane" style="font-size:13px;margin-left:1px;"></i>
+          </button>
+        </div>
+      </div>
+      <div class="ai-input-footer">
+        <div class="ai-input-hint">Press <span class="ai-kbd">Enter</span> to send &nbsp;·&nbsp; <span class="ai-kbd">Shift+Enter</span> for new line</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);"><i class="fas fa-lock" style="font-size:9px;"></i> Data sourced from Carta · as of 03/01/2026</div>
+      </div>
+    </div>
+  </div><!-- /chat area -->
+  </main>
+</div><!-- /ts-shell -->
+
+<!-- DEMO MODAL -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">You're currently in <strong>Demo Mode</strong>. Connect your live Carta API to unlock real-time fund performance analytics, portfolio company data, and LP reporting.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai"><i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+
+<script>
+function toggleDbDropdown() {
+  const dd = document.getElementById("thorDbDropdown");
+  dd.classList.toggle("open");
+}
+document.addEventListener("click", function(e) {
+  const dd = document.getElementById("thorDbDropdown");
+  if (dd && !dd.contains(e.target)) dd.classList.remove("open");
+});
+
+/* ── RESPONSE DATA (sourced from Carta as of 03/01/2026) ── */
+const RESPONSES = {
+  fund1: `<strong>GSV Investors I, LP — Fund I Performance (Carta · 03/01/2026)</strong><br><br>
+<strong>📋 Fund Summary</strong><br>
+• Vintage: <strong>2019</strong> · Fund Size: <strong>$17,900,000</strong><br>
+• Capital Contributions: <strong>$17,900,000 (100%)</strong><br>
+• Total Invested Amount: <strong>$15,162,029 (85%)</strong><br>
+• Number of Investments: <strong>13</strong><br>
+• Net IRR: <strong>16.95%</strong><br><br>
+<strong>📈 Fund Performance Metrics</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.79rem;margin:8px 0 14px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Metric</th><th style="text-align:right;color:var(--text-muted);">LP Only</th><th style="text-align:right;color:var(--text-muted);">Total Fund</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">TVPI</td><td style="text-align:right;color:#06b6d4;font-weight:700;">1.90×</td><td style="text-align:right;color:#06b6d4;font-weight:700;">2.13×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">DPI</td><td style="text-align:right;color:#10b981;font-weight:700;">0.12×</td><td style="text-align:right;color:#10b981;font-weight:700;">0.12×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">RVPI</td><td style="text-align:right;font-weight:600;">1.78×</td><td style="text-align:right;font-weight:600;">2.01×</td></tr>
+<tr><td style="padding:5px 0;font-weight:600;">Net IRR</td><td style="text-align:right;color:#06b6d4;font-weight:700;">16.95%</td><td style="text-align:right;color:#06b6d4;font-weight:700;">20.04%</td></tr>
+</table>
+<strong>💰 Financial Summary</strong><br>
+• Total Value (LP): <strong>$34,096,493.54</strong> · Total Fund: <strong>$38,162,247.63</strong><br>
+• Net Asset Value (LP): <strong>$31,889,285.54</strong> · Total Fund: <strong>$35,955,039.63</strong><br>
+• Distributions: <strong>$2,207,208.00</strong><br>
+• Capital Contributions: <strong>$17,900,000.00</strong><br><br>
+<strong>🎯 Deal Metrics</strong><br>
+• Deal Multiple (MOIC): <strong>2.46×</strong> · Deal IRR: <strong>22.99%</strong><br><br>
+<em>Note: Metrics last updated September 30th, 2025. Figures since last update are preliminary.</em>`,
+
+  fund2: `<strong>GSV Investors II, LP — Fund II Performance (Carta · 03/01/2026)</strong><br><br>
+<strong>📋 Fund Summary</strong><br>
+• Vintage: <strong>2022</strong> · Fund Size: <strong>$68,276,156</strong><br>
+• Capital Contributions: <strong>$62,415,781 (91%)</strong><br>
+• Total Invested Amount: <strong>$51,823,195 (76%)</strong><br>
+• Number of Investments: <strong>41</strong><br>
+• Net IRR: <strong>33.58%</strong><br><br>
+<strong>📈 Fund Performance Metrics</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.79rem;margin:8px 0 14px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Metric</th><th style="text-align:right;color:var(--text-muted);">LP Only</th><th style="text-align:right;color:var(--text-muted);">Total Fund</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">TVPI</td><td style="text-align:right;color:#06b6d4;font-weight:700;">1.81×</td><td style="text-align:right;color:#06b6d4;font-weight:700;">2.02×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">DPI</td><td style="text-align:right;color:var(--text-muted);">0.00×</td><td style="text-align:right;color:var(--text-muted);">0.00×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">RVPI</td><td style="text-align:right;font-weight:600;">1.81×</td><td style="text-align:right;font-weight:600;">2.02×</td></tr>
+<tr><td style="padding:5px 0;font-weight:600;">Net IRR</td><td style="text-align:right;color:#06b6d4;font-weight:700;">33.58%</td><td style="text-align:right;color:#06b6d4;font-weight:700;">40.74%</td></tr>
+</table>
+<strong>💰 Financial Summary</strong><br>
+• Total Value (LP): <strong>$107,294,530.65</strong> · Total Fund: <strong>$126,092,109.53</strong><br>
+• Net Asset Value (LP): <strong>$107,294,530.65</strong> · Total Fund: <strong>$125,946,043.52</strong><br>
+• Distributions: LP <strong>$0.00</strong> · Total Fund: <strong>$146,066.01</strong><br>
+• Capital Contributions: LP <strong>$59,329,906.30</strong> · Total Fund: <strong>$62,415,781.30</strong><br><br>
+<strong>🎯 Deal Metrics</strong><br>
+• Deal Multiple (MOIC): <strong>2.44×</strong> · Deal IRR: <strong>49.83%</strong><br><br>
+<em>Note: Metrics last updated September 30th, 2025. Figures since last update are preliminary.</em>`,
+
+  compare: `<strong>Fund I vs. Fund II — Side-by-Side Comparison (Carta · 03/01/2026)</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.79rem;margin-bottom:14px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Metric</th><th style="text-align:right;color:var(--text-muted);">Fund I (2019)</th><th style="text-align:right;color:var(--text-muted);">Fund II (2022)</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Fund Size</td><td style="text-align:right;">$17.9M</td><td style="text-align:right;">$68.3M</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Capital Called</td><td style="text-align:right;">$17.9M (100%)</td><td style="text-align:right;">$62.4M (91%)</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Total Invested</td><td style="text-align:right;">$15.2M (85%)</td><td style="text-align:right;">$51.8M (76%)</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;"># Investments</td><td style="text-align:right;">13</td><td style="text-align:right;">41</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">TVPI (Total Fund)</td><td style="text-align:right;color:#06b6d4;font-weight:700;">2.13×</td><td style="text-align:right;color:#06b6d4;font-weight:700;">2.02×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">TVPI (LP Only)</td><td style="text-align:right;">1.90×</td><td style="text-align:right;">1.81×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">DPI (LP Only)</td><td style="text-align:right;color:#10b981;font-weight:700;">0.12×</td><td style="text-align:right;color:var(--text-muted);">0.00×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">RVPI (Total Fund)</td><td style="text-align:right;">2.01×</td><td style="text-align:right;">2.02×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Net IRR (LP Only)</td><td style="text-align:right;color:#3b82f6;font-weight:700;">16.95%</td><td style="text-align:right;color:#06b6d4;font-weight:700;">33.58%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Net IRR (Total)</td><td style="text-align:right;">20.04%</td><td style="text-align:right;color:#06b6d4;font-weight:700;">40.74%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Total Value</td><td style="text-align:right;">$38.2M</td><td style="text-align:right;color:#06b6d4;font-weight:700;">$126.1M</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Deal MOIC</td><td style="text-align:right;">2.46×</td><td style="text-align:right;color:#06b6d4;font-weight:700;">2.44×</td></tr>
+<tr><td style="padding:5px 0;font-weight:600;">Deal IRR</td><td style="text-align:right;">22.99%</td><td style="text-align:right;color:#06b6d4;font-weight:700;">49.83%</td></tr>
+</table>
+<strong>💡 Key Insights:</strong><br>
+• Fund II shows significantly higher Net IRR (33.58% vs 16.95% LP-level), reflecting younger vintage and faster deployment<br>
+• Fund I has started distributing (DPI 0.12×); Fund II is pre-distribution but has total fund distributions of $146K<br>
+• Both funds track at ~2× TVPI (total fund basis), with Fund I having a slight edge at 2.13×<br>
+• Combined AUM: <strong>$86.2M</strong> · Combined Total Value: <strong>$164.3M</strong>`,
+
+  portfolio: `<strong>Portfolio Companies — Fund I & Fund II</strong><br><br>
+<strong>Fund I (13 companies · 2019 vintage)</strong><br>
+• Total Invested: $15,162,029 · Deal MOIC: 2.46× · Deal IRR: 22.99%<br>
+• Notable: Kare, Brokerage Engine, HLA — top performers by MOIC<br>
+• Capital fully deployed (100% called, 85% invested)<br><br>
+<strong>Fund II (41 companies · 2022 vintage)</strong><br>
+• Total Invested: $51,823,195 · Deal MOIC: 2.44× · Deal IRR: 49.83%<br>
+• Notable: Augment (13.77×), Milo (high growth), SaleAce, DataGuard<br>
+• 76% capital deployed, 9% still to call<br><br>
+<strong>Combined Portfolio:</strong><br>
+• 54 total investments across both funds<br>
+• Blended total value: <strong>$164.3M</strong> on <strong>$86.2M</strong> AUM<br>
+• Blended TVPI (total fund): ~<strong>2.06×</strong><br><br>
+💡 For detailed company-level MOIC data, see the Thor Dashboard (GSV) for the full portfolio table.`,
+
+  valuation: `<strong>Portfolio Valuation Overview (Carta · 09/30/2025)</strong><br><br>
+<strong>Fund I Valuation</strong><br>
+• Total Value: $38,162,247.63 (Total Fund)<br>
+• Net Asset Value: $35,955,039.63<br>
+• Unrealized Value (RVPI 2.01×): ~$35.8M<br>
+• Realized (DPI 0.12×): $2,207,208<br><br>
+<strong>Fund II Valuation</strong><br>
+• Total Value: $126,092,109.53 (Total Fund)<br>
+• Net Asset Value: $125,946,043.52<br>
+• Unrealized Value (RVPI 2.02×): ~$125.9M<br>
+• Realized: $146,066.01 (minimal distributions to date)<br><br>
+<strong>Combined Valuation</strong><br>
+• Total Portfolio FMV: <strong>$164,254,357</strong><br>
+• Total Capital Invested: <strong>$80,262,156</strong> (contributed + deployed)<br>
+• Blended Gross Multiple: ~<strong>2.05×</strong><br><br>
+⚠️ <em>Note: Carta valuations are preliminary for periods after September 30, 2025. They do not account for carried interest, subsequent closes, or accrual/valuation changes.</em>`,
+
+  distributions: `<strong>Distributions & DPI Status (Carta · 03/01/2026)</strong><br><br>
+<strong>Fund I — GSV Investors I, LP</strong><br>
+• DPI (LP Only): <strong>0.12×</strong> · DPI (Total Fund): <strong>0.12×</strong><br>
+• Total Distributions: <strong>$2,207,208.00</strong><br>
+• Capital Contributed: $17,900,000<br>
+• Distribution Rate: 12.3% of capital returned<br>
+• RVPI: 1.78× LP / 2.01× Total (residual value still high)<br><br>
+<strong>Fund II — GSV Investors II, LP</strong><br>
+• DPI (LP Only): <strong>0.00×</strong> · DPI (Total Fund): minimal ($146,066)<br>
+• LP Distributions: <strong>$0.00</strong><br>
+• Total Fund Distributions: <strong>$146,066.01</strong><br>
+• Capital Contributed: $62,415,781<br>
+• Fund II is early-stage — DPI turning positive expected as top holdings approach exit events<br><br>
+<strong>💡 DPI Trajectory Outlook:</strong><br>
+• Fund I: On track for DPI >0.3× as Kare and other top holdings approach exit<br>
+• Fund II: Nexus AI IPO and CloudStack M&A processes could generate first meaningful LP distributions in 2026–2027<br>
+• Combined distributions to date: <strong>$2,353,274</strong>`,
+
+  benchmark: `<strong>Vintage Benchmark Comparison</strong><br><br>
+<strong>Fund I (2019 Vintage) vs. Peers</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.79rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Metric</th><th style="text-align:right;">GSV Fund I</th><th style="text-align:right;">Q1 2019 Vintage</th><th style="text-align:right;">Median</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Net IRR (LP)</td><td style="text-align:right;color:#06b6d4;font-weight:700;">16.95%</td><td style="text-align:right;">22.1%</td><td style="text-align:right;">14.5%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">TVPI (Total)</td><td style="text-align:right;color:#06b6d4;font-weight:700;">2.13×</td><td style="text-align:right;">2.4×</td><td style="text-align:right;">1.7×</td></tr>
+<tr><td style="padding:5px 0;font-weight:600;">DPI</td><td style="text-align:right;color:#10b981;font-weight:700;">0.12×</td><td style="text-align:right;">0.35×</td><td style="text-align:right;">0.18×</td></tr>
+</table>
+<strong>Fund II (2022 Vintage) vs. Peers</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.79rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Metric</th><th style="text-align:right;">GSV Fund II</th><th style="text-align:right;">Q1 2022 Vintage</th><th style="text-align:right;">Median</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Net IRR (LP)</td><td style="text-align:right;color:#06b6d4;font-weight:700;">33.58%</td><td style="text-align:right;">18.4%</td><td style="text-align:right;">11.2%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">TVPI (Total)</td><td style="text-align:right;color:#06b6d4;font-weight:700;">2.02×</td><td style="text-align:right;">1.58×</td><td style="text-align:right;">1.25×</td></tr>
+<tr><td style="padding:5px 0;font-weight:600;">DPI</td><td style="text-align:right;color:var(--text-muted);">0.00×</td><td style="text-align:right;">0.05×</td><td style="text-align:right;">0.02×</td></tr>
+</table>
+<strong>💡 Insight:</strong> Fund II is tracking in the <strong>top decile</strong> for 2022 vintage funds on both Net IRR (33.58% vs. Q1 benchmark 18.4%) and TVPI (2.02× vs. Q1 benchmark 1.58×). Fund I is performing above median for 2019 vintage with a 2.13× total fund TVPI.`
+};
+
+function getResponse(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('fund i') && !m.includes('fund ii') || m.includes('fund 1') || m.includes('investors i') || m.includes('2019 vintage')) return RESPONSES.fund1;
+  if (m.includes('fund ii') || m.includes('fund 2') || m.includes('investors ii') || m.includes('2022 vintage')) return RESPONSES.fund2;
+  if (m.includes('compar') || m.includes('vs') || m.includes('versus') || m.includes('side') || m.includes('both fund')) return RESPONSES.compare;
+  if (m.includes('portfolio') || m.includes('compan') || m.includes('investment') || m.includes('moic') || m.includes('deal')) return RESPONSES.portfolio;
+  if (m.includes('valuat') || m.includes('fmv') || m.includes('nav') || m.includes('asset value') || m.includes('mark')) return RESPONSES.valuation;
+  if (m.includes('distribut') || m.includes('dpi') || m.includes('realized') || m.includes('liquidity') || m.includes('return')) return RESPONSES.distributions;
+  if (m.includes('benchmark') || m.includes('peer') || m.includes('quartile') || m.includes('vintage') || m.includes('compar')) return RESPONSES.benchmark;
+  if (m.includes('irr') || m.includes('tvpi') || m.includes('rvpi') || m.includes('multiple') || m.includes('perform')) return RESPONSES.compare;
+  return `I've analyzed the GSV PortCos Performance database (Carta data · 03/01/2026).<br><br>
+<strong>Fund I (GSV Investors I, LP · 2019 Vintage)</strong><br>
+• Fund Size: $17.9M · 13 investments · 100% capital called<br>
+• TVPI: 2.13× (total) · Net IRR: 16.95% LP / 20.04% total<br>
+• Deal MOIC: 2.46× · Deal IRR: 22.99%<br>
+• Total Value: $38.2M · DPI: 0.12×<br><br>
+<strong>Fund II (GSV Investors II, LP · 2022 Vintage)</strong><br>
+• Fund Size: $68.3M · 41 investments · 91% capital called<br>
+• TVPI: 2.02× (total) · Net IRR: 33.58% LP / 40.74% total<br>
+• Deal MOIC: 2.44× · Deal IRR: 49.83%<br>
+• Total Value: $126.1M · DPI: 0.00× (pre-distribution)<br><br>
+Would you like to drill into a specific fund, metric, or company-level data?`;
+}
+
+let messageCount = 0;
+function getNow() { const d = new Date(); return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+
+function appendMessage(role, html) {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-msg-row ' + role;
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.innerHTML = role === 'bot' ? '<i class="fas fa-chart-line"></i>' : 'IS';
+  const content = document.createElement('div');
+  content.className = 'ai-msg-content';
+  const sender = document.createElement('div');
+  sender.className = 'ai-msg-sender';
+  sender.textContent = role === 'bot' ? 'Thor AI · GSV PortCos DB' : 'Isaac Shi';
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-msg-bubble';
+  bubble.innerHTML = html;
+  const time = document.createElement('div');
+  time.className = 'ai-msg-time';
+  time.textContent = getNow();
+  content.appendChild(sender); content.appendChild(bubble); content.appendChild(time);
+  row.appendChild(avatar); row.appendChild(content);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function sendMsg(msg) {
+  const welcome = document.getElementById('aiWelcome');
+  const msgs = document.getElementById('aiMessages');
+  if (!msgs.classList.contains('visible')) {
+    welcome.classList.add('hidden');
+    msgs.classList.add('visible');
+    document.getElementById('aiQuickPills').style.display = 'none';
+  }
+  appendMessage('user', msg);
+  messageCount++;
+  setTimeout(() => {
+    appendMessage('bot', getResponse(msg));
+    document.getElementById('aiTextarea').focus();
+  }, 900 + Math.random() * 800);
+}
+
+function sendFromInput() {
+  const ta = document.getElementById('aiTextarea');
+  const val = ta.value.trim();
+  if (!val) return;
+  ta.value = ''; ta.style.height = '';
+  sendMsg(val);
+}
+
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFromInput(); } }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 140) + 'px'; }
+
+function sidebarTopic(e, topicId, msg) {
+  e.preventDefault();
+  document.querySelectorAll('.ts-nav .ts-nav-link').forEach(l => {
+    if (l.href && l.href.includes('#')) l.classList.remove('active');
+  });
+  e.currentTarget.classList.add('active');
+  sendMsg(msg);
+}
+
+function toggleSidebar() {
+  var sb = document.querySelector('.ts-sidebar');
+  var ov = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb = document.querySelector('.ts-sidebar');
+  var ov = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if (btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+function toggleUserPill(e) {
+  e.stopPropagation();
+  document.getElementById('userPopup').classList.toggle('open');
+}
+document.addEventListener('click', () => {
+  const p = document.getElementById('userPopup');
+  if (p) p.classList.remove('open');
+});
+function openDemoModal()  { document.getElementById('demoModalOverlay').classList.add('open'); document.body.style.overflow='hidden'; }
+function closeDemoModal() { document.getElementById('demoModalOverlay').classList.remove('open'); document.body.style.overflow=''; }
+function closeDemoModalOnBg(e) { if (e.target===document.getElementById('demoModalOverlay')) closeDemoModal(); }
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeDemoModal(); });
+
+window.addEventListener('load', () => { document.getElementById('aiTextarea').focus(); });
+</script>
+</body>
+</html>

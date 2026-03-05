@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Settings — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <script src="sidebar.js" defer></script>
+  <style>
+    .set-form-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .set-notif-4{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+    .set-toggle-row { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border:1px solid var(--border-2); border-radius:var(--r); cursor:pointer; transition:background var(--t); }
+    .set-toggle-row:hover { background:var(--bg); }
+    .set-toggle-row-ok { border-color:var(--ok-border) !important; background:var(--ok-bg) !important; }
+    .set-section-lbl { font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-tertiary); margin-bottom:10px; margin-top:20px; }
+    .set-section-lbl:first-child { margin-top:0; }
+    .set-integ-row { display:flex; align-items:center; gap:14px; padding:14px 16px; border:1.5px solid var(--border-2); border-radius:var(--r-lg); transition:border-color var(--t); }
+    .set-integ-row.connected { border-color:var(--ok-border); background:var(--ok-bg); }
+    .set-usage-bar { height:6px; border-radius:3px; background:var(--bg-3); overflow:hidden; margin-top:5px; }
+    .set-usage-fill { height:100%; border-radius:3px; transition:width 0.6s ease; }
+    .set-plan-feat { display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--text-secondary); padding:4px 0; }
+    .set-plan-feat i { color:var(--ok); font-size:11px; width:14px; }
+    .set-plan-feat.missing i { color:var(--text-muted); }
+
+    /* Toggle switch */
+    .sw { position:relative; width:36px; height:20px; flex-shrink:0; }
+    .sw input { opacity:0; width:0; height:0; position:absolute; }
+    .sw-track { position:absolute; inset:0; background:var(--border-2); border-radius:20px; transition:background 0.2s; cursor:pointer; }
+    .sw input:checked + .sw-track { background:var(--blue); }
+    .sw-track::after { content:''; position:absolute; left:3px; top:3px; width:14px; height:14px; border-radius:50%; background:#fff; transition:transform 0.2s; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+    .sw input:checked + .sw-track::after { transform:translateX(16px); }
+
+    @media (max-width: 768px) {
+      .settings-layout { grid-template-columns: 1fr !important; }
+      .set-form-2 { grid-template-columns: 1fr !important; }
+      .set-notif-4 { grid-template-columns: repeat(2,1fr); }
+      .settings-nav-card { position: static !important; }
+      .settings-nav-inner { flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; gap: 4px !important; padding-bottom: 4px; -webkit-overflow-scrolling:touch; }
+      .settings-nav-inner .snav-btn { white-space: nowrap; flex-shrink: 0; font-size: 0.74rem !important; padding: 6px 10px !important; }
+      .set-integ-row { flex-wrap:wrap; gap:10px; }
+      .set-toggle-row { flex-wrap:wrap; gap:8px; }
+    }
+    @media (max-width: 480px) {
+      .set-notif-4 { grid-template-columns: 1fr 1fr; }
+      .set-inline-2col { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="ts-shell">
+  <!-- MOBILE SIDEBAR OVERLAY -->
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="ts-sidebar">
+    <!-- Logo -->
+    <div class="ts-logo-block">
+      <a href="dashboard" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;"><div class="ts-logo-icon"><i class="fas fa-bolt"></i></div>
+      <div><div class="ts-logo-name">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div></a></div>
+    <!-- ══ THUNDERSCAN NAV ══ -->
+    <nav class="ts-nav" id="mod-nav-ts">
+      <div class="ts-nav-section">Main</div>
+      <a href="dashboard" class="ts-nav-link"><span class="ico"><i class="fas fa-th-large"></i></span> Dashboard</a>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="scan-configure" class="ts-nav-link"><span class="ico"><i class="fas fa-bolt"></i></span> New Scan</a>
+      <a href="reports" class="ts-nav-link"><span class="ico"><i class="fas fa-chart-bar"></i></span> Reports</a>
+      <div class="ts-nav-section">Analysis</div>
+      <a href="erd" class="ts-nav-link"><span class="ico"><i class="fas fa-project-diagram"></i></span> ERD View</a>
+      <a href="normalization" class="ts-nav-link"><span class="ico"><i class="fas fa-layer-group"></i></span> Normalization</a>
+      <a href="schema" class="ts-nav-link"><span class="ico"><i class="fas fa-sitemap"></i></span> Schema Quality</a>
+      <a href="security" class="ts-nav-link"><span class="ico"><i class="fas fa-shield-alt"></i></span> Security <span class="ts-nav-badge">3</span></a>
+      <a href="ai-readiness" class="ts-nav-link"><span class="ico"><i class="fas fa-robot"></i></span> AI Readiness</a>
+      <div class="ts-nav-section">AI Assistant</div>
+      <a href="ai-assistant" class="ts-nav-link" style="background:linear-gradient(135deg,rgba(27,108,168,0.12),rgba(45,140,196,0.08));border:1px solid rgba(27,108,168,0.18);"><span class="ico"><i class="fas fa-robot"></i></span> Ask AI <span class="ts-nav-badge blue">New</span></a>
+      <div class="ts-nav-section">Tools</div>
+      <a href="issues" class="ts-nav-link"><span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Issues <span class="ts-nav-badge">7</span></a>
+      <a href="history" class="ts-nav-link"><span class="ico"><i class="fas fa-history"></i></span> Scan History</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+
+    <div class="ts-sidebar-footer">
+      <!-- User popup (opens upward) -->
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div></div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="history" class="ts-user-pop-item"><i class="fas fa-history"></i> Scan History</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a></div>
+      <!-- User pill trigger -->
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i></div>
+    </div>
+  </aside>
+
+  <main class="ts-main">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="ts-breadcrumb">
+          <a href="dashboard">Workspace</a>
+          <span class="sep"><i class="fas fa-chevron-right"></i></span>
+          <strong>Settings</strong></div>
+      </div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="You are viewing sample data in Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <button class="ts-icon-btn notif"><i class="fas fa-bell"></i></button>
+        <!-- Module toggle -->
+        <div class="mod-toggle">
+          <a class="mod-btn active-ts" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn" href="thor-talk2db" style="text-decoration:none;">Thor</a>
+        </div>
+      </div></div>
+
+
+    <div class="ts-body">
+      <div class="ts-page-hd">
+        <div>
+          <div class="ts-page-title">Settings</div>
+          <div class="ts-page-sub">Manage your account, workspace, security, and integrations</div>
+      </div></div>
+
+
+      <div class="settings-layout" style="display:grid;grid-template-columns:210px 1fr;gap:20px;align-items:start;">
+
+        <!-- ── SETTINGS NAV ── -->
+        <div class="ts-card settings-nav-card" style="padding:8px;position:sticky;top:calc(var(--topnav-h) + 16px);">
+          <div id="snav" class="settings-nav-inner" style="display:flex;flex-direction:column;gap:2px;">
+            <button onclick="showSection('profile',this)" class="snav-btn snav-active" data-sec="profile"><i class="fas fa-user" style="width:14px;text-align:center;font-size:11px;margin-right:8px;"></i> Profile</button>
+            <button onclick="showSection('workspace',this)" class="snav-btn" data-sec="workspace"><i class="fas fa-building" style="width:14px;text-align:center;font-size:11px;margin-right:8px;"></i> Workspace</button>
+            <button onclick="showSection('notifications',this)" class="snav-btn" data-sec="notifications"><i class="fas fa-bell" style="width:14px;text-align:center;font-size:11px;margin-right:8px;"></i> Notifications</button>
+            <button onclick="showSection('scan',this)" class="snav-btn" data-sec="scan"><i class="fas fa-sliders-h" style="width:14px;text-align:center;font-size:11px;margin-right:8px;"></i> Scan Defaults</button>
+            <button onclick="showSection('integrations',this)" class="snav-btn" data-sec="integrations"><i class="fas fa-puzzle-piece" style="width:14px;text-align:center;font-size:11px;margin-right:8px;"></i> Integrations</button>
+            <button onclick="showSection('api',this)" class="snav-btn" data-sec="api"><i class="fas fa-key" style="width:14px;text-align:center;font-size:11px;margin-right:8px;"></i> API Keys</button>
+            <button onclick="showSection('security',this)" class="snav-btn" data-sec="security"><i class="fas fa-shield-alt" style="width:14px;text-align:center;font-size:11px;margin-right:8px;"></i> Security</button>
+            <button onclick="showSection('billing',this)" class="snav-btn" data-sec="billing"><i class="fas fa-credit-card" style="width:14px;text-align:center;font-size:11px;margin-right:8px;"></i> Billing</button>
+            <div style="height:1px;background:var(--border-2);margin:6px 0;"></div>
+            <button onclick="showSection('danger',this)" class="snav-btn snav-danger" data-sec="danger"><i class="fas fa-exclamation-triangle" style="width:14px;text-align:center;font-size:11px;margin-right:8px;"></i> Danger Zone</button></div>
+    </div>
+
+        <!-- ── SETTINGS CONTENT ── -->
+        <div id="settings-content">
+
+          <!-- ════════════════════════════════════════
+               PROFILE
+          ════════════════════════════════════════ -->
+          <div id="section-profile" class="settings-section">
+
+            <!-- Avatar + basic info -->
+            <div class="ts-card mb-16">
+              <div class="ts-card-header">
+                <div class="ts-card-title"><i class="fas fa-user ci"></i> Profile Information</div></div>
+              <div style="display:flex;align-items:center;gap:16px;padding:14px;background:var(--bg);border-radius:var(--r-lg);margin-bottom:20px;">
+                <div style="position:relative;flex-shrink:0;">
+                  <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--blue-xl));display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:800;color:#fff;">IS</div>
+                  <button onclick="alert('Photo upload coming soon')" style="position:absolute;bottom:0;right:0;width:22px;height:22px;border-radius:50%;background:var(--navy);border:2px solid #fff;cursor:pointer;display:flex;align-items:center;justify-content:center;"><i class="fas fa-camera" style="color:#fff;font-size:9px;"></i></button></div>
+                <div>
+                  <div style="font-size:1rem;font-weight:800;color:var(--navy);">Isaac Shi</div>
+                  <div style="font-size:0.76rem;color:var(--text-tertiary);margin-top:2px;">isaac@goldensection.vc</div>
+                  <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+                    <span class="chip chip-blue">Admin</span>
+                    <span class="chip chip-ok">Enterprise</span></div>
+      </div></div>
+
+
+              <div class="set-form-2">
+                <div class="ts-field">
+                  <label class="ts-label">First Name</label>
+                  <input type="text" class="ts-input" value="Isaac"></div>
+                <div class="ts-field">
+                  <label class="ts-label">Last Name</label>
+                  <input type="text" class="ts-input" value="Shi"></div>
+                <div class="ts-field">
+                  <label class="ts-label">Work Email</label>
+                  <input type="email" class="ts-input" value="isaac@goldensection.vc"></div>
+                <div class="ts-field">
+                  <label class="ts-label">Job Title</label>
+                  <input type="text" class="ts-input" value="Co-Founder &amp; General Partner"></div>
+    </div>
+              <div class="set-form-2">
+                <div class="ts-field">
+                  <label class="ts-label">Organization</label>
+                  <input type="text" class="ts-input" value="Golden Section Venture Capital"></div>
+                <div class="ts-field">
+                  <label class="ts-label">Phone (optional)</label>
+                  <input type="tel" class="ts-input" placeholder="+1 (713) 555-0100"></div>
+    </div>
+              <div class="set-form-2" style="margin-bottom:0;">
+                <div class="ts-field" style="margin-bottom:0;">
+                  <label class="ts-label">Time Zone</label>
+                  <select class="ts-select">
+                    <option selected>America/Chicago (CST) UTC−6</option>
+                    <option>America/New_York (EST) UTC−5</option>
+                    <option>America/Los_Angeles (PST) UTC−8</option>
+                    <option>Europe/London (GMT) UTC+0</option>
+                    <option>Asia/Shanghai (CST) UTC+8</option>
+                  </select></div>
+                <div class="ts-field" style="margin-bottom:0;">
+                  <label class="ts-label">Date Format</label>
+                  <select class="ts-select">
+                    <option selected>MM/DD/YYYY</option>
+                    <option>DD/MM/YYYY</option>
+                    <option>YYYY-MM-DD (ISO 8601)</option>
+                  </select></div>
+      </div></div>
+
+
+            <!-- Change password -->
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-lock ci"></i> Change Password</div></div>
+              <div style="background:var(--blue-05);border:1px solid var(--blue-10);border-radius:var(--r);padding:10px 14px;margin-bottom:14px;font-size:0.78rem;color:var(--text-secondary);">
+                <i class="fas fa-info-circle" style="color:var(--blue);margin-right:6px;"></i>
+                Use a strong, unique password with at least 12 characters, including uppercase, lowercase, numbers, and symbols.</div>
+              <div class="ts-field">
+                <label class="ts-label">Current Password</label>
+                <input type="password" class="ts-input" placeholder="••••••••••••"></div>
+              <div class="set-form-2" style="margin-bottom:0;">
+                <div class="ts-field" style="margin-bottom:0;">
+                  <label class="ts-label">New Password</label>
+                  <input type="password" class="ts-input" id="pw-new" placeholder="Min. 12 characters" oninput="checkPwStrength(this.value)">
+                  <div id="pw-strength-bar" style="height:4px;border-radius:2px;margin-top:6px;background:var(--bg-3);overflow:hidden;"><div id="pw-strength-fill" style="height:100%;width:0;border-radius:2px;transition:width 0.3s,background 0.3s;"></div></div>
+                  <div id="pw-strength-lbl" style="font-size:0.68rem;color:var(--text-muted);margin-top:3px;"></div></div>
+                <div class="ts-field" style="margin-bottom:0;">
+                  <label class="ts-label">Confirm New Password</label>
+                  <input type="password" class="ts-input" placeholder="Repeat new password"></div>
+      </div></div>
+
+
+            <!-- Preferences -->
+            <div class="ts-card">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-sliders-h ci"></i> Display Preferences</div></div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Compact sidebar</div><div style="font-size:0.72rem;color:var(--text-muted);">Collapse sidebar to icon-only mode by default</div></div>
+                  <label class="sw"><input type="checkbox"><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Show severity badges in nav</div><div style="font-size:0.72rem;color:var(--text-muted);">Display issue count badges on sidebar links</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Animate score rings</div><div style="font-size:0.72rem;color:var(--text-muted);">Play fill animation on score arc rings when loading</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label></div>
+      </div></div>
+<!-- /section-profile -->
+
+          <!-- ════════════════════════════════════════
+               WORKSPACE
+          ════════════════════════════════════════ -->
+          <div id="section-workspace" class="settings-section" style="display:none;">
+
+            <!-- Workspace basics -->
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-building ci"></i> Workspace Settings</div></div>
+              <div class="set-form-2">
+                <div class="ts-field">
+                  <label class="ts-label">Workspace Name</label>
+                  <input type="text" class="ts-input" value="Golden Section VC"></div>
+                <div class="ts-field">
+                  <label class="ts-label">Workspace Slug</label>
+                  <div style="position:relative;">
+                    <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:0.78rem;color:var(--text-muted);">app/</span>
+                    <input type="text" class="ts-input" value="golden-section-vc" style="padding-left:38px;"></div>
+    </div>
+                <div class="ts-field">
+                  <label class="ts-label">Default Connection</label>
+                  <select class="ts-select">
+                    <option selected>Production DB — PostgreSQL</option>
+                    <option>Staging DB — MySQL</option>
+                    <option>Analytics DB — SQL Server</option>
+                  </select></div>
+                <div class="ts-field">
+                  <label class="ts-label">Default Export Format</label>
+                  <select class="ts-select">
+                    <option>PDF Report</option>
+                    <option selected>HTML (Interactive)</option>
+                    <option>JSON (Raw Data)</option>
+                    <option>CSV</option>
+                  </select></div>
+    </div>
+              <div class="ts-field" style="margin-bottom:0;">
+                <label class="ts-label">Workspace Logo URL <span style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
+                <input type="url" class="ts-input" placeholder="https://yourdomain.com/logo.png"></div>
+    </div>
+
+            <!-- Team members -->
+            <div class="ts-card mb-16" style="overflow:visible;">
+              <div class="ts-card-header">
+                <div class="ts-card-title"><i class="fas fa-users ci"></i> Team Members</div>
+                <button class="btn3 btn3-blue btn3-sm" onclick="alert('Invite flow coming soon')"><i class="fas fa-user-plus"></i> Invite</button></div>
+              <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+              <table class="ts-table" style="min-width:520px;">
+                <thead><tr><th>Member</th><th>Role</th><th>Connections</th><th>Last Active</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:9px;"><div class="ts-avatar" style="width:28px;height:28px;font-size:0.62rem;">IS</div><div><div style="font-size:0.82rem;font-weight:600;color:var(--navy);">Isaac Shi</div><div style="font-size:0.7rem;color:var(--text-muted);">isaac@goldensection.vc</div></div></div></td>
+                    <td><span class="chip chip-blue">Admin</span></td>
+                    <td class="text-sm text-secondary">All (4)</td>
+                    <td class="text-sm text-secondary">Just now</td>
+                    <td><span class="chip chip-ok">Active</span></td>
+                    <td><span style="font-size:0.72rem;color:var(--text-muted);">You</span></td>
+                  </tr>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:9px;"><div class="ts-avatar" style="width:28px;height:28px;font-size:0.62rem;background:linear-gradient(135deg,var(--green),var(--green-l));">JL</div><div><div style="font-size:0.82rem;font-weight:600;color:var(--navy);">Jen Lin</div><div style="font-size:0.7rem;color:var(--text-muted);">jen@goldensection.vc</div></div></div></td>
+                    <td><span class="chip chip-navy">Analyst</span></td>
+                    <td class="text-sm text-secondary">Production, Staging</td>
+                    <td class="text-sm text-secondary">3 h ago</td>
+                    <td><span class="chip chip-ok">Active</span></td>
+                    <td><button class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.72rem;"><i class="fas fa-edit"></i></button></td>
+                  </tr>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:9px;"><div class="ts-avatar" style="width:28px;height:28px;font-size:0.62rem;background:linear-gradient(135deg,var(--gold),#E8B84B);">MK</div><div><div style="font-size:0.82rem;font-weight:600;color:var(--navy);">Mike Kim</div><div style="font-size:0.7rem;color:var(--text-muted);">mike@portfolio.co</div></div></div></td>
+                    <td><span class="chip chip-navy">Viewer</span></td>
+                    <td class="text-sm text-secondary">Production</td>
+                    <td class="text-sm text-secondary">Never</td>
+                    <td><span class="chip chip-med">Invited</span></td>
+                    <td><button class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.72rem;color:var(--crit);"><i class="fas fa-times"></i></button></td>
+                  </tr>
+                </tbody>
+              </table></div>
+              <!-- Role legend -->
+              <div style="display:flex;gap:16px;margin-top:12px;flex-wrap:wrap;">
+                <div style="font-size:0.72rem;color:var(--text-muted);"><strong style="color:var(--text-secondary);">Admin</strong> — Full access, manage team &amp; billing</div>
+                <div style="font-size:0.72rem;color:var(--text-muted);"><strong style="color:var(--text-secondary);">Analyst</strong> — Run scans, view all results</div>
+                <div style="font-size:0.72rem;color:var(--text-muted);"><strong style="color:var(--text-secondary);">Viewer</strong> — Read-only access to reports</div>
+      </div></div>
+
+
+            <!-- Audit log -->
+            <div class="ts-card">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-clipboard-list ci"></i> Workspace Audit Log</div><a href="history" class="btn3 btn3-ghost btn3-sm">View Full Log</a></div>
+              <div style="display:flex;flex-direction:column;gap:0;">
+                <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-2);">
+                  <div style="width:28px;height:28px;border-radius:50%;background:var(--blue-05);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;"><i class="fas fa-bolt" style="color:var(--blue);font-size:10px;"></i></div>
+                  <div style="flex:1;"><div style="font-size:0.8rem;font-weight:600;color:var(--navy);">Scan completed on Production DB</div><div style="font-size:0.71rem;color:var(--text-muted);">Isaac Shi · Today 9:12 AM</div></div>
+                  <span class="chip chip-ok" style="font-size:0.62rem;">Success</span></div>
+                <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-2);">
+                  <div style="width:28px;height:28px;border-radius:50%;background:var(--bg-3);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;"><i class="fas fa-user-plus" style="color:var(--text-muted);font-size:10px;"></i></div>
+                  <div style="flex:1;"><div style="font-size:0.8rem;font-weight:600;color:var(--navy);">Invite sent to mike@portfolio.co</div><div style="font-size:0.71rem;color:var(--text-muted);">Isaac Shi · Yesterday 4:40 PM</div></div>
+                  <span class="chip chip-med" style="font-size:0.62rem;">Pending</span></div>
+                <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;">
+                  <div style="width:28px;height:28px;border-radius:50%;background:var(--bg-3);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;"><i class="fas fa-plug" style="color:var(--text-muted);font-size:10px;"></i></div>
+                  <div style="flex:1;"><div style="font-size:0.8rem;font-weight:600;color:var(--navy);">New connection added: Analytics DB</div><div style="font-size:0.71rem;color:var(--text-muted);">Isaac Shi · Jan 28, 2026</div></div>
+                  <span class="chip chip-ok" style="font-size:0.62rem;">Success</span></div>
+      </div></div>
+    </div><!-- /section-workspace -->
+
+          <!-- ════════════════════════════════════════
+               NOTIFICATIONS
+          ════════════════════════════════════════ -->
+          <div id="section-notifications" class="settings-section" style="display:none;">
+
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-envelope ci"></i> Email Alerts</div></div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Critical issues detected</div><div style="font-size:0.72rem;color:var(--text-muted);">Immediate alert when critical severity issues are found during any scan</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Scan completed</div><div style="font-size:0.72rem;color:var(--text-muted);">Email summary when any scan finishes, including score changes</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Scan failed</div><div style="font-size:0.72rem;color:var(--text-muted);">Alert if a scan errors out or cannot connect to the database</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Health score degradation</div><div style="font-size:0.72rem;color:var(--text-muted);">Alert when overall health score drops by more than 10 points scan-over-scan</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Compliance score changes</div><div style="font-size:0.72rem;color:var(--text-muted);">Alerts for GDPR, SOC 2, HIPAA, or ISO 27001 score movements</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">New team member joined</div><div style="font-size:0.72rem;color:var(--text-muted);">Notify when a workspace invite is accepted</div></div>
+                  <label class="sw"><input type="checkbox"><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Weekly digest</div><div style="font-size:0.72rem;color:var(--text-muted);">Monday morning summary: health trends, top issues, and upcoming scans</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label></div>
+    </div>
+
+            <!-- Scheduled scans -->
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-calendar-alt ci"></i> Scheduled Scans</div></div>
+              <div class="set-form-2" style="margin-bottom:14px;">
+                <div class="ts-field">
+                  <label class="ts-label">Auto-scan frequency</label>
+                  <select class="ts-select">
+                    <option>Disabled</option>
+                    <option>Daily at midnight</option>
+                    <option selected>Weekly — Monday 9:00 AM</option>
+                    <option>Bi-weekly</option>
+                    <option>Monthly — 1st of month</option>
+                  </select></div>
+                <div class="ts-field">
+                  <label class="ts-label">Target Connection</label>
+                  <select class="ts-select">
+                    <option selected>Production DB</option>
+                    <option>All connections (sequential)</option>
+                    <option>Staging DB</option>
+                  </select></div>
+    </div>
+              <label class="set-toggle-row" style="margin-bottom:0;">
+                <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Send alert if scheduled scan is missed</div><div style="font-size:0.72rem;color:var(--text-muted);">Notify if the scheduled scan window is skipped due to connectivity issues</div></div>
+                <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+              </label></div>
+
+            <!-- Slack & webhook -->
+            <div class="ts-card">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-satellite-dish ci"></i> Webhook &amp; Slack</div></div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border-2);border-radius:var(--r);">
+                  <img src="https://cdn.jsdelivr.net/npm/simple-icons@9/icons/slack.svg" style="width:22px;height:22px;opacity:0.55;flex-shrink:0;" alt="Slack">
+                  <div style="flex:1;"><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Slack Webhook</div><div style="font-size:0.72rem;color:var(--text-muted);">Not connected — push alerts to a Slack channel</div></div>
+                  <button class="btn3 btn3-outline btn3-sm"><i class="fas fa-plug"></i> Connect</button></div>
+                <div>
+                  <label class="ts-label">Custom Webhook URL <span style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
+                  <input type="url" class="ts-input" placeholder="https://hooks.example.com/thunderscan">
+                  <div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;">POST JSON payload on scan complete, critical issue, or score change.</div>
+      </div></div>
+    </div></div><!-- /section-notifications -->
+
+          <!-- ════════════════════════════════════════
+               SCAN DEFAULTS
+          ════════════════════════════════════════ -->
+          <div id="section-scan" class="settings-section" style="display:none;">
+
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-sliders-h ci"></i> Default Scan Configuration</div><span class="chip chip-blue">Applied to all new scans</span></div>
+
+              <div class="set-section-lbl">Analysis Modules</div>
+              <div class="set-form-2" style="margin-bottom:20px;">
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Schema Analysis</div><div style="font-size:0.72rem;color:var(--text-muted);">Tables, columns, data types, constraints</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Normalization</div><div style="font-size:0.72rem;color:var(--text-muted);">1NF through BCNF violation detection</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Referential Integrity</div><div style="font-size:0.72rem;color:var(--text-muted);">Missing FK constraints, orphaned row detection</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Security Audit</div><div style="font-size:0.72rem;color:var(--text-muted);">PII exposure, encryption gaps, RBAC, audit logging</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">AI Readiness</div><div style="font-size:0.72rem;color:var(--text-muted);">Text-to-SQL quality, RAG suitability, embedding candidates</div></div>
+                  <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+                </label>
+                <label class="set-toggle-row">
+                  <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Deep Schema Simulation</div><div style="font-size:0.72rem;color:var(--text-muted);">Before/after SQL fix generation — adds ~10 min to scan</div></div>
+                  <label class="sw"><input type="checkbox"><span class="sw-track"></span></label>
+                </label></div>
+
+              <div class="set-section-lbl">Compliance Frameworks</div>
+              <div class="set-notif-4" style="margin-bottom:20px;">
+                <label style="display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--blue-18);border-radius:var(--r);background:var(--blue-05);cursor:pointer;font-size:0.8rem;font-weight:600;color:var(--navy);"><input type="checkbox" checked style="accent-color:var(--blue);"> GDPR</label>
+                <label style="display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--blue-18);border-radius:var(--r);background:var(--blue-05);cursor:pointer;font-size:0.8rem;font-weight:600;color:var(--navy);"><input type="checkbox" checked style="accent-color:var(--blue);"> SOC 2</label>
+                <label style="display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--border-2);border-radius:var(--r);cursor:pointer;font-size:0.8rem;font-weight:600;color:var(--text-secondary);"><input type="checkbox" style="accent-color:var(--blue);"> HIPAA</label>
+                <label style="display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--border-2);border-radius:var(--r);cursor:pointer;font-size:0.8rem;font-weight:600;color:var(--text-secondary);"><input type="checkbox" style="accent-color:var(--blue);"> ISO 27001</label></div>
+
+              <div class="set-section-lbl">Scan Depth &amp; Performance</div>
+              <div class="set-form-2" style="margin-bottom:16px;">
+                <div class="ts-field">
+                  <label class="ts-label">Default Scan Depth</label>
+                  <select class="ts-select">
+                    <option>Quick — metadata only (~2 min)</option>
+                    <option selected>Standard — recommended (~8 min)</option>
+                    <option>Deep — sample data analysis (~20 min)</option>
+                  </select></div>
+                <div class="ts-field">
+                  <label class="ts-label">Max Concurrent Scans</label>
+                  <select class="ts-select">
+                    <option>1 (safe for production)</option>
+                    <option selected>2</option>
+                    <option>4</option>
+                    <option>Unlimited</option>
+                  </select></div>
+                <div class="ts-field" style="margin-bottom:0;">
+                  <label class="ts-label">PII Detection Sensitivity</label>
+                  <select class="ts-select">
+                    <option>Low — obvious PII only</option>
+                    <option selected>Medium — heuristic + pattern match</option>
+                    <option>High — aggressive (more false positives)</option>
+                  </select></div>
+                <div class="ts-field" style="margin-bottom:0;">
+                  <label class="ts-label">Sample Row Limit (deep scans)</label>
+                  <select class="ts-select">
+                    <option>1,000 rows</option>
+                    <option selected>10,000 rows</option>
+                    <option>100,000 rows</option>
+                    <option>No limit</option>
+                  </select></div>
+    </div>
+
+              <div class="set-section-lbl">Auto-Remediation</div>
+              <label class="set-toggle-row" style="margin-bottom:8px;">
+                <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Generate SQL fix scripts automatically</div><div style="font-size:0.72rem;color:var(--text-muted);">AI generates ready-to-run fix scripts for each detected issue</div></div>
+                <label class="sw"><input type="checkbox" checked><span class="sw-track"></span></label>
+              </label>
+              <label class="set-toggle-row">
+                <div><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Open GitHub PR for fixes automatically</div><div style="font-size:0.72rem;color:var(--text-muted);">Requires GitHub integration — creates PRs with fix scripts on scan complete</div></div>
+                <label class="sw"><input type="checkbox"><span class="sw-track"></span></label>
+              </label></div>
+    </div><!-- /section-scan -->
+
+          <!-- ════════════════════════════════════════
+               INTEGRATIONS
+          ════════════════════════════════════════ -->
+          <div id="section-integrations" class="settings-section" style="display:none;">
+
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-puzzle-piece ci"></i> Third-Party Integrations</div></div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+
+                <!-- Jira - connected -->
+                <div class="set-integ-row connected">
+                  <img src="https://cdn.jsdelivr.net/npm/simple-icons@9/icons/jira.svg" style="width:28px;height:28px;filter:invert(30%) sepia(80%) saturate(400%) hue-rotate(160deg);flex-shrink:0;" alt="Jira">
+                  <div style="flex:1;">
+                    <div style="font-size:0.86rem;font-weight:700;color:var(--navy);">Jira</div>
+                    <div style="font-size:0.74rem;color:var(--text-muted);">Auto-create Jira tickets from critical ThunderScan findings · goldensection.atlassian.net</div></div>
+                  <span class="chip chip-ok"><i class="fas fa-check"></i> Connected</span>
+                  <button class="btn3 btn3-ghost btn3-sm">Configure</button></div>
+
+                <!-- GitHub -->
+                <div class="set-integ-row">
+                  <img src="https://cdn.jsdelivr.net/npm/simple-icons@9/icons/github.svg" style="width:28px;height:28px;opacity:0.45;flex-shrink:0;" alt="GitHub">
+                  <div style="flex:1;">
+                    <div style="font-size:0.86rem;font-weight:700;color:var(--navy);">GitHub</div>
+                    <div style="font-size:0.74rem;color:var(--text-muted);">Push AI-generated SQL fix scripts as pull requests to your repo</div></div>
+                  <span class="chip chip-navy">Not Connected</span>
+                  <button class="btn3 btn3-outline btn3-sm"><i class="fas fa-plug"></i> Connect</button></div>
+
+                <!-- Slack -->
+                <div class="set-integ-row">
+                  <img src="https://cdn.jsdelivr.net/npm/simple-icons@9/icons/slack.svg" style="width:28px;height:28px;opacity:0.45;flex-shrink:0;" alt="Slack">
+                  <div style="flex:1;">
+                    <div style="font-size:0.86rem;font-weight:700;color:var(--navy);">Slack</div>
+                    <div style="font-size:0.74rem;color:var(--text-muted);">Real-time scan alerts, critical issue pings, and weekly digest to a Slack channel</div></div>
+                  <span class="chip chip-navy">Not Connected</span>
+                  <button class="btn3 btn3-outline btn3-sm"><i class="fas fa-plug"></i> Connect</button></div>
+
+                <!-- PagerDuty -->
+                <div class="set-integ-row">
+                  <img src="https://cdn.jsdelivr.net/npm/simple-icons@9/icons/pagerduty.svg" style="width:28px;height:28px;opacity:0.45;flex-shrink:0;" alt="PagerDuty">
+                  <div style="flex:1;">
+                    <div style="font-size:0.86rem;font-weight:700;color:var(--navy);">PagerDuty</div>
+                    <div style="font-size:0.74rem;color:var(--text-muted);">Trigger on-call incidents for critical database security or integrity failures</div></div>
+                  <span class="chip chip-navy">Not Connected</span>
+                  <button class="btn3 btn3-outline btn3-sm"><i class="fas fa-plug"></i> Connect</button></div>
+
+                <!-- Microsoft Teams -->
+                <div class="set-integ-row">
+                  <img src="https://cdn.jsdelivr.net/npm/simple-icons@9/icons/microsoftteams.svg" style="width:28px;height:28px;opacity:0.45;flex-shrink:0;" alt="Teams">
+                  <div style="flex:1;">
+                    <div style="font-size:0.86rem;font-weight:700;color:var(--navy);">Microsoft Teams</div>
+                    <div style="font-size:0.74rem;color:var(--text-muted);">Post scan summaries and critical alerts to a Teams channel via webhook</div></div>
+                  <span class="chip chip-navy">Not Connected</span>
+                  <button class="btn3 btn3-outline btn3-sm"><i class="fas fa-plug"></i> Connect</button></div>
+
+                <!-- Datadog -->
+                <div class="set-integ-row">
+                  <img src="https://cdn.jsdelivr.net/npm/simple-icons@9/icons/datadog.svg" style="width:28px;height:28px;opacity:0.45;flex-shrink:0;" alt="Datadog">
+                  <div style="flex:1;">
+                    <div style="font-size:0.86rem;font-weight:700;color:var(--navy);">Datadog</div>
+                    <div style="font-size:0.74rem;color:var(--text-muted);">Forward health score metrics and issue counts as Datadog custom metrics</div></div>
+                  <span class="chip chip-navy">Not Connected</span>
+                  <button class="btn3 btn3-outline btn3-sm"><i class="fas fa-plug"></i> Connect</button></div>
+      </div></div>
+
+
+            <!-- SSO -->
+            <div class="ts-card">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-id-badge ci"></i> Single Sign-On (SSO)</div><span class="chip chip-blue">Enterprise</span></div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div class="set-integ-row">
+                  <img src="https://cdn.jsdelivr.net/npm/simple-icons@9/icons/okta.svg" style="width:28px;height:28px;opacity:0.45;flex-shrink:0;" alt="Okta">
+                  <div style="flex:1;"><div style="font-size:0.86rem;font-weight:700;color:var(--navy);">Okta SAML 2.0</div><div style="font-size:0.74rem;color:var(--text-muted);">Provision and deprovision users automatically via SCIM</div></div>
+                  <span class="chip chip-navy">Not Configured</span>
+                  <button class="btn3 btn3-outline btn3-sm">Set Up</button></div>
+                <div class="set-integ-row">
+                  <img src="https://cdn.jsdelivr.net/npm/simple-icons@9/icons/microsoftazure.svg" style="width:28px;height:28px;opacity:0.45;flex-shrink:0;" alt="Azure AD">
+                  <div style="flex:1;"><div style="font-size:0.86rem;font-weight:700;color:var(--navy);">Azure Active Directory</div><div style="font-size:0.74rem;color:var(--text-muted);">OIDC-based SSO with Azure AD groups mapped to ThunderScan roles</div></div>
+                  <span class="chip chip-navy">Not Configured</span>
+                  <button class="btn3 btn3-outline btn3-sm">Set Up</button></div>
+      </div></div>
+    </div><!-- /section-integrations -->
+
+          <!-- ════════════════════════════════════════
+               API KEYS
+          ════════════════════════════════════════ -->
+          <div id="section-api" class="settings-section" style="display:none;">
+
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-key ci"></i> API Keys</div><button class="btn3 btn3-blue btn3-sm" onclick="genKey()"><i class="fas fa-plus"></i> Generate New Key</button></div>
+
+              <div style="background:var(--blue-05);border:1px solid var(--blue-10);border-radius:var(--r);padding:12px 14px;margin-bottom:16px;font-size:0.78rem;color:var(--text-secondary);line-height:1.5;">
+                <i class="fas fa-info-circle" style="color:var(--blue);margin-right:6px;"></i>
+                API keys grant programmatic access to scan results, issue lists, and reports. Keys are shown <strong>only once</strong> at creation — store them in your secret manager (e.g., AWS Secrets Manager, GitHub Secrets). Use scoped permissions — never grant write access unless required.</div>
+
+              <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+              <table class="ts-table" style="min-width:560px;">
+                <thead><tr><th>Name / Purpose</th><th>Key Prefix</th><th>Scope</th><th>Last Used</th><th>Expires</th><th></th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">CI/CD Pipeline</div><div style="font-size:0.72rem;color:var(--text-muted);">GitHub Actions · nightly scan trigger</div></td>
+                    <td><code style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;background:var(--bg-3);padding:2px 6px;border-radius:4px;color:var(--navy);">ts_k8f2…</code></td>
+                    <td><span class="chip chip-navy">Read-only</span></td>
+                    <td class="text-sm text-secondary">2 h ago</td>
+                    <td class="text-sm text-secondary">Jan 12, 2027</td>
+                    <td style="display:flex;gap:4px;"><button class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.72rem;" title="Copy"><i class="fas fa-copy"></i></button><button class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.72rem;color:var(--crit);" title="Revoke"><i class="fas fa-trash"></i></button></td>
+                  </tr>
+                  <tr>
+                    <td><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Slack Bot</div><div style="font-size:0.72rem;color:var(--text-muted);">Issue alert webhook consumer</div></td>
+                    <td><code style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;background:var(--bg-3);padding:2px 6px;border-radius:4px;color:var(--navy);">ts_m3x9…</code></td>
+                    <td><span class="chip chip-navy">Read-only</span></td>
+                    <td class="text-sm text-secondary">5 days ago</td>
+                    <td class="text-sm text-secondary">Dec 28, 2026</td>
+                    <td style="display:flex;gap:4px;"><button class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.72rem;" title="Copy"><i class="fas fa-copy"></i></button><button class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.72rem;color:var(--crit);" title="Revoke"><i class="fas fa-trash"></i></button></td>
+                  </tr>
+                </tbody>
+              </table></div>
+    </div>
+
+            <!-- Webhook events -->
+            <div class="ts-card">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-code ci"></i> Webhook Events Reference</div></div>
+              <div style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:12px;">ThunderScan fires POST requests to your webhook URL for the following events:</div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--r);">
+                  <code style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--navy);">scan.completed</code>
+                  <span style="font-size:0.72rem;color:var(--text-muted);">Scan finished — includes scores &amp; issue count</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--r);">
+                  <code style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--navy);">scan.failed</code>
+                  <span style="font-size:0.72rem;color:var(--text-muted);">Scan error or connection timeout</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--r);">
+                  <code style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--crit);">issue.critical</code>
+                  <span style="font-size:0.72rem;color:var(--text-muted);">Critical severity issue newly detected</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--r);">
+                  <code style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--navy);">score.degraded</code>
+                  <span style="font-size:0.72rem;color:var(--text-muted);">Health score dropped &gt; 10 points</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:var(--r);">
+                  <code style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--navy);">report.ready</code>
+                  <span style="font-size:0.72rem;color:var(--text-muted);">PDF/HTML report generated and available</span></div>
+      </div></div>
+    </div><!-- /section-api -->
+
+          <!-- ════════════════════════════════════════
+               SECURITY
+          ════════════════════════════════════════ -->
+          <div id="section-security" class="settings-section" style="display:none;">
+
+            <!-- 2FA -->
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-mobile-alt ci"></i> Two-Factor Authentication</div><span class="chip chip-ok"><i class="fas fa-check"></i> Enabled</span></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--ok-bg);border:1px solid var(--ok-border);border-radius:var(--r);margin-bottom:14px;">
+                <i class="fas fa-mobile-alt" style="color:var(--ok);font-size:20px;flex-shrink:0;"></i>
+                <div style="flex:1;"><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Authenticator App (TOTP)</div><div style="font-size:0.72rem;color:var(--text-muted);">Google Authenticator · Last used 2 h ago</div></div></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn3 btn3-ghost btn3-sm"><i class="fas fa-sync"></i> Regenerate Backup Codes</button>
+                <button class="btn3 btn3-ghost btn3-sm"><i class="fas fa-qrcode"></i> View QR Code</button>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--crit);"><i class="fas fa-times-circle"></i> Disable 2FA</button></div>
+    </div>
+
+            <!-- Sessions -->
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-desktop ci"></i> Active Sessions</div><button class="btn3 btn3-ghost btn3-sm" style="color:var(--crit);" onclick="if(confirm('Revoke all other sessions?')) alert('Done.')"><i class="fas fa-sign-out-alt"></i> Revoke All Others</button></div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--ok-border);border-radius:var(--r);background:var(--ok-bg);">
+                  <i class="fas fa-laptop" style="color:var(--ok);font-size:16px;flex-shrink:0;"></i>
+                  <div style="flex:1;"><div style="font-size:0.82rem;font-weight:600;color:var(--navy);">Chrome / macOS · Houston, TX</div><div style="font-size:0.71rem;color:var(--text-muted);">192.168.1.42 · Active now</div></div>
+                  <span class="chip chip-ok" style="font-size:0.62rem;">Current</span></div>
+                <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--border-2);border-radius:var(--r);">
+                  <i class="fas fa-mobile-alt" style="color:var(--text-muted);font-size:16px;flex-shrink:0;"></i>
+                  <div style="flex:1;"><div style="font-size:0.82rem;font-weight:600;color:var(--navy);">Safari / iPhone · Houston, TX</div><div style="font-size:0.71rem;color:var(--text-muted);">192.168.1.56 · Yesterday 8:02 PM</div></div>
+                  <button class="btn3 btn3-ghost btn3-sm" style="font-size:0.72rem;color:var(--crit);padding:3px 8px;">Revoke</button></div>
+      </div></div>
+
+
+            <!-- Login activity -->
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-history ci"></i> Recent Login Activity</div></div>
+              <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+              <table class="ts-table" style="min-width:500px;">
+                <thead><tr><th>Date &amp; Time</th><th>Location</th><th>Device</th><th>IP Address</th><th>Result</th></tr></thead>
+                <tbody>
+                  <tr><td class="text-sm">Feb 23, 2026 · 9:14 AM</td><td class="text-sm">Houston, TX</td><td class="text-sm">Chrome / macOS</td><td class="font-mono text-sm">192.168.1.42</td><td><span class="chip chip-ok">Success</span></td></tr>
+                  <tr><td class="text-sm">Feb 22, 2026 · 8:02 PM</td><td class="text-sm">Houston, TX</td><td class="text-sm">Safari / iPhone</td><td class="font-mono text-sm">192.168.1.56</td><td><span class="chip chip-ok">Success</span></td></tr>
+                  <tr><td class="text-sm">Feb 20, 2026 · 2:45 PM</td><td class="text-sm">Dallas, TX</td><td class="text-sm">Chrome / Windows</td><td class="font-mono text-sm">10.44.22.8</td><td><span class="chip chip-ok">Success</span></td></tr>
+                  <tr><td class="text-sm">Feb 18, 2026 · 11:22 AM</td><td class="text-sm">Unknown</td><td class="text-sm">Unknown browser</td><td class="font-mono text-sm">82.111.44.2</td><td><span class="chip chip-crit">Failed</span></td></tr>
+                </tbody>
+              </table></div>
+    </div>
+
+            <!-- IP Allowlist -->
+            <div class="ts-card">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-network-wired ci"></i> IP Allowlist</div><button class="btn3 btn3-outline btn3-sm"><i class="fas fa-plus"></i> Add IP / CIDR</button></div>
+              <div style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:12px;">Restrict workspace access to specific IP addresses or CIDR ranges. Leave empty to allow all.</div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--border-2);border-radius:var(--r);"><code class="font-mono text-sm" style="flex:1;color:var(--navy);">192.168.1.0/24</code><span style="font-size:0.7rem;color:var(--text-muted);">Office LAN</span><span class="chip chip-ok">Active</span><button style="background:none;border:none;cursor:pointer;color:var(--crit);font-size:12px;padding:4px;"><i class="fas fa-times"></i></button></div>
+                <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--border-2);border-radius:var(--r);"><code class="font-mono text-sm" style="flex:1;color:var(--navy);">10.44.0.0/16</code><span style="font-size:0.7rem;color:var(--text-muted);">VPN range</span><span class="chip chip-ok">Active</span><button style="background:none;border:none;cursor:pointer;color:var(--crit);font-size:12px;padding:4px;"><i class="fas fa-times"></i></button></div>
+      </div></div>
+    </div><!-- /section-security -->
+
+          <!-- ════════════════════════════════════════
+               BILLING
+          ════════════════════════════════════════ -->
+          <div id="section-billing" class="settings-section" style="display:none;">
+
+            <!-- Current plan -->
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-star ci"></i> Current Plan</div></div>
+              <div style="display:flex;align-items:center;gap:16px;padding:18px;background:linear-gradient(135deg,var(--blue-05),rgba(61,139,107,0.04));border:1px solid var(--blue-18);border-radius:var(--r-lg);margin-bottom:16px;">
+                <div style="width:48px;height:48px;border-radius:var(--r-md);background:linear-gradient(135deg,var(--blue),var(--blue-xl));display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-star" style="color:#fff;font-size:18px;"></i></div>
+                <div style="flex:1;">
+                  <div style="font-size:1.05rem;font-weight:800;color:var(--navy);">Enterprise Plan</div>
+                  <div style="font-size:0.76rem;color:var(--text-tertiary);margin-top:2px;">Unlimited connections · All compliance frameworks · Priority support · SAML SSO</div></div>
+                <div style="text-align:right;">
+                  <div style="font-size:1.4rem;font-weight:800;color:var(--navy);">$799<span style="font-size:0.78rem;font-weight:400;color:var(--text-muted);">/mo</span></div>
+                  <div style="font-size:0.72rem;color:var(--ok);margin-top:2px;"><i class="fas fa-check-circle"></i> Renews Mar 22, 2026</div>
+      </div></div>
+
+
+              <!-- Plan features -->
+              <div class="set-inline-2col" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-bottom:16px;">
+                <div class="set-plan-feat"><i class="fas fa-check-circle"></i> Unlimited database connections</div>
+                <div class="set-plan-feat"><i class="fas fa-check-circle"></i> All compliance frameworks</div>
+                <div class="set-plan-feat"><i class="fas fa-check-circle"></i> AI Readiness module</div>
+                <div class="set-plan-feat"><i class="fas fa-check-circle"></i> Priority support (4h SLA)</div>
+                <div class="set-plan-feat"><i class="fas fa-check-circle"></i> SAML SSO &amp; SCIM provisioning</div>
+                <div class="set-plan-feat"><i class="fas fa-check-circle"></i> Unlimited report storage</div>
+                <div class="set-plan-feat"><i class="fas fa-check-circle"></i> API access &amp; webhooks</div>
+                <div class="set-plan-feat"><i class="fas fa-check-circle"></i> Custom data retention policy</div>
+      </div></div>
+
+
+            <!-- Usage stats -->
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-chart-bar ci"></i> Usage This Month</div><span style="font-size:0.74rem;color:var(--text-muted);">Resets Mar 1, 2026</span></div>
+              <div class="set-inline-2col" style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:0.78rem;color:var(--text-secondary);">Connections</span><span style="font-size:0.78rem;font-weight:700;color:var(--navy);">4 / ∞</span></div>
+                  <div class="set-usage-bar"><div class="set-usage-fill" style="width:40%;background:var(--blue);"></div></div></div>
+                <div>
+                  <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:0.78rem;color:var(--text-secondary);">Scans Run</span><span style="font-size:0.78rem;font-weight:700;color:var(--navy);">47 / ∞</span></div>
+                  <div class="set-usage-bar"><div class="set-usage-fill" style="width:47%;background:var(--green);"></div></div></div>
+                <div>
+                  <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:0.78rem;color:var(--text-secondary);">Team Members</span><span style="font-size:0.78rem;font-weight:700;color:var(--navy);">3 / ∞</span></div>
+                  <div class="set-usage-bar"><div class="set-usage-fill" style="width:15%;background:var(--gold);"></div></div></div>
+                <div>
+                  <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:0.78rem;color:var(--text-secondary);">Report Storage</span><span style="font-size:0.78rem;font-weight:700;color:var(--navy);">2.1 GB / ∞</span></div>
+                  <div class="set-usage-bar"><div class="set-usage-fill" style="width:21%;background:var(--blue);"></div></div>
+      </div></div>
+    </div>
+
+            <!-- Payment method + invoices -->
+            <div class="ts-card mb-16">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-credit-card ci"></i> Payment Method</div><button class="btn3 btn3-ghost btn3-sm">Update</button></div>
+              <div style="display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--border-2);border-radius:var(--r);">
+                <i class="fas fa-credit-card" style="color:var(--text-muted);font-size:20px;flex-shrink:0;"></i>
+                <div style="flex:1;"><div style="font-size:0.83rem;font-weight:600;color:var(--navy);">Visa ending in 4242</div><div style="font-size:0.72rem;color:var(--text-muted);">Expires 08/2028 · Billing contact: isaac@goldensection.vc</div></div>
+      </div></div>
+
+
+            <div class="ts-card">
+              <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-file-invoice ci"></i> Recent Invoices</div></div>
+              <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+              <table class="ts-table" style="min-width:420px;">
+                <thead><tr><th>Period</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                  <tr><td class="text-sm">Feb 2026</td><td style="font-size:0.82rem;font-weight:600;color:var(--navy);">$799.00</td><td><span class="chip chip-ok">Paid</span></td><td><button class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.72rem;"><i class="fas fa-download"></i> PDF</button></td></tr>
+                  <tr><td class="text-sm">Jan 2026</td><td style="font-size:0.82rem;font-weight:600;color:var(--navy);">$799.00</td><td><span class="chip chip-ok">Paid</span></td><td><button class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.72rem;"><i class="fas fa-download"></i> PDF</button></td></tr>
+                  <tr><td class="text-sm">Dec 2025</td><td style="font-size:0.82rem;font-weight:600;color:var(--navy);">$799.00</td><td><span class="chip chip-ok">Paid</span></td><td><button class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.72rem;"><i class="fas fa-download"></i> PDF</button></td></tr>
+                </tbody>
+              </table></div>
+      </div></div>
+<!-- /section-billing -->
+
+          <!-- ════════════════════════════════════════
+               DANGER ZONE
+          ════════════════════════════════════════ -->
+          <div id="section-danger" class="settings-section" style="display:none;">
+            <div class="ts-card" style="border-color:var(--crit-border);">
+              <div class="ts-card-header"><div class="ts-card-title" style="color:var(--crit);"><i class="fas fa-exclamation-triangle"></i> Danger Zone</div></div>
+              <div style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:16px;padding:10px 14px;background:var(--crit-bg);border:1px solid var(--crit-border);border-radius:var(--r);">
+                <i class="fas fa-exclamation-triangle" style="color:var(--crit);margin-right:6px;"></i>
+                Actions in this section are <strong>permanent and irreversible</strong>. Proceed with caution.</div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid var(--crit-border);border-radius:var(--r-lg);background:var(--crit-bg);gap:12px;flex-wrap:wrap;">
+                  <div><div style="font-size:0.86rem;font-weight:700;color:var(--navy);">Clear All Scan History</div><div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Permanently delete all past scan results, issue lists, and reports. Cannot be undone.</div></div>
+                  <button class="btn3 btn3-danger btn3-sm" onclick="if(confirm('Delete all scan history? This cannot be undone.')) alert('Cleared.')"><i class="fas fa-trash"></i> Clear History</button></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid var(--crit-border);border-radius:var(--r-lg);background:var(--crit-bg);gap:12px;flex-wrap:wrap;">
+                  <div><div style="font-size:0.86rem;font-weight:700;color:var(--navy);">Revoke All API Keys</div><div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Immediately invalidate all existing API keys. Connected integrations will stop working instantly.</div></div>
+                  <button class="btn3 btn3-danger btn3-sm" onclick="if(confirm('Revoke all API keys?')) alert('All keys revoked.')"><i class="fas fa-key"></i> Revoke All</button></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid var(--crit-border);border-radius:var(--r-lg);background:var(--crit-bg);gap:12px;flex-wrap:wrap;">
+                  <div><div style="font-size:0.86rem;font-weight:700;color:var(--navy);">Remove All Database Connections</div><div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Disconnect and remove all saved connection credentials from the workspace.</div></div>
+                  <button class="btn3 btn3-danger btn3-sm" onclick="if(confirm('Remove all connections?')) alert('Removed.')"><i class="fas fa-plug"></i> Remove All</button></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid var(--crit-border);border-radius:var(--r-lg);background:var(--crit-bg);gap:12px;flex-wrap:wrap;">
+                  <div><div style="font-size:0.86rem;font-weight:700;color:var(--crit);">Delete Account</div><div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Permanently delete your account, all workspace data, connections, scans, reports, and team members. Irreversible.</div></div>
+                  <button class="btn3 btn3-danger btn3-sm" onclick="if(confirm('Are you absolutely sure? This cannot be undone.')) alert('Account deletion requested. You will receive a confirmation email.')"><i class="fas fa-user-times"></i> Delete Account</button></div>
+      </div></div>
+    </div><!-- /section-danger --></div><!-- /settings-content --></div><!-- /settings-layout -->
+
+      <!-- Save Changes footer -->
+      <div style="padding: 24px 0 8px; border-top: 1px solid var(--border-2); margin-top: 32px; display: flex; justify-content: flex-end;">
+        <button class="btn3 btn3-primary" id="save-btn" onclick="saveSettings()"><i class="fas fa-save"></i> Save Changes</button>
+      </div>
+
+    </div><!-- /ts-body -->
+  </main>
+</div>
+
+<!-- SAVE TOAST -->
+<div id="save-toast" style="display:none;position:fixed;bottom:24px;right:24px;background:var(--ok);color:#fff;padding:12px 20px;border-radius:var(--r-lg);font-size:0.82rem;font-weight:600;box-shadow:var(--shadow-md);z-index:600;align-items:center;gap:8px;"><i class="fas fa-check-circle"></i> Settings saved successfully</div>
+
+<style>
+.snav-btn {
+  display:flex; align-items:center; padding:8px 10px; border-radius:var(--r-sm);
+  font-size:0.8rem; font-weight:600; color:var(--text-secondary);
+  background:transparent; border:none; cursor:pointer; text-align:left; width:100%;
+  transition:background var(--t), color var(--t);
+}
+.snav-btn:hover { background:var(--bg); color:var(--navy); }
+.snav-active { background:var(--blue-05) !important; color:var(--blue) !important; }
+.snav-danger { color:var(--crit) !important; }
+.snav-danger:hover { background:var(--crit-bg) !important; }
+</style>
+
+<script>
+function showSection(name, btn) {
+  document.querySelectorAll('.settings-section').forEach(s => s.style.display = 'none');
+  document.getElementById('section-' + name).style.display = 'block';
+  document.querySelectorAll('.snav-btn').forEach(b => b.classList.remove('snav-active'));
+  btn.classList.add('snav-active');
+  // Scroll into view on mobile
+  if (window.innerWidth <= 768) {
+    document.getElementById('settings-content').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function saveSettings() {
+  const btn = document.getElementById('save-btn');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
+  btn.disabled = true;
+  setTimeout(() => {
+    btn.innerHTML = '<i class="fas fa-save"></i> Save Changes';
+    btn.disabled = false;
+    const toast = document.getElementById('save-toast');
+    toast.style.display = 'flex';
+    setTimeout(() => toast.style.display = 'none', 3000);
+  }, 1200);
+}
+
+function genKey() {
+  const key = 'ts_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
+  const name = prompt('Name for this API key (e.g. "Monitoring Bot"):');
+  if (name) {
+    prompt('Copy your new API key — it will not be shown again:', key);
+  }
+}
+
+function checkPwStrength(val) {
+  const fill = document.getElementById('pw-strength-fill');
+  const lbl  = document.getElementById('pw-strength-lbl');
+  if (!val) { fill.style.width = '0'; lbl.textContent = ''; return; }
+  let score = 0;
+  if (val.length >= 12) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  const map = [
+    { w: '20%', c: 'var(--crit)',  t: 'Too weak' },
+    { w: '40%', c: 'var(--high)',  t: 'Weak' },
+    { w: '65%', c: 'var(--med)',   t: 'Fair' },
+    { w: '85%', c: 'var(--blue)',  t: 'Strong' },
+    { w: '100%',c: 'var(--ok)',    t: 'Very strong' }
+  ];
+  const s = map[Math.min(score, 4)];
+  fill.style.width = s.w;
+  fill.style.background = s.c;
+  lbl.style.color = s.c;
+  lbl.textContent = s.t;
+}
+
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  document.getElementById('userDropdown').classList.toggle('open');
+}
+document.addEventListener('click', () => {
+  const d = document.getElementById('userDropdown');
+  if (d) d.classList.remove('open');
+});
+</script>
+
+<script>
+/* ── MOBILE SIDEBAR TOGGLE ── */
+function toggleSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if(btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.ts-nav-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+</script>
+
+<!-- ── DEMO MODE MODAL ── -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">
+      You're currently exploring ThunderScan in <strong>Demo Mode</strong> with sample data.<br><br>
+      To connect your real database and unlock live scanning, AI-powered insights, and full compliance reporting — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai">
+      <i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+<script>
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDemoModal();
+});
+</script>
+</body>
+</html>

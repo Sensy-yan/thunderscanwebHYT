@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Dashboard — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <script src="sidebar.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* Radial score rings using conic-gradient */
+    .score-arc{position:relative;width:90px;height:90px;display:flex;align-items:center;justify-content:center;}
+    .score-arc svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);}
+    .score-arc-text{text-align:center;position:relative;z-index:1;}
+    .score-arc-num{font-size:1.5rem;font-weight:800;line-height:1;letter-spacing:-0.04em;}
+    .score-arc-lbl{font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-tertiary);}
+
+    /* Quick-action quick-stat row */
+    .qa-card{background:var(--white);border:1px solid var(--border-2);border-radius:var(--r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:6px;transition:all var(--t);cursor:pointer;}
+    .qa-card:hover{border-color:var(--blue-18);box-shadow:var(--shadow);}
+
+    /* Alert banner */
+    .alert-banner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--r-lg);margin-bottom:14px;font-size:0.78rem;}
+    .alert-crit{background:var(--crit-bg);border:1px solid var(--crit-border);color:var(--crit);}
+
+    /* ── Named grid helpers for mobile overrides ── */
+    .dash-score-grid  { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; }
+    .dash-mid-grid    { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-bottom:18px; }
+    .dash-bottom-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:18px; }
+    .dash-quick-grid  { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+
+    /* Score cards: ring + text side-by-side */
+    .dash-score-card { display:flex; align-items:center; gap:12px; }
+
+    /* ── TABLET: ≤ 900px ── */
+    @media (max-width: 900px) {
+      .dash-score-grid  { gap:10px; }
+      .dash-mid-grid    { gap:12px; }
+      .dash-bottom-grid { gap:12px; }
+    }
+
+    /* ── MOBILE: ≤ 768px ── */
+    @media (max-width: 768px) {
+
+      /* Alert banner — wrap text, put link below */
+      .alert-banner { flex-wrap:wrap; gap:8px; padding:10px 12px; font-size:0.75rem; }
+      .alert-banner .alert-link { margin-left:0 !important; width:100%; display:block; margin-top:4px; }
+
+      /* Score cards → 2×2 grid, ring on top */
+      .dash-score-grid { grid-template-columns:repeat(2,1fr); gap:10px; }
+      .dash-score-card { flex-direction:column; align-items:flex-start; gap:8px; }
+      .score-arc { width:72px; height:72px; flex-shrink:0; }
+      .score-arc-num { font-size:1.25rem; }
+
+      /* Mid row → single column */
+      .dash-mid-grid { grid-template-columns:1fr; gap:12px; }
+      /* Donut card: donut + legend side by side */
+      .dash-donut-card { flex-direction:row !important; align-items:flex-start; gap:14px; }
+      .dash-donut-card canvas { width:140px !important; height:140px !important; flex-shrink:0; }
+      .dash-donut-legend { margin-top:0 !important; flex:1; }
+
+      /* Bottom row → single column */
+      .dash-bottom-grid { grid-template-columns:1fr; }
+
+      /* Top Issues table: override global min-width, use horizontal scroll wrapper */
+      .dash-issues-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+      .dash-issues-wrap .ts-table { min-width:480px; }
+
+      /* Quick-action grid → 3 columns */
+      .dash-quick-grid { grid-template-columns:repeat(3,1fr); gap:8px; }
+      .qa-card { padding:10px 12px; }
+
+      /* Page sub meta — wrap gracefully */
+      .dash-page-meta { flex-wrap:wrap; gap:6px; }
+    }
+
+    /* ── SMALL PHONE: ≤ 480px ── */
+    @media (max-width: 480px) {
+      /* Score cards → 2 col, more compact */
+      .dash-score-grid { grid-template-columns:repeat(2,1fr); gap:8px; }
+      .dash-score-card { flex-direction:row; align-items:center; gap:8px; }
+      .score-arc { width:56px; height:56px; }
+      .score-arc-num { font-size:1rem; }
+      .score-arc-lbl { font-size:0.52rem; }
+
+      /* Mid donut card: stack on tiny phones */
+      .dash-donut-card { flex-direction:column !important; align-items:center; }
+      .dash-donut-card canvas { width:120px !important; height:120px !important; }
+
+      /* Quick-action → 2 col */
+      .dash-quick-grid { grid-template-columns:repeat(2,1fr); }
+      /* inline 2-col grids inside cards → single col */
+      .dash-stat-2col { grid-template-columns:1fr !important; }
+    }
+
+    /* ── GLOBAL OVERFLOW GUARD for dashboard ── */
+    .ts-body, section, .ts-card { max-width: 100%; }
+  </style>
+</head>
+<body>
+<div class="ts-shell">
+  <!-- MOBILE SIDEBAR OVERLAY -->
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="ts-sidebar">
+    <!-- Logo -->
+    <div class="ts-logo-block">
+      <a href="dashboard" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;"><div class="ts-logo-icon"><i class="fas fa-bolt"></i></div>
+      <div><div class="ts-logo-name">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div></a></div>
+    <!-- ══ THUNDERSCAN NAV ══ -->
+    <nav class="ts-nav" id="mod-nav-ts">
+      <div class="ts-nav-section">Main</div>
+      <a href="dashboard" class="ts-nav-link active"><span class="ico"><i class="fas fa-th-large"></i></span> Dashboard</a>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="scan-configure" class="ts-nav-link"><span class="ico"><i class="fas fa-bolt"></i></span> New Scan</a>
+      <a href="reports" class="ts-nav-link"><span class="ico"><i class="fas fa-chart-bar"></i></span> Reports</a>
+      <div class="ts-nav-section">Analysis</div>
+      <a href="erd" class="ts-nav-link"><span class="ico"><i class="fas fa-project-diagram"></i></span> ERD View</a>
+      <a href="normalization" class="ts-nav-link"><span class="ico"><i class="fas fa-layer-group"></i></span> Normalization</a>
+      <a href="schema" class="ts-nav-link"><span class="ico"><i class="fas fa-sitemap"></i></span> Schema Quality</a>
+      <a href="security" class="ts-nav-link"><span class="ico"><i class="fas fa-shield-alt"></i></span> Security <span class="ts-nav-badge">3</span></a>
+      <a href="ai-readiness" class="ts-nav-link"><span class="ico"><i class="fas fa-robot"></i></span> AI Readiness</a>
+      <div class="ts-nav-section">AI Assistant</div>
+      <a href="ai-assistant" class="ts-nav-link" style="background:linear-gradient(135deg,rgba(27,108,168,0.12),rgba(45,140,196,0.08));border:1px solid rgba(27,108,168,0.18);"><span class="ico"><i class="fas fa-robot"></i></span> Ask AI <span class="ts-nav-badge blue">New</span></a>
+      <div class="ts-nav-section">Tools</div>
+      <a href="issues" class="ts-nav-link"><span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Issues <span class="ts-nav-badge">7</span></a>
+      <a href="history" class="ts-nav-link"><span class="ico"><i class="fas fa-history"></i></span> Scan History</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+
+    <div class="ts-sidebar-footer">
+      <!-- User popup (opens upward) -->
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div></div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="history" class="ts-user-pop-item"><i class="fas fa-history"></i> Scan History</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a></div>
+      <!-- User pill trigger -->
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i></div>
+    </div>
+  </aside>
+
+  <main class="ts-main">
+    <!-- TOP BAR -->
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="ts-breadcrumb"><strong>Dashboard</strong></div>
+        <div class="ts-db-pill"><div class="ts-db-dot"></div> Production DB <i class="fas fa-chevron-down" style="font-size:9px;margin-left:4px;"></i></div></div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="You are viewing sample data in Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <button class="ts-icon-btn notif" title="3 alerts"><i class="fas fa-bell"></i></button>
+        <a href="settings" class="ts-icon-btn" title="Settings"><i class="fas fa-cog"></i></a>
+        <!-- Module toggle -->
+        <div class="mod-toggle">
+          <a class="mod-btn active-ts" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn" href="thor-talk2db" style="text-decoration:none;">Thor</a>
+        </div>
+      </div></div>
+
+
+    <div class="ts-body">
+
+      <!-- ALERT BANNER -->
+      <div class="alert-banner alert-crit">
+        <i class="fas fa-exclamation-circle" style="font-size:13px;flex-shrink:0;"></i>
+        <span><strong>2 critical issues</strong> require immediate attention — orphaned rows in <code style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;">order_items</code> and a missing FK index on <code style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;">orders.customer_id</code>.</span>
+        <a href="issues" class="alert-link" style="margin-left:auto;font-weight:700;color:var(--crit);white-space:nowrap;text-decoration:underline;">View Issues →</a></div>
+
+      <!-- PAGE HEADER -->
+      <div class="ts-page-hd">
+        <div>
+          <h1 class="ts-page-title">Good morning, Isaac 👋</h1>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px;">
+            <span class="ts-page-sub dash-page-meta" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">Last scan: <strong style="color:var(--blue);">2 hours ago</strong>
+            <span style="color:var(--text-muted);">·</span>
+            <span class="chip chip-med">7 issues need attention</span>
+            <span style="color:var(--text-muted);">·</span>
+            <span style="font-size:0.76rem;color:var(--text-tertiary);"><i class="fas fa-table" style="font-size:10px;margin-right:4px;"></i>142 tables scanned</span></span></div>
+    </div>
+        <div class="ts-page-hd-r">
+          <a href="history" class="btn3 btn3-ghost btn3-sm"><i class="fas fa-history"></i> History</a>
+          <a href="scan-configure" class="btn3 btn3-blue"><i class="fas fa-bolt"></i> Run New Scan</a></div>
+      </div>
+
+      <!-- ── AI ASSISTANT CARD ── -->
+      <div class="ts-card" style="margin-bottom:18px;background:linear-gradient(135deg,#f0f7ff 0%,#ffffff 100%);border:1.5px solid #c7dff7;border-radius:14px;padding:16px 20px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#1B6CA8,#2D8CC4);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="fas fa-robot" style="color:#fff;font-size:15px;"></i></div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:0.78rem;font-weight:700;color:#1B6CA8;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:2px;">AI Database Assistant</div>
+            <div style="font-size:0.82rem;color:#4a5568;">Ask anything about your scan results, normalization level, AI readiness, or schema issues.</div></div>
+          <div style="display:flex;gap:8px;flex-shrink:0;">
+            <button onclick="openAIChat()" style="background:var(--white);color:#1B6CA8;border:1.5px solid #c7dff7;border-radius:10px;padding:9px 16px;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap;transition:all 0.15s;" onmouseover="this.style.background='#e8f2fc'" onmouseout="this.style.background='var(--white)'">
+              <i class="fas fa-comment-dots"></i> Quick Chat
+            </button>
+            <a href="ai-assistant" style="background:linear-gradient(135deg,#1B6CA8,#2D8CC4);color:#fff;border:none;border-radius:10px;padding:9px 18px;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap;text-decoration:none;transition:opacity 0.15s;" onmouseover="this.style.opacity='0.88'" onmouseout="this.style.opacity='1'">
+              <i class="fas fa-robot"></i> Ask AI <i class="fas fa-arrow-right" style="font-size:10px;"></i></a>
+          </div></div>
+        <!-- Quick suggestion chips -->
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          <button onclick="openAIChatWith('What are my top 3 critical database issues?')" class="ai-chip">⚠ Top critical issues</button>
+          <button onclick="openAIChatWith('What is my normalization level and what should I improve?')" class="ai-chip">📐 Normalization level</button>
+          <button onclick="openAIChatWith('How AI-ready is my database and what are the gaps?')" class="ai-chip">🤖 AI readiness gaps</button>
+          <button onclick="openAIChatWith('Summarize my latest scan results.')" class="ai-chip">📋 Scan summary</button></div>
+      </div>
+
+      <!-- ── ROW 1: 4 score arc cards ── -->
+      <div class="dash-score-grid">
+
+        <!-- Overall Health -->
+        <div class="ts-card dash-score-card" onclick="location='dashboard'" style="cursor:pointer;">
+          <div class="score-arc">
+            <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--bg-3)" stroke-width="3"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--blue)" stroke-width="3" stroke-dasharray="67 100" stroke-linecap="round"/></svg>
+            <div class="score-arc-text"><div class="score-arc-num" style="color:var(--blue);">67</div><div class="score-arc-lbl">Overall</div></div></div>
+          <div>
+            <div style="font-size:0.86rem;font-weight:700;color:var(--navy);">Database Health</div>
+            <div style="font-size:0.72rem;color:var(--text-tertiary);margin-top:2px;">Production DB</div>
+            <div style="margin-top:6px;"><span class="chip chip-med" style="font-size:0.62rem;">Fair</span></div>
+      </div></div>
+
+
+        <!-- Schema -->
+        <div class="ts-card dash-score-card" style="cursor:pointer;" onclick="location='schema'">
+          <div class="score-arc">
+            <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--bg-3)" stroke-width="3"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--blue)" stroke-width="3" stroke-dasharray="74 100" stroke-linecap="round"/></svg>
+            <div class="score-arc-text"><div class="score-arc-num" style="color:var(--blue);">74</div><div class="score-arc-lbl">Schema</div></div></div>
+          <div>
+            <div style="font-size:0.86rem;font-weight:700;color:var(--navy);">Schema Quality</div>
+            <div style="font-size:0.72rem;color:var(--text-tertiary);margin-top:2px;">12 missing FKs</div>
+            <div style="margin-top:6px;"><span class="chip chip-low" style="font-size:0.62rem;">Good</span></div>
+      </div></div>
+
+
+        <!-- Security -->
+        <div class="ts-card dash-score-card" style="cursor:pointer;" onclick="location='security'">
+          <div class="score-arc">
+            <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--bg-3)" stroke-width="3"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--high)" stroke-width="3" stroke-dasharray="61 100" stroke-linecap="round"/></svg>
+            <div class="score-arc-text"><div class="score-arc-num" style="color:var(--high);">61</div><div class="score-arc-lbl">Security</div></div></div>
+          <div>
+            <div style="font-size:0.86rem;font-weight:700;color:var(--navy);">Security Score</div>
+            <div style="font-size:0.72rem;color:var(--text-tertiary);margin-top:2px;">3 open issues</div>
+            <div style="margin-top:6px;"><span class="chip chip-high" style="font-size:0.62rem;">Needs Work</span></div>
+      </div></div>
+
+
+        <!-- AI Readiness -->
+        <div class="ts-card dash-score-card" style="cursor:pointer;" onclick="location='ai-readiness'">
+          <div class="score-arc">
+            <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--bg-3)" stroke-width="3"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--gold)" stroke-width="3" stroke-dasharray="58 100" stroke-linecap="round"/></svg>
+            <div class="score-arc-text"><div class="score-arc-num" style="color:var(--gold);">58</div><div class="score-arc-lbl">AI Ready</div></div></div>
+          <div>
+            <div style="font-size:0.86rem;font-weight:700;color:var(--navy);">AI Readiness</div>
+            <div style="font-size:0.72rem;color:var(--text-tertiary);margin-top:2px;">4 blockers</div>
+            <div style="margin-top:6px;"><span class="chip chip-med" style="font-size:0.62rem;">Fair</span></div>
+      </div></div>
+    </div>
+
+      <!-- ── ROW 2: Issue donut + Module/Compliance ── -->
+      <div class="dash-mid-grid">
+
+        <!-- Issue donut -->
+        <div class="ts-card dash-donut-card" style="display:flex;flex-direction:column;align-items:center;">
+          <div class="ts-card-header" style="width:100%;"><div class="ts-card-title"><i class="fas fa-chart-pie ci"></i> Issues</div></div>
+          <canvas id="issueDonut" width="200" height="200"></canvas>
+          <div class="dash-donut-legend" style="width:100%;margin-top:10px;display:flex;flex-direction:column;gap:5px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span style="display:flex;align-items:center;gap:5px;font-size:0.74rem;color:var(--text-secondary);"><span style="width:8px;height:8px;border-radius:2px;background:var(--crit);display:inline-block;"></span>Critical</span><strong style="font-size:0.82rem;color:var(--crit);">2</strong></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span style="display:flex;align-items:center;gap:5px;font-size:0.74rem;color:var(--text-secondary);"><span style="width:8px;height:8px;border-radius:2px;background:var(--high);display:inline-block;"></span>High</span><strong style="font-size:0.82rem;color:var(--high);">3</strong></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span style="display:flex;align-items:center;gap:5px;font-size:0.74rem;color:var(--text-secondary);"><span style="width:8px;height:8px;border-radius:2px;background:var(--med);display:inline-block;"></span>Medium</span><strong style="font-size:0.82rem;color:var(--med);">4</strong></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;"><span style="display:flex;align-items:center;gap:5px;font-size:0.74rem;color:var(--text-secondary);"><span style="width:8px;height:8px;border-radius:2px;background:var(--low);display:inline-block;"></span>Low</span><strong style="font-size:0.82rem;color:var(--low);">3</strong></div>
+      </div></div>
+
+
+        <!-- Module Scores + Compliance (combined security group) -->
+        <div class="ts-card">
+          <div class="ts-card-header">
+            <div class="ts-card-title"><i class="fas fa-shield-alt ci"></i> Security &amp; Scores</div>
+            <a href="reports" class="btn3 btn3-ghost btn3-sm">Report</a></div>
+
+          <!-- Module progress bars -->
+          <div style="display:flex;flex-direction:column;gap:9px;margin-bottom:16px;">
+            <div class="ts-prog">
+              <div class="ts-prog-hd"><span class="ts-prog-label">Schema Quality</span><span class="ts-prog-val">74</span></div>
+              <div class="ts-track"><div class="ts-fill blue animated-bar" style="--w:74%;width:74%;"></div></div></div>
+            <div class="ts-prog">
+              <div class="ts-prog-hd"><span class="ts-prog-label">Ref. Integrity</span><span class="ts-prog-val">88</span></div>
+              <div class="ts-track"><div class="ts-fill green animated-bar" style="--w:88%;width:88%;"></div></div></div>
+            <div class="ts-prog">
+              <div class="ts-prog-hd"><span class="ts-prog-label">Normalization</span><span class="ts-prog-val">67</span></div>
+              <div class="ts-track"><div class="ts-fill gold animated-bar" style="--w:67%;width:67%;"></div></div></div>
+            <div class="ts-prog">
+              <div class="ts-prog-hd"><span class="ts-prog-label">Security</span><span class="ts-prog-val">61</span></div>
+              <div class="ts-track"><div class="ts-fill orange animated-bar" style="--w:61%;width:61%;"></div></div></div>
+            <div class="ts-prog">
+              <div class="ts-prog-hd"><span class="ts-prog-label">AI Readiness</span><span class="ts-prog-val">58</span></div>
+              <div class="ts-track"><div class="ts-fill gold animated-bar" style="--w:58%;width:58%;"></div></div>
+      </div></div>
+
+
+          <!-- Divider -->
+          <div style="border-top:1px solid var(--border-2);margin-bottom:12px;"></div>
+
+          <!-- Compliance status label -->
+          <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-tertiary);margin-bottom:8px;">Compliance</div>
+
+          <!-- Compliance grid: 2×2 -->
+          <div class="dash-stat-2col" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <a href="security" style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border:1px solid var(--high-border);border-radius:var(--r);background:var(--high-bg);text-decoration:none;">
+              <div><div style="font-size:0.75rem;font-weight:700;color:var(--navy);">GDPR</div><div style="font-size:0.62rem;color:var(--text-muted);">2 open issues</div></div>
+              <div style="font-size:1.05rem;font-weight:800;color:var(--high);">64%</div></a>
+            <a href="security" style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border:1px solid var(--med-border);border-radius:var(--r);background:var(--med-bg);text-decoration:none;">
+              <div><div style="font-size:0.75rem;font-weight:700;color:var(--navy);">SOC 2</div><div style="font-size:0.62rem;color:var(--text-muted);">3 open issues</div></div>
+              <div style="font-size:1.05rem;font-weight:800;color:var(--med);">71%</div></a>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border:1px solid var(--border-2);border-radius:var(--r);background:var(--bg);">
+              <div><div style="font-size:0.75rem;font-weight:700;color:var(--text-secondary);">ISO 27001</div><div style="font-size:0.62rem;color:var(--text-muted);">Not enabled</div></div>
+              <div style="font-size:1rem;font-weight:700;color:var(--text-muted);">—</div></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border:1px solid var(--border-2);border-radius:var(--r);background:var(--bg);">
+              <div><div style="font-size:0.75rem;font-weight:700;color:var(--text-secondary);">HIPAA</div><div style="font-size:0.62rem;color:var(--text-muted);">Not enabled</div></div>
+              <div style="font-size:1rem;font-weight:700;color:var(--text-muted);">—</div>
+      </div></div>
+    </div></div>
+
+      <!-- ── ROW 3: Top Issues table (full width) ── -->
+      <div class="dash-bottom-grid" style="grid-template-columns:1fr;">
+
+        <!-- Top Issues -->
+        <div class="ts-card" style="padding:0;overflow:visible;">
+          <div class="ts-card-header" style="padding:14px 18px;border-bottom:1px solid var(--border-2);">
+            <div class="ts-card-title"><i class="fas fa-exclamation-circle ci"></i> Top Issues</div>
+            <a href="issues" class="btn3 btn3-ghost btn3-sm">View All 12</a></div>
+          <div class="dash-issues-wrap" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+          <table class="ts-table">
+            <thead><tr><th>Issue</th><th>Module</th><th>Table</th><th>Sev.</th><th></th></tr></thead>
+            <tbody>
+              <tr onclick="location='issues'" style="cursor:pointer;">
+                <td><div style="font-size:0.78rem;font-weight:600;color:var(--navy);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Missing FK on orders.customer_id</div></td>
+                <td><span class="chip chip-navy" style="font-size:0.62rem;">Schema</span></td>
+                <td class="name-cell">orders</td>
+                <td><span class="chip chip-crit" style="font-size:0.62rem;">Crit</span></td>
+                <td><a href="issues" class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.7rem;" onclick="event.stopPropagation()">Fix</a></td>
+              </tr>
+              <tr onclick="location='issues'" style="cursor:pointer;">
+                <td><div style="font-size:0.78rem;font-weight:600;color:var(--navy);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">2,341 orphaned rows in order_items</div></td>
+                <td><span class="chip chip-navy" style="font-size:0.62rem;">Integrity</span></td>
+                <td class="name-cell">order_items</td>
+                <td><span class="chip chip-crit" style="font-size:0.62rem;">Crit</span></td>
+                <td><a href="issues" class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.7rem;" onclick="event.stopPropagation()">Fix</a></td>
+              </tr>
+              <tr onclick="location='issues'" style="cursor:pointer;">
+                <td><div style="font-size:0.78rem;font-weight:600;color:var(--navy);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">PII columns without encryption</div></td>
+                <td><span class="chip chip-navy" style="font-size:0.62rem;">Security</span></td>
+                <td class="name-cell">users</td>
+                <td><span class="chip chip-high" style="font-size:0.62rem;">High</span></td>
+                <td><a href="security" class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.7rem;" onclick="event.stopPropagation()">View</a></td>
+              </tr>
+              <tr onclick="location='issues'" style="cursor:pointer;">
+                <td><div style="font-size:0.78rem;font-weight:600;color:var(--navy);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">3NF violation: transitive dependency</div></td>
+                <td><span class="chip chip-navy" style="font-size:0.62rem;">Norm.</span></td>
+                <td class="name-cell">products</td>
+                <td><span class="chip chip-med" style="font-size:0.62rem;">Med</span></td>
+                <td><a href="normalization" class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.7rem;" onclick="event.stopPropagation()">View</a></td>
+              </tr>
+              <tr onclick="location='issues'" style="cursor:pointer;">
+                <td><div style="font-size:0.78rem;font-weight:600;color:var(--navy);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Audit logging not configured</div></td>
+                <td><span class="chip chip-navy" style="font-size:0.62rem;">Security</span></td>
+                <td class="name-cell">audit_log</td>
+                <td><span class="chip chip-high" style="font-size:0.62rem;">High</span></td>
+                <td><a href="security" class="btn3 btn3-ghost btn3-sm" style="padding:3px 8px;font-size:0.7rem;" onclick="event.stopPropagation()">View</a></td>
+              </tr>
+            </tbody>
+          </table></div>
+      </div></div>
+
+
+      <!-- ── ROW 4: Quick-action cards ── -->
+      <div class="dash-quick-grid">
+        <a href="erd" class="qa-card" style="text-decoration:none;">
+          <div style="width:32px;height:32px;border-radius:var(--r-sm);background:var(--blue-10);display:flex;align-items:center;justify-content:center;"><i class="fas fa-project-diagram" style="color:var(--blue);font-size:13px;"></i></div>
+          <div style="font-size:0.8rem;font-weight:700;color:var(--navy);">View ERD</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">142 tables mapped</div></a>
+        <a href="normalization" class="qa-card" style="text-decoration:none;">
+          <div style="width:32px;height:32px;border-radius:var(--r-sm);background:var(--blue-10);display:flex;align-items:center;justify-content:center;"><i class="fas fa-layer-group" style="color:var(--blue);font-size:13px;"></i></div>
+          <div style="font-size:0.8rem;font-weight:700;color:var(--navy);">Normalization</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Score: 67/100</div></a>
+        <a href="security" class="qa-card" style="text-decoration:none;">
+          <div style="width:32px;height:32px;border-radius:var(--r-sm);background:var(--high-bg);display:flex;align-items:center;justify-content:center;"><i class="fas fa-shield-alt" style="color:var(--high);font-size:13px;"></i></div>
+          <div style="font-size:0.8rem;font-weight:700;color:var(--navy);">Security Audit</div>
+          <div style="font-size:0.7rem;color:var(--high);">3 open issues</div></a>
+        <a href="ai-readiness" class="qa-card" style="text-decoration:none;">
+          <div style="width:32px;height:32px;border-radius:var(--r-sm);background:var(--gold-bg);display:flex;align-items:center;justify-content:center;"><i class="fas fa-robot" style="color:var(--gold);font-size:13px;"></i></div>
+          <div style="font-size:0.8rem;font-weight:700;color:var(--navy);">AI Readiness</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">4 blockers found</div></a>
+        <a href="reports" class="qa-card" style="text-decoration:none;">
+          <div style="width:32px;height:32px;border-radius:var(--r-sm);background:var(--green-05);display:flex;align-items:center;justify-content:center;"><i class="fas fa-file-export" style="color:var(--green);font-size:13px;"></i></div>
+          <div style="font-size:0.8rem;font-weight:700;color:var(--navy);">Export Report</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">PDF / HTML / CSV</div></a>
+      </div></div><!-- /ts-body -->
+  </main>
+</div>
+
+<script>
+// ── Issue donut ──────────────────────────────────────────────
+const dCtx = document.getElementById('issueDonut').getContext('2d');
+new Chart(dCtx, {
+  type: 'doughnut',
+  data: {
+    labels:['Critical','High','Medium','Low'],
+    datasets:[{
+      data:[2,3,4,3],
+      backgroundColor:['#C41E3A','#D4600A','#B07D00','#1B6CA8'],
+      borderWidth:2, borderColor:'#fff',
+      hoverOffset:4
+    }]
+  },
+  options:{
+    responsive:false, cutout:'72%',
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw} issues`}}
+    }
+  }
+});
+</script>
+
+<script>
+/* ── MOBILE SIDEBAR TOGGLE ── */
+function toggleSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if(btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+// Close sidebar on nav-link click (mobile)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.ts-nav-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+</script>
+
+<!-- ── DEMO MODE MODAL ── -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">
+      You're currently exploring ThunderScan in <strong>Demo Mode</strong> with sample data.<br><br>
+      To connect your real database and unlock live scanning, AI-powered insights, and full compliance reporting — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai">
+      <i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+<script>
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDemoModal();
+});
+// ── User dropdown ──
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('userDropdown');
+  dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+}
+document.addEventListener('click', () => {
+  const dd = document.getElementById('userDropdown');
+  if (dd) dd.style.display = 'none';
+});
+</script>
+
+<!-- ── AI CHAT MODAL ── -->
+<style>
+  /* Quick suggestion chips */
+  .ai-chip{background:#fff;border:1.5px solid #c7dff7;border-radius:20px;padding:5px 13px;font-size:0.75rem;font-weight:600;color:#1B6CA8;cursor:pointer;transition:all 0.15s;white-space:nowrap;}
+  .ai-chip:hover{background:#e8f2fc;border-color:#1B6CA8;}
+
+  /* Modal overlay */
+  .ai-modal-overlay{position:fixed;inset:0;background:rgba(2,20,38,0.45);backdrop-filter:blur(3px);z-index:2000;display:flex;align-items:flex-end;justify-content:flex-end;padding:24px;opacity:0;pointer-events:none;transition:opacity 0.22s;}
+  .ai-modal-overlay.open{opacity:1;pointer-events:all;}
+
+  /* Chat window */
+  .ai-chat-window{width:420px;max-width:calc(100vw - 32px);height:560px;max-height:calc(100vh - 80px);background:#fff;border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,0.22);display:flex;flex-direction:column;transform:translateY(24px) scale(0.97);transition:transform 0.22s cubic-bezier(.32,1.2,.6,1);}
+  .ai-modal-overlay.open .ai-chat-window{transform:translateY(0) scale(1);}
+
+  /* Header */
+  .ai-chat-header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #e8eef5;border-radius:18px 18px 0 0;background:linear-gradient(135deg,#1B6CA8,#2D8CC4);}
+  .ai-chat-header-icon{width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;}
+  .ai-chat-header h3{margin:0;font-size:0.9rem;font-weight:700;color:#fff;flex:1;}
+  .ai-chat-header-sub{font-size:0.68rem;color:rgba(255,255,255,0.75);margin-top:1px;}
+  .ai-chat-close{background:rgba(255,255,255,0.15);border:none;color:#fff;width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:background 0.15s;flex-shrink:0;}
+  .ai-chat-close:hover{background:rgba(255,255,255,0.28);}
+
+  /* Messages area */
+  .ai-chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;}
+  .ai-chat-messages::-webkit-scrollbar{width:4px;}
+  .ai-chat-messages::-webkit-scrollbar-thumb{background:#cbd5e0;border-radius:4px;}
+
+  /* Message bubbles */
+  .ai-msg{display:flex;gap:8px;align-items:flex-end;max-width:88%;}
+  .ai-msg.user{align-self:flex-end;flex-direction:row-reverse;}
+  .ai-msg.bot{align-self:flex-start;}
+  .ai-bubble{padding:10px 14px;border-radius:14px;font-size:0.83rem;line-height:1.6;word-break:break-word;}
+  .ai-msg.user .ai-bubble{background:linear-gradient(135deg,#1B6CA8,#2D8CC4);color:#fff;border-bottom-right-radius:4px;}
+  .ai-msg.bot .ai-bubble{background:#f0f7ff;color:#2d3748;border-bottom-left-radius:4px;border:1px solid #dbeafe;}
+  .ai-msg-avatar{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;}
+  .ai-msg.bot .ai-msg-avatar{background:linear-gradient(135deg,#1B6CA8,#2D8CC4);color:#fff;}
+  .ai-msg.user .ai-msg-avatar{background:#e2e8f0;color:#4a5568;font-size:0.65rem;font-weight:700;}
+
+  /* Typing indicator */
+  .ai-typing{display:flex;gap:4px;padding:10px 14px;background:#f0f7ff;border-radius:14px;border-bottom-left-radius:4px;border:1px solid #dbeafe;width:fit-content;}
+  .ai-typing span{width:7px;height:7px;border-radius:50%;background:#1B6CA8;animation:aiDot 1.2s infinite ease-in-out;}
+  .ai-typing span:nth-child(2){animation-delay:0.2s;}
+  .ai-typing span:nth-child(3){animation-delay:0.4s;}
+  @keyframes aiDot{0%,80%,100%{transform:scale(0.6);opacity:0.4;}40%{transform:scale(1);opacity:1;}}
+
+  /* Input row */
+  .ai-chat-input-row{padding:12px 14px;border-top:1px solid #e8eef5;display:flex;gap:8px;align-items:flex-end;border-radius:0 0 18px 18px;background:#fafcff;}
+  .ai-chat-input{flex:1;border:1.5px solid #c7dff7;border-radius:10px;padding:9px 13px;font-size:0.83rem;font-family:'Inter',sans-serif;resize:none;outline:none;line-height:1.5;max-height:100px;transition:border-color 0.15s;background:#fff;color:#2d3748;}
+  .ai-chat-input:focus{border-color:#1B6CA8;}
+  .ai-chat-send{background:linear-gradient(135deg,#1B6CA8,#2D8CC4);border:none;color:#fff;width:36px;height:36px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity 0.15s;}
+  .ai-chat-send:hover{opacity:0.88;}
+  .ai-chat-send:disabled{opacity:0.4;cursor:not-allowed;}
+
+  /* Suggested questions */
+  .ai-suggestions{padding:0 14px 10px;display:flex;flex-wrap:wrap;gap:6px;}
+  .ai-suggestion-chip{background:#fff;border:1px solid #c7dff7;border-radius:16px;padding:4px 11px;font-size:0.73rem;color:#1B6CA8;cursor:pointer;transition:all 0.15s;font-family:'Inter',sans-serif;}
+  .ai-suggestion-chip:hover{background:#e8f2fc;border-color:#1B6CA8;}
+
+  @media(max-width:500px){.ai-chat-window{width:100%;max-width:100%;}.ai-modal-overlay{padding:0;align-items:flex-end;}.ai-chat-window{border-radius:18px 18px 0 0;height:75vh;}}
+</style>
+
+<div class="ai-modal-overlay" id="aiModalOverlay" onclick="closeAIChatOnBg(event)">
+  <div class="ai-chat-window" id="aiChatWindow">
+    <!-- Header -->
+    <div class="ai-chat-header">
+      <div class="ai-chat-header-icon"><i class="fas fa-robot" style="color:#fff;font-size:13px;"></i></div>
+      <div style="flex:1;">
+        <h3>Database AI Assistant</h3>
+        <div class="ai-chat-header-sub">Powered by ThunderScan · Production DB</div></div>
+      <button class="ai-chat-close" onclick="closeAIChat()" aria-label="Close"><i class="fas fa-times"></i></button></div>
+
+    <!-- Messages -->
+    <div class="ai-chat-messages" id="aiMessages">
+      <div class="ai-msg bot">
+        <div class="ai-msg-avatar"><i class="fas fa-robot"></i></div>
+        <div class="ai-bubble">Hi Isaac 👋 I've analyzed your Production DB scan. You have <strong>7 open issues</strong>, an overall health score of <strong>67/100</strong>, and an AI Readiness score of <strong>52/100</strong>.<br><br>What would you like to dig into?</div>
+      </div></div>
+
+
+    <!-- Quick suggestions (shown until first message) -->
+    <div class="ai-suggestions" id="aiSuggestions">
+      <button class="ai-suggestion-chip" onclick="sendSuggestion('What are my top 3 critical database issues?')">⚠ Top critical issues</button>
+      <button class="ai-suggestion-chip" onclick="sendSuggestion('What is my normalization level?')">📐 Normalization level</button>
+      <button class="ai-suggestion-chip" onclick="sendSuggestion('How AI-ready is my database?')">🤖 AI readiness</button>
+      <button class="ai-suggestion-chip" onclick="sendSuggestion('Summarize my latest scan.')">📋 Scan summary</button>
+      <button class="ai-suggestion-chip" onclick="sendSuggestion('What indexes am I missing?')">🔍 Missing indexes</button>
+      <button class="ai-suggestion-chip" onclick="sendSuggestion('Which tables have FK violations?')">🔗 FK violations</button></div>
+
+    <!-- Input -->
+    <div class="ai-chat-input-row">
+      <textarea id="aiInput" class="ai-chat-input" rows="1" placeholder="Ask about your database scan…" onkeydown="handleAIKey(event)" oninput="autoResizeAI(this)"></textarea>
+      <button class="ai-chat-send" id="aiSendBtn" onclick="sendAIMessage()" aria-label="Send"><i class="fas fa-paper-plane" style="font-size:13px;"></i></button></div>
+  </div>
+</div>
+
+<script>
+// ── AI Chat demo responses keyed to common questions ──
+const AI_RESPONSES = {
+  'critical': `Based on your latest scan, your <strong>top 3 critical issues</strong> are:<br><br>
+    <strong>1. Missing FK index</strong> on <code>orders.customer_id</code> — causing full table scans on every order lookup. Estimated query overhead: 4–6×.<br><br>
+    <strong>2. Orphaned rows</strong> in <code>order_items</code> — 1,247 rows reference deleted orders. This will corrupt any AI training pipeline that joins these tables.<br><br>
+    <strong>3. Destructive UPDATE pattern</strong> on <code>users.subscription_status</code> — historical plan changes are overwritten. This blocks churn prediction model training.`,
+
+  'normalization': `Your schema scores <strong>2.4NF on average</strong> across 142 tables.<br><br>
+    <strong>Strong areas:</strong> Core transactional tables (users, orders, products) are well-normalized at 3NF.<br><br>
+    <strong>Problem areas:</strong><br>
+    • <code>user_profiles</code> — contains 6 repeating attribute groups (partial 1NF violation)<br>
+    • <code>event_log</code> — stores JSON blobs with no schema enforcement<br>
+    • <code>reports_cache</code> — 14 calculated columns that duplicate source data (3NF violation)<br><br>
+    <strong>Recommended action:</strong> Extract <code>user_profiles</code> into a proper attribute table and enforce JSON schema validation on <code>event_log</code>.`,
+
+  'ai readiness': `Your AI Readiness score is <strong>52/100</strong> — below the enterprise benchmark of 70+.<br><br>
+    <strong>Blocking gaps:</strong><br>
+    • No temporal event tables — you overwrite state instead of recording changes<br>
+    • No embedding columns or vector index infrastructure<br>
+    • <code>created_at</code> columns on 38 tables are unindexed — feature pipelines will time out<br><br>
+    <strong>Quick wins (high impact, low effort):</strong><br>
+    1. Add composite index <code>(entity_id, created_at)</code> on your top 10 event tables<br>
+    2. Create an <code>embeddings</code> table with FK back to source entities<br>
+    3. Convert <code>users.status</code> to append-only event sourcing`,
+
+  'scan summary': `<strong>Latest scan — 2 hours ago</strong><br><br>
+    📊 <strong>142 tables</strong> scanned across Production DB<br>
+    🔴 <strong>2 critical</strong> · 🟠 <strong>3 high</strong> · 🟡 <strong>2 medium</strong> issues<br><br>
+    <strong>Score breakdown:</strong><br>
+    • Overall Health: 67/100 ↓2 from last week<br>
+    • Schema Quality: 74/100 — stable<br>
+    • Normalization: 61/100 — 3 regressions detected<br>
+    • AI Readiness: 52/100 — no change<br><br>
+    <strong>Most impacted tables:</strong> <code>order_items</code>, <code>user_profiles</code>, <code>event_log</code>`,
+
+  'indexes': `You are missing <strong>17 recommended indexes</strong> across your schema:<br><br>
+    <strong>Critical (query blocking):</strong><br>
+    • <code>orders.customer_id</code> — FK with no index (high cardinality join)<br>
+    • <code>events.user_id + created_at</code> — composite needed for time-window queries<br><br>
+    <strong>AI pipeline blockers:</strong><br>
+    • <code>sessions.created_at</code> — unindexed temporal column<br>
+    • <code>audit_log.entity_id + timestamp</code> — full scan on every feature extraction<br><br>
+    Run <code>EXPLAIN ANALYZE</code> on your top 5 slowest queries to prioritize which to add first.`,
+
+  'fk violations': `ThunderScan found <strong>3 FK integrity issues</strong>:<br><br>
+    <strong>1. Orphaned rows (critical)</strong><br>
+    <code>order_items</code> → <code>orders</code>: 1,247 orphaned rows where parent order was deleted without cascade.<br><br>
+    <strong>2. Missing FK constraint</strong><br>
+    <code>payments.order_id</code> references <code>orders.id</code> but no FOREIGN KEY constraint is defined — referential integrity is unenforced.<br><br>
+    <strong>3. Implicit FK (no index)</strong><br>
+    <code>user_sessions.user_id</code> — column logically references <code>users.id</code> but has no constraint or index.<br><br>
+    <strong>Fix priority:</strong> Clean orphaned rows first, then add constraints, then indexes.`
+};
+
+function getAIResponse(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('critical') || m.includes('issue') || m.includes('top 3')) return AI_RESPONSES['critical'];
+  if (m.includes('normalization') || m.includes('normal form') || m.includes('nf')) return AI_RESPONSES['normalization'];
+  if (m.includes('ai ready') || m.includes('ai-ready') || m.includes('readiness')) return AI_RESPONSES['ai readiness'];
+  if (m.includes('summar') || m.includes('scan result') || m.includes('latest scan') || m.includes('overview')) return AI_RESPONSES['scan summary'];
+  if (m.includes('index') || m.includes('missing index')) return AI_RESPONSES['indexes'];
+  if (m.includes('fk') || m.includes('foreign key') || m.includes('violation') || m.includes('orphan')) return AI_RESPONSES['fk violations'];
+  return `I've reviewed your Production DB scan for that query.<br><br>Based on your current schema of 142 tables (health score 67/100), I'd recommend starting with your 2 critical issues — the orphaned rows in <code>order_items</code> and the missing FK index on <code>orders.customer_id</code> — before addressing other areas.<br><br>Would you like me to go deeper on any specific table, score category, or issue type?`;
+}
+
+function openAIChat() {
+  document.getElementById('aiModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => document.getElementById('aiInput').focus(), 250);
+}
+function openAIChatWith(msg) {
+  openAIChat();
+  setTimeout(() => sendSuggestion(msg), 300);
+}
+function closeAIChat() {
+  document.getElementById('aiModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeAIChatOnBg(e) {
+  if (e.target === document.getElementById('aiModalOverlay')) closeAIChat();
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeAIChat();
+});
+
+function appendMsg(role, html) {
+  const box = document.getElementById('aiMessages');
+  const wrap = document.createElement('div');
+  wrap.className = 'ai-msg ' + role;
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar';
+  avatar.innerHTML = role === 'bot' ? '<i class="fas fa-robot"></i>' : 'IS';
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-bubble';
+  bubble.innerHTML = html;
+  wrap.appendChild(avatar);
+  wrap.appendChild(bubble);
+  box.appendChild(wrap);
+  box.scrollTop = box.scrollHeight;
+  return wrap;
+}
+
+function showTyping() {
+  const box = document.getElementById('aiMessages');
+  const wrap = document.createElement('div');
+  wrap.className = 'ai-msg bot';
+  wrap.id = 'aiTypingIndicator';
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar';
+  avatar.innerHTML = '<i class="fas fa-robot"></i>';
+  const typing = document.createElement('div');
+  typing.className = 'ai-typing';
+  typing.innerHTML = '<span></span><span></span><span></span>';
+  wrap.appendChild(avatar);
+  wrap.appendChild(typing);
+  box.appendChild(wrap);
+  box.scrollTop = box.scrollHeight;
+}
+function removeTyping() {
+  const t = document.getElementById('aiTypingIndicator');
+  if (t) t.remove();
+}
+
+function sendAIMessage() {
+  const input = document.getElementById('aiInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  input.style.height = '';
+  document.getElementById('aiSuggestions').style.display = 'none';
+  appendMsg('user', msg);
+  document.getElementById('aiSendBtn').disabled = true;
+  showTyping();
+  const delay = 900 + Math.random() * 700;
+  setTimeout(() => {
+    removeTyping();
+    appendMsg('bot', getAIResponse(msg));
+    document.getElementById('aiSendBtn').disabled = false;
+    document.getElementById('aiInput').focus();
+  }, delay);
+}
+
+function sendSuggestion(msg) {
+  document.getElementById('aiSuggestions').style.display = 'none';
+  appendMsg('user', msg);
+  document.getElementById('aiSendBtn').disabled = true;
+  showTyping();
+  const delay = 900 + Math.random() * 700;
+  setTimeout(() => {
+    removeTyping();
+    appendMsg('bot', getAIResponse(msg));
+    document.getElementById('aiSendBtn').disabled = false;
+  }, delay);
+}
+
+function handleAIKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAIMessage(); }
+}
+function autoResizeAI(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+
+</script>
+</body>
+</html>

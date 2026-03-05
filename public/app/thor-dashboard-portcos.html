@@ -1,0 +1,2586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>GSV PortCos Performance Dashboard — Thor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    /* ── PAGE SHELL ── */
+    html, body { height:100%; margin:0; padding:0; overflow:hidden; }
+    .dash-page { display:flex; height:100vh; overflow:hidden; background:var(--bg); flex-direction:column; }
+    .dash-topbar {
+      background:var(--white); border-bottom:1px solid var(--border);
+      padding:0 20px; height:56px; display:flex; align-items:center; gap:12px; flex-shrink:0;
+    }
+    .dash-topbar-icon {
+      width:34px; height:34px; background:linear-gradient(135deg,#0e7490,#06b6d4);
+      border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    }
+    .dash-back-btn {
+      display:flex; align-items:center; gap:6px; color:#374151; font-size:0.78rem;
+      font-weight:600; text-decoration:none; padding:6px 10px; border-radius:var(--r-md);
+      border:1px solid var(--border); transition:all var(--t);
+    }
+    .dash-back-btn:hover { background:var(--bg-2); color:var(--navy); }
+    .dash-title { font-size:0.96rem; font-weight:800; color:var(--navy); letter-spacing:-0.02em; flex:1; }
+    .dash-updated { font-size:0.66rem; color:#4b5563; display:flex; align-items:center; gap:4px; }
+    .dash-live-dot { width:6px; height:6px; border-radius:50%; background:#06b6d4; animation:pulse-cyan 2s infinite; }
+    @keyframes pulse-cyan { 0%,100%{box-shadow:0 0 0 0 rgba(6,182,212,0.4);} 50%{box-shadow:0 0 0 4px rgba(6,182,212,0);} }
+
+    /* ── BODY SPLIT ── */
+    .dash-body-wrap { display:flex; flex:1; min-height:0; overflow:hidden; }
+    .dash-left { flex:2; min-width:0; overflow-y:auto; padding:20px; background:var(--bg); }
+    .dash-left::-webkit-scrollbar { width:4px; }
+    .dash-left::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+    /* ── AI PANEL ── */
+    .ai-panel {
+      flex:1; min-width:0; display:flex; flex-direction:column;
+      border-left:1px solid var(--border); background:var(--white); overflow:hidden;
+    }
+    .ai-panel-header {
+      padding:14px 16px; border-bottom:1px solid var(--border-2);
+      display:flex; align-items:center; gap:10px; flex-shrink:0;
+    }
+    .ai-panel-avatar {
+      width:34px; height:34px; border-radius:10px;
+      background:linear-gradient(135deg,#0c4a56,#06b6d4);
+      display:flex; align-items:center; justify-content:center; flex-shrink:0;
+      box-shadow:0 2px 8px rgba(6,182,212,0.3);
+    }
+    .ai-panel-title { font-size:0.88rem; font-weight:800; color:var(--navy); }
+    .ai-panel-sub   { font-size:0.65rem; color:var(--text-tertiary); margin-top:1px; }
+    .ai-panel-context-pill {
+      margin-left:auto; display:flex; align-items:center; gap:5px;
+      background:rgba(6,182,212,0.08); border:1px solid rgba(6,182,212,0.25);
+      border-radius:var(--r-full); padding:3px 10px;
+      font-size:0.68rem; font-weight:600; color:#0e7490;
+      max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    }
+    .ai-section-strip {
+      padding:8px 12px; border-bottom:1px solid var(--border-2);
+      display:flex; gap:5px; overflow-x:auto; flex-shrink:0; background:var(--bg);
+    }
+    .ai-section-strip::-webkit-scrollbar { height:0; }
+    .ai-section-chip {
+      display:flex; align-items:center; gap:5px; flex-shrink:0;
+      padding:4px 10px; border-radius:var(--r-full); border:1px solid var(--border);
+      font-size:0.68rem; font-weight:600; color:var(--text-tertiary);
+      cursor:pointer; transition:all var(--t); background:var(--white); white-space:nowrap;
+      font-family:'Inter',sans-serif;
+    }
+    .ai-section-chip:hover { border-color:#06b6d4; color:#0e7490; background:rgba(6,182,212,0.05); }
+    .ai-section-chip.active { background:#06b6d4; color:#fff; border-color:#06b6d4; }
+    .ai-section-chip .chip-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+    .ai-messages {
+      flex:1; overflow-y:auto; padding:14px 14px 8px;
+      display:flex; flex-direction:column; gap:12px;
+    }
+    .ai-messages::-webkit-scrollbar { width:4px; }
+    .ai-messages::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+    .ai-idle {
+      flex:1; display:flex; flex-direction:column; align-items:center;
+      justify-content:center; text-align:center; padding:24px 20px; gap:12px;
+    }
+    .ai-idle-icon {
+      width:52px; height:52px; border-radius:16px;
+      background:linear-gradient(135deg,#0c4a56,#06b6d4);
+      display:flex; align-items:center; justify-content:center;
+      font-size:22px; color:#fff;
+      box-shadow:0 4px 16px rgba(6,182,212,0.35);
+    }
+    .ai-idle h3 { font-size:0.94rem; font-weight:800; color:var(--navy); margin:0; }
+    .ai-idle p  { font-size:0.77rem; color:var(--text-tertiary); margin:0; line-height:1.6; }
+    .ai-idle-tips { display:flex; flex-direction:column; gap:6px; width:100%; margin-top:4px; }
+    .ai-idle-tip {
+      display:flex; align-items:center; gap:8px; padding:9px 11px;
+      background:var(--bg); border:1px solid var(--border-2);
+      border-radius:var(--r-lg); cursor:pointer; transition:all var(--t); text-align:left;
+    }
+    .ai-idle-tip:hover { border-color:#06b6d4; background:rgba(6,182,212,0.04); }
+    .ai-idle-tip-icon { font-size:14px; flex-shrink:0; }
+    .ai-idle-tip-text { font-size:0.74rem; color:var(--text-secondary); font-weight:500; line-height:1.4; }
+    .ai-msg { display:flex; gap:8px; }
+    .ai-msg.user { flex-direction:row-reverse; }
+    .ai-msg-avatar {
+      width:28px; height:28px; border-radius:8px; flex-shrink:0;
+      display:flex; align-items:center; justify-content:center; font-size:11px;
+    }
+    .ai-msg-avatar.bot { background:linear-gradient(135deg,#0c4a56,#06b6d4); color:#fff; }
+    .ai-msg-avatar.usr { background:var(--navy); color:#fff; }
+    .ai-msg-bubble {
+      max-width:82%; padding:9px 12px; border-radius:12px;
+      font-size:0.78rem; line-height:1.6; color:var(--navy);
+    }
+    .ai-msg.user .ai-msg-bubble {
+      background:linear-gradient(135deg,#0c4a56,#0e7490); color:#fff;
+      border-bottom-right-radius:3px;
+    }
+    .ai-msg.bot .ai-msg-bubble {
+      background:var(--bg); border:1px solid var(--border-2);
+      border-bottom-left-radius:3px;
+    }
+    .ai-msg.bot .ai-msg-bubble strong { color:#0c4a56; }
+    .ai-msg.bot .ai-msg-bubble table { border-collapse:collapse; width:100%; margin-top:6px; font-size:0.75rem; }
+    .ai-msg.bot .ai-msg-bubble td, .ai-msg.bot .ai-msg-bubble th { padding:4px 8px; border:1px solid var(--border-2); }
+    .ai-msg.bot .ai-msg-bubble th { background:#f0f9ff; font-weight:700; color:#0c4a56; }
+    /* ── APPLY TO DASHBOARD CARD ── */
+    .ai-update-card {
+      margin-top:10px; background:linear-gradient(135deg,rgba(6,182,212,0.06),rgba(14,116,144,0.04));
+      border:1px solid rgba(6,182,212,0.25); border-radius:10px; padding:12px 14px;
+    }
+    .ai-update-card-title {
+      font-size:0.72rem; font-weight:700; color:#0e7490; text-transform:uppercase;
+      letter-spacing:0.06em; margin-bottom:6px; display:flex; align-items:center; gap:6px;
+    }
+    .ai-update-card-apply {
+      margin-top:10px; width:100%; padding:8px 12px;
+      background:linear-gradient(135deg,#0c4a56,#06b6d4); color:#fff;
+      border:none; border-radius:8px; font-size:0.78rem; font-weight:700;
+      cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px;
+      transition:all 0.2s; font-family:'Inter',sans-serif;
+    }
+    .ai-update-card-apply:hover { background:linear-gradient(135deg,#083344,#0891b2); transform:translateY(-1px); box-shadow:0 4px 12px rgba(6,182,212,0.35); }
+    .ai-update-card-apply.applied {
+      background:linear-gradient(135deg,#065f46,#10b981); cursor:default;
+      transform:none; box-shadow:none;
+    }
+    .ai-msg-ctx {
+      font-size:0.6rem; font-weight:600; padding:1px 7px; border-radius:var(--r-full);
+      background:rgba(6,182,212,0.1); color:#0e7490; margin-bottom:4px; display:inline-block;
+    }
+    .ai-typing { display:flex; gap:8px; }
+    .ai-typing-bubble {
+      padding:10px 14px; background:var(--bg); border:1px solid var(--border-2);
+      border-radius:12px; border-bottom-left-radius:3px;
+      display:flex; align-items:center; gap:4px;
+    }
+    .ai-typing-dot {
+      width:6px; height:6px; border-radius:50%; background:#06b6d4;
+      animation:typing-bounce 1.2s infinite;
+    }
+    .ai-typing-dot:nth-child(2) { animation-delay:0.2s; }
+    .ai-typing-dot:nth-child(3) { animation-delay:0.4s; }
+    @keyframes typing-bounce { 0%,60%,100%{transform:translateY(0);opacity:0.4;} 30%{transform:translateY(-5px);opacity:1;} }
+    .ai-input-area {
+      padding:12px 12px 14px; border-top:1px solid var(--border-2);
+      background:var(--white); flex-shrink:0;
+    }
+    .ai-input-ctx {
+      display:flex; align-items:center; gap:6px; margin-bottom:8px;
+      font-size:0.68rem; color:var(--text-muted);
+    }
+    .ai-input-ctx-badge {
+      display:flex; align-items:center; gap:5px;
+      background:rgba(6,182,212,0.08); border:1px solid rgba(6,182,212,0.2);
+      border-radius:var(--r-full); padding:2px 9px; color:#0e7490; font-weight:600;
+    }
+    .ai-input-ctx-clear {
+      margin-left:auto; font-size:0.65rem; color:var(--text-muted);
+      cursor:pointer; padding:2px 6px; border-radius:var(--r-md); transition:all var(--t);
+    }
+    .ai-input-ctx-clear:hover { color:#ef4444; background:rgba(239,68,68,0.06); }
+    .ai-suggestions { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px; }
+    .ai-sug-btn {
+      font-size:0.68rem; font-weight:500; padding:4px 9px;
+      background:var(--bg); border:1px solid var(--border);
+      border-radius:var(--r-full); cursor:pointer; transition:all var(--t);
+      color:var(--text-secondary); font-family:'Inter',sans-serif;
+    }
+    .ai-sug-btn:hover { border-color:#06b6d4; color:#0e7490; background:rgba(6,182,212,0.05); }
+    .ai-input-row { display:flex; gap:8px; align-items:flex-end; }
+    .ai-textarea {
+      flex:1; min-height:72px; max-height:160px;
+      border:1px solid var(--border); border-radius:var(--r-lg);
+      padding:9px 12px; font-family:'Inter',sans-serif; font-size:0.82rem;
+      color:var(--navy); background:var(--bg); resize:none;
+      transition:border-color var(--t); line-height:1.5;
+    }
+    .ai-textarea:focus { outline:none; border-color:#06b6d4; box-shadow:0 0 0 3px rgba(6,182,212,0.1); background:var(--white); }
+    .ai-send-btn {
+      width:38px; height:38px; border-radius:var(--r-lg);
+      background:linear-gradient(135deg,#0c4a56,#0e7490); color:#fff;
+      border:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
+      transition:all var(--t); flex-shrink:0;
+    }
+    .ai-send-btn:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(6,182,212,0.4); }
+    .ai-send-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+    @media (max-width:900px) { .ai-panel { display:none; } }
+
+    /* SECTION CARDS */
+    .dash-section {
+      margin-bottom:20px; border-radius:var(--r-xl);
+      border:2px solid transparent; transition:border-color 0.18s, box-shadow 0.18s;
+      cursor:pointer; padding:16px; background:transparent;
+    }
+    .dash-section:hover { border-color:rgba(6,182,212,0.45); background:rgba(6,182,212,0.06); }
+    .dash-section.selected { border-color:#06b6d4; border-width:2px; background:rgba(6,182,212,0.10); box-shadow:0 0 0 4px rgba(6,182,212,0.22), inset 0 0 0 1px rgba(6,182,212,0.18); }
+    .dash-section.selected .dash-section-title { color:#0e7490; }
+    .dash-section.selected .dash-section-icon { box-shadow:0 0 0 3px rgba(6,182,212,0.25); }
+    .dash-section-header { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+    .dash-section-icon { width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+    .dash-section-title { font-size:0.92rem; font-weight:600; color:var(--navy); letter-spacing:-0.02em; flex:1; }
+    .dash-section-badge { font-size:0.65rem; font-weight:500; padding:3px 9px; border-radius:var(--r-full); }
+    .dash-regen-btn {
+      display:flex; align-items:center; gap:5px; background:none; border:1px solid var(--border);
+      border-radius:var(--r-md); padding:5px 11px; font-size:0.72rem; font-weight:600;
+      color:#374151; cursor:pointer; transition:all var(--t); font-family:'Inter',sans-serif;
+    }
+    .dash-regen-btn:hover { border-color:#06b6d4; color:#0891b2; background:rgba(6,182,212,0.05); }
+
+    /* KPI HERO GRID */
+    .kpi-hero-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+    .kpi-hero-card {
+      background:var(--white); border:1px solid var(--border); border-radius:var(--r-xl);
+      padding:16px 16px 12px; position:relative; overflow:hidden;
+    }
+    .kpi-hero-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+    .kpi-cyan::before   { background:linear-gradient(90deg,#0e7490,#06b6d4); }
+    .kpi-teal::before   { background:linear-gradient(90deg,#0f766e,#14b8a6); }
+    .kpi-blue::before   { background:linear-gradient(90deg,#1e3a8a,#3b82f6); }
+    .kpi-green::before  { background:linear-gradient(90deg,#065f46,#10b981); }
+    .kpi-amber::before  { background:linear-gradient(90deg,#92400e,#f59e0b); }
+    .kpi-hero-label { font-size:0.66rem; font-weight:500; text-transform:uppercase; letter-spacing:0.07em; color:#374151; margin-bottom:6px; }
+    .kpi-hero-val { font-size:1.7rem; font-weight:700; letter-spacing:-0.05em; line-height:1; margin-bottom:5px; }
+    .kpi-hero-sub { font-size:0.7rem; color:#4b5563; display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+    .kpi-badge-up { font-size:0.68rem; font-weight:500; color:#16a34a; background:rgba(22,163,74,0.1); padding:2px 6px; border-radius:var(--r-full); }
+    .kpi-badge-nt { font-size:0.68rem; font-weight:500; color:#374151; background:var(--bg-2); padding:2px 6px; border-radius:var(--r-full); }
+
+    /* TWO-COL FUND GRID */
+    .fund-compare-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .fund-card {
+      background:var(--white); border:1px solid var(--border); border-radius:var(--r-xl);
+      padding:18px; position:relative; overflow:hidden;
+    }
+    .fund-card::before { content:''; position:absolute; top:0; left:0; right:0; height:4px; }
+    .fund-card-i::before { background:linear-gradient(90deg,#0f766e,#14b8a6); }
+    .fund-card-ii::before { background:linear-gradient(90deg,#0e7490,#06b6d4); }
+    .fund-card-title { font-size:0.9rem; font-weight:700; color:var(--navy); margin-bottom:4px; }
+    .fund-card-vintage { font-size:0.7rem; color:#4b5563; margin-bottom:14px; }
+    .fund-summary-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px; }
+    .fund-summary-item { background:var(--bg); border-radius:var(--r-lg); padding:9px 10px; }
+    .fund-summary-val { font-size:1.05rem; font-weight:700; letter-spacing:-0.03em; }
+    .fund-summary-lbl { font-size:0.62rem; font-weight:500; text-transform:uppercase; letter-spacing:0.06em; color:#374151; margin-top:2px; }
+    .fund-metrics-table { width:100%; border-collapse:collapse; font-size:0.8rem; }
+    .fund-metrics-table th { text-align:left; padding:4px 0; font-size:0.67rem; font-weight:600; color:#374151; text-transform:uppercase; letter-spacing:0.05em; border-bottom:1px solid var(--border); }
+    .fund-metrics-table td { padding:6px 0; border-bottom:1px solid var(--bg-2); vertical-align:middle; }
+    .fund-metrics-table td:last-child, .fund-metrics-table th:last-child { text-align:right; }
+    .fund-metrics-table td:nth-child(2), .fund-metrics-table th:nth-child(2) { text-align:right; }
+    .metric-highlight { font-weight:700; }
+
+    /* DEAL METRICS STRIP */
+    .deal-strip { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px; }
+    .deal-tile {
+      background:var(--white); border:1px solid var(--border); border-radius:var(--r-xl);
+      padding:14px 16px; text-align:center;
+    }
+    .deal-tile-val { font-size:1.4rem; font-weight:700; letter-spacing:-0.04em; }
+    .deal-tile-lbl { font-size:0.67rem; font-weight:500; color:#374151; text-transform:uppercase; letter-spacing:0.06em; margin-top:4px; }
+    .deal-tile-fund { font-size:0.68rem; color:#4b5563; margin-top:2px; }
+
+    /* FINANCIAL DETAIL TABLE */
+    .fin-table { width:100%; border-collapse:collapse; font-size:0.8rem; }
+    .fin-table th { text-align:left; padding:5px 0; font-size:0.67rem; font-weight:600; color:#374151; text-transform:uppercase; letter-spacing:0.05em; border-bottom:1.5px solid var(--border); }
+    .fin-table td { padding:7px 0; border-bottom:1px solid var(--bg-2); }
+    .fin-table td:nth-child(2), .fin-table th:nth-child(2),
+    .fin-table td:nth-child(3), .fin-table th:nth-child(3) { text-align:right; }
+    .fin-row-total { font-weight:700; background:rgba(6,182,212,0.04); }
+
+    /* AI section chips */
+    .ai-section-chip {
+      display:inline-flex; align-items:center; gap:6px;
+      background:rgba(6,182,212,0.08); border:1px solid rgba(6,182,212,0.2);
+      border-radius:var(--r-full); padding:4px 12px;
+      font-size:0.72rem; font-weight:600; color:#0e7490;
+      cursor:pointer; transition:all var(--t); margin-right:6px; margin-top:10px;
+    }
+    .ai-section-chip:hover { background:rgba(6,182,212,0.15); border-color:rgba(6,182,212,0.4); }
+    .ai-section-chip i { font-size:9px; }
+
+    /* DISCLAIMER */
+    .carta-note {
+      font-size:0.68rem; color:#374151; background:rgba(6,182,212,0.05);
+      border:1px solid rgba(6,182,212,0.15); border-radius:var(--r-lg);
+      padding:8px 12px; margin-bottom:16px; display:flex; align-items:center; gap:8px;
+    }
+
+    /* PORTCOS TABLE */
+    .portcos-table-wrap { overflow-x:auto; margin-top:4px; }
+    .portcos-table {
+      width:100%; border-collapse:collapse; font-size:0.76rem;
+      font-family:'Inter',sans-serif;
+    }
+    .portcos-table thead th {
+      padding:7px 10px; font-size:0.63rem; font-weight:700; text-transform:uppercase;
+      letter-spacing:0.06em; color:#374151; border-bottom:2px solid var(--border);
+      white-space:nowrap; background:var(--bg);
+    }
+    .portcos-table thead th:first-child { border-radius:var(--r-md) 0 0 0; }
+    .portcos-table thead th:last-child  { border-radius:0 var(--r-md) 0 0; }
+    .portcos-table tbody tr { transition:background 0.12s; }
+    .portcos-table tbody tr:hover { background:rgba(6,182,212,0.04); }
+    .portcos-table tbody tr.total-row {
+      background:rgba(6,182,212,0.07); font-weight:700;
+      border-top:2px solid rgba(6,182,212,0.3);
+    }
+    .portcos-table tbody tr.tvpi-row {
+      background:rgba(15,118,110,0.06); font-weight:700;
+      border-top:1px solid rgba(15,118,110,0.2); font-size:0.73rem;
+    }
+    .portcos-table td {
+      padding:7px 10px; border-bottom:1px solid var(--bg-2);
+      vertical-align:middle; white-space:nowrap;
+    }
+    .portcos-table td:first-child { font-weight:600; color:var(--navy); }
+    .portcos-table td.num { text-align:right; font-variant-numeric:tabular-nums; font-family:'JetBrains Mono',monospace; font-size:0.73rem; }
+    .portcos-table th.num { text-align:right; }
+    .portcos-table td.ctr { text-align:center; }
+    .portcos-table th.ctr { text-align:center; }
+    .moic-badge {
+      display:inline-block; padding:2px 7px; border-radius:var(--r-full);
+      font-size:0.68rem; font-weight:700; font-family:'JetBrains Mono',monospace;
+    }
+    .moic-up   { background:rgba(16,185,129,0.12); color:#065f46; }
+    .moic-mid  { background:rgba(245,158,11,0.12); color:#92400e; }
+    .moic-down { background:rgba(239,68,68,0.12);  color:#991b1b; }
+    .moic-zero { background:var(--bg-2); color:#4b5563; }
+    .portcos-tabs { display:flex; gap:6px; margin-bottom:14px; }
+    .portcos-tab {
+      padding:5px 14px; border-radius:var(--r-full); font-size:0.73rem; font-weight:600;
+      cursor:pointer; border:1px solid var(--border); background:var(--bg); color:#374151;
+      transition:all var(--t);
+    }
+    .portcos-tab.active { background:#06b6d4; color:#fff; border-color:#06b6d4; }
+    .portcos-tab-panel { display:none; }
+    .portcos-tab-panel.active { display:block; }
+    .portcos-legend { display:flex; gap:14px; margin-top:10px; flex-wrap:wrap; }
+    .portcos-legend-item { display:flex; align-items:center; gap:5px; font-size:0.68rem; color:#4b5563; }
+    .portcos-legend-dot { width:8px; height:8px; border-radius:50%; }
+
+    /* AI PANEL MESSAGES */
+
+    /* ── PASSCODE GATE ── */
+    #passcode-gate {
+      position:fixed; inset:0; z-index:9999;
+      background:linear-gradient(135deg,#0f172a 0%,#1e293b 60%,#0c1a2e 100%);
+      display:flex; align-items:center; justify-content:center;
+    }
+    #passcode-gate.hidden { display:none; }
+    .gate-card {
+      background:rgba(255,255,255,0.04);
+      border:1px solid rgba(255,255,255,0.1);
+      border-radius:20px;
+      padding:48px 44px 40px;
+      width:340px;
+      text-align:center;
+      box-shadow:0 32px 80px rgba(0,0,0,0.5);
+      backdrop-filter:blur(12px);
+    }
+    .gate-logo {
+      width:52px; height:52px; border-radius:14px;
+      background:linear-gradient(135deg,#0e7490,#06b6d4);
+      display:flex; align-items:center; justify-content:center;
+      margin:0 auto 20px;
+      box-shadow:0 8px 24px rgba(6,182,212,0.35);
+    }
+    .gate-title {
+      font-size:1.15rem; font-weight:800; color:#f8fafc;
+      letter-spacing:-0.02em; margin-bottom:6px;
+    }
+    .gate-sub {
+      font-size:0.75rem; color:rgba(255,255,255,0.4);
+      margin-bottom:32px; line-height:1.5;
+    }
+    .gate-input {
+      width:100%; box-sizing:border-box;
+      background:rgba(255,255,255,0.07);
+      border:1px solid rgba(255,255,255,0.15);
+      border-radius:10px;
+      color:#f8fafc; font-size:1.4rem; font-weight:700;
+      letter-spacing:0.25em; text-align:center;
+      padding:14px 16px;
+      outline:none;
+      font-family:'Inter',sans-serif;
+      transition:border-color 0.2s;
+      margin-bottom:14px;
+    }
+    .gate-input:focus { border-color:rgba(6,182,212,0.6); }
+    .gate-input.error { border-color:#ef4444; animation:shake 0.35s ease; }
+    .gate-btn {
+      width:100%; padding:13px;
+      background:linear-gradient(135deg,#0e7490,#06b6d4);
+      border:none; border-radius:10px;
+      color:#fff; font-size:0.88rem; font-weight:700;
+      cursor:pointer; letter-spacing:0.02em;
+      transition:opacity 0.2s, transform 0.1s;
+      font-family:'Inter',sans-serif;
+    }
+    .gate-btn:hover { opacity:0.9; }
+    .gate-btn:active { transform:scale(0.98); }
+    .gate-error {
+      font-size:0.72rem; color:#f87171;
+      margin-top:10px; min-height:18px;
+    }
+    .gate-footer {
+      font-size:0.65rem; color:rgba(255,255,255,0.2);
+      margin-top:28px;
+    }
+    @keyframes shake {
+      0%,100%{transform:translateX(0)}
+      20%{transform:translateX(-6px)}
+      40%{transform:translateX(6px)}
+      60%{transform:translateX(-4px)}
+      80%{transform:translateX(4px)}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ PASSCODE GATE ══ -->
+<div id="passcode-gate">
+  <div class="gate-card">
+    <div class="gate-logo"><i class="fas fa-chart-line" style="color:#fff;font-size:20px;"></i></div>
+    <div class="gate-title">GSV PortCos Performance</div>
+    <div class="gate-sub">This dashboard contains confidential portfolio data.<br>Enter your passcode to continue.</div>
+    <input
+      id="gate-input"
+      class="gate-input"
+      type="password"
+      inputmode="numeric"
+      maxlength="10"
+      placeholder="· · · · ·"
+      autocomplete="off"
+      onkeydown="if(event.key==='Enter')gateSubmit()"
+    />
+    <button class="gate-btn" onclick="gateSubmit()"><i class="fas fa-unlock-alt" style="margin-right:7px;"></i>Enter Dashboard</button>
+    <div class="gate-error" id="gate-error"></div>
+    <div class="gate-footer">Authorized access only &nbsp;·&nbsp; Golden Section Venture Capital</div>
+  </div>
+</div>
+
+<div class="dash-page">
+
+  <!-- ── TOP BAR ── -->
+  <div class="dash-topbar">
+    <div class="dash-topbar-icon"><i class="fas fa-chart-line" style="color:#fff;font-size:14px;"></i></div>
+    <div class="thor-db-dropdown" id="thorDbDropdown">
+      <button class="thor-db-trigger" onclick="toggleDbDropdown()" aria-haspopup="true">
+        <span class="thor-db-trigger-dot" style="background:#06b6d4;box-shadow:0 0 0 2px rgba(6,182,212,0.2);"></span>
+        <div>
+          <div class="thor-topbar-title">GSV PortCos Performance</div>
+        </div>
+        <i class="fas fa-chevron-down thor-db-chevron"></i>
+      </button>
+      <div class="thor-db-menu" id="thorDbMenu">
+        <a href="thor-dashboard" class="thor-db-item"><span class="thor-db-item-dot" style="background:#22c55e;"></span><span>Shopping DB</span></a>
+        <a href="thor-dashboard-logistics" class="thor-db-item"><span class="thor-db-item-dot" style="background:#f59e0b;"></span><span>Logistics Co DB</span></a>
+        <a href="thor-dashboard-realestate" class="thor-db-item"><span class="thor-db-item-dot" style="background:#8b5cf6;"></span><span>Real Estate DB</span></a>
+        <a href="thor-dashboard-ib" class="thor-db-item"><span class="thor-db-item-dot" style="background:#f59e0b;"></span><span>Investment Banking DB</span></a>
+        <a href="thor-dashboard-vc" class="thor-db-item"><span class="thor-db-item-dot" style="background:#10b981;"></span><span>Venture Capital DB</span></a>
+        <a href="thor-dashboard-gsv" class="thor-db-item"><span class="thor-db-item-dot" style="background:#f97316;"></span><span>Golden Section VC</span></a>
+        <a href="thor-dashboard-portcos" class="thor-db-item active"><span class="thor-db-item-dot" style="background:#06b6d4;"></span><span>GSV PortCos Performance</span></a>
+        <a href="thor-dashboard-statesman" class="thor-db-item"><span class="thor-db-item-dot" style="background:#64748b;"></span><span>Statesman DB</span></a>
+      </div>
+    </div>
+    <div style="flex:1;"></div>
+    <a href="thor-talk2db-portcos" class="btn3 btn3-ghost btn3-sm" style="text-decoration:none;display:flex;align-items:center;gap:5px;"><i class="fas fa-expand-alt"></i> Full AI Chat</a>
+    <div class="demo-pill" title="Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+    <div class="mod-toggle">
+      <a class="mod-btn" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+      <a class="mod-btn active-thor" href="thor-portcos" style="text-decoration:none;">Thor</a>
+    </div>
+  </div>
+
+  <!-- ── BODY ── -->
+  <div class="dash-body-wrap">
+
+    <!-- ── LEFT: DASHBOARD ── -->
+    <div class="dash-left">
+
+
+      <!-- SECTION 1: GSV Fund Performance (from thor-dashboard-gsv) -->
+      <div class="dash-section selected" id="sec-gsv-fund-perf" onclick="selectSection('gsv-fund-perf')">
+        <div class="dash-section-header">
+          <div class="dash-section-icon" style="background:linear-gradient(135deg,#92400e,#f97316);color:#fff;"><i class="fas fa-layer-group" style="font-size:12px;"></i></div>
+          <div class="dash-section-title">GSV Fund Performance</div>
+          <div style="flex:1;"></div>
+          <span style="font-size:0.63rem;font-weight:600;color:#374151;background:var(--bg-2);border:1px solid var(--border-2);border-radius:6px;padding:3px 8px;margin-right:8px;white-space:nowrap;"><i class="fas fa-calendar-alt" style="font-size:9px;margin-right:4px;"></i>03/01/2026</span>
+          <button class="dash-regen-btn" onclick="event.stopPropagation();selectSection('gsv-fund-perf');setTimeout(()=>sendQuickMsg('Give me a full overview of GSV Fund I and Fund II performance metrics.'),200)"><i class="fas fa-sync-alt"></i> Ask AI</button>
+        </div>
+
+        <!-- ── TWO-COLUMN LAYOUT ── -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;">
+
+          <!-- ══ LEFT: FUND I ══ -->
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:9px;height:9px;border-radius:50%;background:#f97316;flex-shrink:0;"></div>
+              <div style="font-size:0.85rem;font-weight:800;color:var(--navy);letter-spacing:-0.01em;">GSV Investors I, LP</div>
+              <span style="font-size:0.68rem;font-weight:700;color:#ea580c;background:rgba(249,115,22,0.1);border-radius:4px;padding:2px 8px;">2019 Vintage</span>
+              <span style="margin-left:auto;font-size:0.63rem;background:rgba(59,130,246,0.08);color:#1d4ed8;border:1px solid rgba(59,130,246,0.15);border-radius:4px;padding:2px 7px;font-weight:600;white-space:nowrap;">⚠ Sep 30 2025 · Preliminary</span>
+            </div>
+            <div style="border:1px solid var(--border-2);border-radius:var(--r-lg);overflow:hidden;background:var(--white);">
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);">
+                <div style="padding:9px 12px;border-right:1px solid var(--border-2);border-bottom:1px solid var(--border-2);">
+                  <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Vintage</div>
+                  <div style="font-size:0.92rem;font-weight:600;color:var(--navy);">2019</div>
+                </div>
+                <div style="padding:9px 12px;border-right:1px solid var(--border-2);border-bottom:1px solid var(--border-2);">
+                  <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Fund Size</div>
+                  <div style="font-size:0.92rem;font-weight:600;color:var(--navy);">$17.9M</div>
+                </div>
+                <div style="padding:9px 12px;border-bottom:1px solid var(--border-2);">
+                  <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Capital Called</div>
+                  <div style="font-size:0.92rem;font-weight:600;color:var(--navy);">$17.9M <span style="font-size:0.7rem;color:#f97316;font-weight:500;">100%</span></div>
+                </div>
+                <div style="padding:9px 12px;border-right:1px solid var(--border-2);">
+                  <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Total Invested</div>
+                  <div style="font-size:0.92rem;font-weight:600;color:var(--navy);">$15.2M <span style="font-size:0.7rem;color:#f97316;font-weight:500;">85%</span></div>
+                </div>
+                <div style="padding:9px 12px;border-right:1px solid var(--border-2);">
+                  <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;"># Investments</div>
+                  <div style="font-size:0.92rem;font-weight:600;color:var(--navy);">13</div>
+                </div>
+                <div style="padding:9px 12px;">
+                  <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Net IRR</div>
+                  <div style="font-size:0.92rem;font-weight:600;color:#3b82f6;">16.95%</div>
+                </div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--border-2);border-radius:var(--r-lg);overflow:hidden;background:var(--white);">
+              <div style="padding:10px 12px;border-right:1px solid var(--border-2);position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#92400e,#f97316);"></div>
+                <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Total Value</div>
+                <div style="font-size:0.9rem;font-weight:600;color:var(--navy);letter-spacing:-0.01em;">$38.2M</div>
+              </div>
+              <div style="padding:10px 12px;border-right:1px solid var(--border-2);position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#92400e,#f97316);"></div>
+                <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Total Invested</div>
+                <div style="font-size:0.9rem;font-weight:600;color:var(--navy);letter-spacing:-0.01em;">$15.2M</div>
+              </div>
+              <div style="padding:10px 12px;border-right:1px solid var(--border-2);position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#f97316,#fb923c);"></div>
+                <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Deal MOIC</div>
+                <div style="font-size:0.9rem;font-weight:600;color:#f97316;letter-spacing:-0.01em;">2.46× <span style="font-size:0.7rem;">↗</span></div>
+              </div>
+              <div style="padding:10px 12px;position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#1d4ed8,#3b82f6);"></div>
+                <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Deal IRR</div>
+                <div style="font-size:0.9rem;font-weight:600;color:#3b82f6;letter-spacing:-0.01em;">22.99% <span style="font-size:0.7rem;">↗</span></div>
+              </div>
+            </div>
+            <div style="border:1px solid var(--border-2);border-radius:var(--r-lg);overflow:hidden;background:var(--white);">
+              <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                  <tr style="background:var(--bg);">
+                    <td style="padding:7px 12px;font-size:0.68rem;font-weight:500;color:var(--text-secondary);border-bottom:2px solid var(--border-2);">Metric</td>
+                    <td style="padding:7px 12px;font-size:0.65rem;font-weight:500;text-transform:uppercase;color:#374151;text-align:right;border-bottom:2px solid var(--border-2);white-space:nowrap;">LP Only</td>
+                    <td style="padding:7px 12px;font-size:0.65rem;font-weight:500;text-transform:uppercase;color:#374151;text-align:right;border-bottom:2px solid var(--border-2);white-space:nowrap;">Total Fund</td>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="border-bottom:1px solid var(--border-2);background:rgba(249,115,22,0.02);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">TVPI</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">1.90×</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#f97316;text-align:right;">2.13×</td></tr>
+                  <tr style="border-bottom:1px solid var(--border-2);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">DPI</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#16a34a;text-align:right;">0.12×</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#16a34a;text-align:right;">0.12×</td></tr>
+                  <tr style="border-bottom:1px solid var(--border-2);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">RVPI</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">1.78×</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">2.01×</td></tr>
+                  <tr style="border-bottom:2px solid var(--border);background:rgba(59,130,246,0.03);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">Net IRR</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#3b82f6;text-align:right;">16.95%</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#3b82f6;text-align:right;">20.04%</td></tr>
+                  <tr style="border-bottom:1px solid var(--border-2);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">Total Value</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">$34,096,493</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#f97316;text-align:right;">$38,162,247</td></tr>
+                  <tr style="border-bottom:1px solid var(--border-2);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">NAV</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">$31,889,285</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#f97316;text-align:right;">$35,955,039</td></tr>
+                  <tr style="border-bottom:1px solid var(--border-2);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">Distributions</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#16a34a;text-align:right;">$2,207,208</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#16a34a;text-align:right;">$2,207,208</td></tr>
+                  <tr><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">Capital Contributions</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">$17,900,000</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">$17,900,000</td></tr>
+                </tbody>
+              </table>
+              <div style="padding:7px 12px;border-top:1px solid var(--border-2);background:var(--bg);">
+                <div style="font-size:0.65rem;color:#4b5563;"><i class="fas fa-info-circle" style="margin-right:4px;opacity:0.6;"></i>Last updated Sep 30, 2025 · Preliminary — excludes carry, subsequent closes &amp; accruals</div>
+              </div>
+            </div>
+          </div>
+          <!-- /Fund I -->
+
+          <!-- ══ RIGHT: FUND II ══ -->
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div style="width:9px;height:9px;border-radius:50%;background:#1d4ed8;flex-shrink:0;"></div>
+              <div style="font-size:0.85rem;font-weight:800;color:var(--navy);letter-spacing:-0.01em;">GSV Investors II, LP</div>
+              <span style="font-size:0.68rem;font-weight:700;color:#1d4ed8;background:rgba(59,130,246,0.1);border-radius:4px;padding:2px 8px;">2022 Vintage</span>
+              <span style="margin-left:auto;font-size:0.63rem;background:rgba(59,130,246,0.08);color:#1d4ed8;border:1px solid rgba(59,130,246,0.15);border-radius:4px;padding:2px 7px;font-weight:600;white-space:nowrap;">⚠ Sep 30 2025 · Preliminary</span>
+            </div>
+            <div style="border:1px solid var(--border-2);border-radius:var(--r-lg);overflow:hidden;background:var(--white);">
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);">
+                <div style="padding:9px 12px;border-right:1px solid var(--border-2);border-bottom:1px solid var(--border-2);">
+                  <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Vintage</div>
+                  <div style="font-size:0.92rem;font-weight:600;color:var(--navy);">2022</div>
+                </div>
+                <div style="padding:9px 12px;border-right:1px solid var(--border-2);border-bottom:1px solid var(--border-2);">
+                  <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Fund Size</div>
+                  <div style="font-size:0.92rem;font-weight:600;color:var(--navy);">$68.3M</div>
+                </div>
+                <div style="padding:9px 12px;border-bottom:1px solid var(--border-2);">
+                  <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Capital Called</div>
+                  <div style="font-size:0.92rem;font-weight:600;color:var(--navy);">$62.4M <span style="font-size:0.7rem;color:#f97316;font-weight:500;">91%</span></div>
+                </div>
+                <div style="padding:9px 12px;border-right:1px solid var(--border-2);">
+                  <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Total Invested</div>
+                  <div style="font-size:0.92rem;font-weight:600;color:var(--navy);">$51.8M <span style="font-size:0.7rem;color:#f97316;font-weight:500;">76%</span></div>
+                </div>
+                <div style="padding:9px 12px;border-right:1px solid var(--border-2);">
+                  <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;"># Investments</div>
+                  <div style="font-size:0.92rem;font-weight:600;color:var(--navy);">41</div>
+                </div>
+                <div style="padding:9px 12px;">
+                  <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Net IRR</div>
+                  <div style="font-size:0.92rem;font-weight:600;color:#3b82f6;">33.58%</div>
+                </div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--border-2);border-radius:var(--r-lg);overflow:hidden;background:var(--white);">
+              <div style="padding:10px 12px;border-right:1px solid var(--border-2);position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#92400e,#f97316);"></div>
+                <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Total Value</div>
+                <div style="font-size:0.9rem;font-weight:600;color:var(--navy);letter-spacing:-0.01em;">$126.1M</div>
+              </div>
+              <div style="padding:10px 12px;border-right:1px solid var(--border-2);position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#92400e,#f97316);"></div>
+                <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Total Invested</div>
+                <div style="font-size:0.9rem;font-weight:600;color:var(--navy);letter-spacing:-0.01em;">$51.8M</div>
+              </div>
+              <div style="padding:10px 12px;border-right:1px solid var(--border-2);position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#f97316,#fb923c);"></div>
+                <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Deal MOIC</div>
+                <div style="font-size:0.9rem;font-weight:600;color:#f97316;letter-spacing:-0.01em;">2.44× <span style="font-size:0.7rem;">↗</span></div>
+              </div>
+              <div style="padding:10px 12px;position:relative;overflow:hidden;">
+                <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#1d4ed8,#3b82f6);"></div>
+                <div style="font-size:0.62rem;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#374151;margin-bottom:4px;">Deal IRR</div>
+                <div style="font-size:0.9rem;font-weight:600;color:#3b82f6;letter-spacing:-0.01em;">49.83% <span style="font-size:0.7rem;">↗</span></div>
+              </div>
+            </div>
+            <div style="border:1px solid var(--border-2);border-radius:var(--r-lg);overflow:hidden;background:var(--white);">
+              <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                  <tr style="background:var(--bg);">
+                    <td style="padding:7px 12px;font-size:0.68rem;font-weight:500;color:var(--text-secondary);border-bottom:2px solid var(--border-2);">Metric</td>
+                    <td style="padding:7px 12px;font-size:0.65rem;font-weight:500;text-transform:uppercase;color:#374151;text-align:right;border-bottom:2px solid var(--border-2);white-space:nowrap;">LP Only</td>
+                    <td style="padding:7px 12px;font-size:0.65rem;font-weight:500;text-transform:uppercase;color:#374151;text-align:right;border-bottom:2px solid var(--border-2);white-space:nowrap;">Total Fund</td>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="border-bottom:1px solid var(--border-2);background:rgba(249,115,22,0.02);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">TVPI</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">1.81×</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#f97316;text-align:right;">2.02×</td></tr>
+                  <tr style="border-bottom:1px solid var(--border-2);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">DPI</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#4b5563;text-align:right;">0.00×</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#4b5563;text-align:right;">0.00×</td></tr>
+                  <tr style="border-bottom:1px solid var(--border-2);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">RVPI</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">1.81×</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">2.02×</td></tr>
+                  <tr style="border-bottom:2px solid var(--border);background:rgba(59,130,246,0.03);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">Net IRR</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#3b82f6;text-align:right;">33.58%</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#3b82f6;text-align:right;">40.74%</td></tr>
+                  <tr style="border-bottom:1px solid var(--border-2);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">Total Value</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">$107,294,530</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#f97316;text-align:right;">$126,092,109</td></tr>
+                  <tr style="border-bottom:1px solid var(--border-2);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">NAV</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">$107,294,530</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#f97316;text-align:right;">$125,946,043</td></tr>
+                  <tr style="border-bottom:1px solid var(--border-2);"><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">Distributions</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#4b5563;text-align:right;">$0.00</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:#16a34a;text-align:right;">$146,066</td></tr>
+                  <tr><td style="padding:7px 12px;font-size:0.78rem;color:var(--text-secondary);">Capital Contributions</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">$59,329,906</td><td style="padding:7px 12px;font-size:0.8rem;font-weight:600;color:var(--navy);text-align:right;">$62,415,781</td></tr>
+                </tbody>
+              </table>
+              <div style="padding:7px 12px;border-top:1px solid var(--border-2);background:var(--bg);">
+                <div style="font-size:0.65rem;color:#4b5563;"><i class="fas fa-info-circle" style="margin-right:4px;opacity:0.6;"></i>Last updated Sep 30, 2025 · Preliminary — excludes carry, subsequent closes &amp; accruals</div>
+              </div>
+            </div>
+          </div>
+          <!-- /Fund II -->
+        </div>
+        <!-- /two-column -->
+      </div>
+
+      <!-- SECTION 2: Aggregate GSV ARR -->
+      <div class="dash-section" id="sec-agg-arr" onclick="selectSection('agg-arr')">
+        <div class="dash-section-header">
+          <div class="dash-section-icon" style="background:rgba(99,102,241,0.12);color:#6366f1;"><i class="fas fa-chart-line"></i></div>
+          <span class="dash-section-title">Aggregate GSV ARR</span>
+          <span class="dash-section-badge" style="background:rgba(99,102,241,0.1);color:#4f46e5;">Q1-21 → Q4-25 · Both Funds</span>
+          <button class="dash-regen-btn" onclick="event.stopPropagation();selectSection('agg-arr');setTimeout(()=>sendQuickMsg('Analyze the aggregate GSV ARR trend across Fund I and Fund II from 2021 to 2025.'),200)"><i class="fas fa-sync-alt"></i> Analyze</button>
+        </div>
+
+        <!-- KPI strip -->
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#4f46e5,#818cf8);"></div>
+            <div style="font-size:0.62rem;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:#374151;margin-bottom:4px;">Agg. GSV ARR (Q4-25)</div>
+            <div style="font-size:1.35rem;font-weight:700;letter-spacing:-0.04em;color:#4f46e5;">$220.3M</div>
+            <div style="font-size:0.68rem;color:#4b5563;margin-top:3px;">Combined F1 + F2</div>
+          </div>
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0f766e,#14b8a6);"></div>
+            <div style="font-size:0.62rem;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:#374151;margin-bottom:4px;">Fund I ARR (Q4-25)</div>
+            <div style="font-size:1.35rem;font-weight:700;letter-spacing:-0.04em;color:#0f766e;">$101.4M</div>
+            <div style="font-size:0.68rem;color:#dc2626;margin-top:3px;">↓ -24.0% CAGR (declining)</div>
+          </div>
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0e7490,#06b6d4);"></div>
+            <div style="font-size:0.62rem;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:#374151;margin-bottom:4px;">Fund II ARR (Q4-25)</div>
+            <div style="font-size:1.35rem;font-weight:700;letter-spacing:-0.04em;color:#06b6d4;">$118.9M</div>
+            <div style="font-size:0.68rem;color:#10b981;margin-top:3px;">↑ +49.9% CAGR (growing)</div>
+          </div>
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#065f46,#10b981);"></div>
+            <div style="font-size:0.62rem;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:#374151;margin-bottom:4px;">Peak Agg. ARR</div>
+            <div style="font-size:1.35rem;font-weight:700;letter-spacing:-0.04em;color:#065f46;">$225.9M</div>
+            <div style="font-size:0.68rem;color:#4b5563;margin-top:3px;">Q2-23 · Fund I peak</div>
+          </div>
+        </div>
+
+        <!-- Chart -->
+        <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:18px 20px;">
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px;flex-wrap:wrap;">
+            <span style="font-size:0.78rem;font-weight:700;color:var(--navy);">ARR by Quarter ($M)</span>
+            <div style="display:flex;align-items:center;gap:12px;margin-left:auto;flex-wrap:wrap;">
+              <span style="display:flex;align-items:center;gap:5px;font-size:0.68rem;color:#4b5563;">
+                <span style="width:20px;height:3px;background:#0f766e;border-radius:2px;display:inline-block;"></span>Fund I
+              </span>
+              <span style="display:flex;align-items:center;gap:5px;font-size:0.68rem;color:#4b5563;">
+                <span style="width:20px;height:3px;background:#06b6d4;border-radius:2px;display:inline-block;"></span>Fund II
+              </span>
+              <span style="display:flex;align-items:center;gap:5px;font-size:0.68rem;color:#4b5563;">
+                <span style="width:20px;height:3px;background:#6366f1;border-radius:2px;border:none;display:inline-block;background:repeating-linear-gradient(90deg,#6366f1 0,#6366f1 6px,transparent 6px,transparent 10px);"></span>Aggregate
+              </span>
+            </div>
+          </div>
+          <canvas id="aggArrChart" style="width:100%;max-height:280px;"></canvas>
+        </div>
+
+      </div><!-- /sec-agg-arr -->
+
+      <!-- SECTION 3: F1 Blend — Fund I PortCos -->
+      <div class="dash-section" id="sec-f1blend" onclick="selectSection('f1blend')">
+        <div class="dash-section-header">
+          <div class="dash-section-icon" style="background:rgba(15,118,110,0.12);color:#0f766e;"><i class="fas fa-seedling"></i></div>
+          <span class="dash-section-title">GSV Fund I PortCos</span>
+          <span class="dash-section-badge" style="background:rgba(15,118,110,0.1);color:#0f766e;">F1 Blend · Dec 2025</span>
+          <button class="dash-regen-btn" onclick="event.stopPropagation();selectSection('f1blend');setTimeout(()=>sendQuickMsg('Analyze the Fund I portfolio blended valuations and highlight top performers.'),200)"><i class="fas fa-sync-alt"></i> Analyze</button>
+        </div>
+
+        <!-- summary strip -->
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;">
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0f766e,#14b8a6);"></div>
+            <div style="font-size:0.62rem;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:#374151;margin-bottom:4px;">GSV Value (Blended)</div>
+            <div style="font-size:1.35rem;font-weight:700;letter-spacing:-0.04em;color:#0f766e;">$37.1M</div>
+            <div style="font-size:0.68rem;color:#4b5563;margin-top:3px;">11 active companies</div>
+          </div>
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0e7490,#06b6d4);"></div>
+            <div style="font-size:0.62rem;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:#374151;margin-bottom:4px;">Blended TVPI (LP)</div>
+            <div style="font-size:1.35rem;font-weight:700;letter-spacing:-0.04em;color:#0e7490;">1.95×</div>
+
+          </div>
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#1e3a8a,#3b82f6);"></div>
+            <div style="font-size:0.62rem;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:#374151;margin-bottom:4px;">Capital Deployed</div>
+            <div style="font-size:1.35rem;font-weight:700;letter-spacing:-0.04em;color:#1d4ed8;">$14.9M</div>
+            <div style="font-size:0.68rem;color:#4b5563;margin-top:3px;">$16.9M called total</div>
+          </div>
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#065f46,#10b981);"></div>
+            <div style="font-size:0.62rem;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:#374151;margin-bottom:4px;">Top Performer MOIC</div>
+            <div style="font-size:1.35rem;font-weight:700;letter-spacing:-0.04em;color:#065f46;">7.52×</div>
+            <div style="font-size:0.68rem;color:#4b5563;margin-top:3px;">Kare (blended)</div>
+          </div>
+        </div>
+
+        <!-- tab toggle -->
+        <div class="portcos-tabs">
+          <button class="portcos-tab active" onclick="switchF1Tab(event,'f1-valuation')">Investments</button>
+          <button class="portcos-tab" onclick="switchF1Tab(event,'f1-performance')">ARR</button>
+          <button class="portcos-tab" onclick="switchF1Tab(event,'f1-dpi')">DPI</button>
+        </div>
+
+        <!-- VALUATION TAB -->
+        <div class="portcos-tab-panel active" id="f1-valuation">
+          <div class="portcos-table-wrap">
+            <table class="portcos-table">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th class="num">Capital Deployed</th>
+                  <th class="num">GSV %</th>
+                  <th class="num">ARR</th>
+                  <th class="num">GSV Value</th>
+                  <th class="num">MOIC</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Brokerage Engine</td>
+                  <td class="num">$2,069,288</td>
+                  <td class="num">13.38%</td>
+                  <td class="num">$4,915,667</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$4,670,110</td>
+                  <td class="num"><span class="moic-up">2.26×</span></td>
+                </tr>
+                <tr>
+                  <td>Freight Train</td>
+                  <td class="num">$1,000,000</td>
+                  <td class="num">11.71%</td>
+                  <td class="num">$1,202,735</td>
+                  <td class="num" style="color:#d97706;font-weight:600;">$988,288</td>
+                  <td class="num"><span class="moic-down">0.99×</span></td>
+                </tr>
+                <tr>
+                  <td>Kare</td>
+                  <td class="num">$2,915,193</td>
+                  <td class="num">14.70%</td>
+                  <td class="num">$86,742,490</td>
+                  <td class="num" style="color:#065f46;font-weight:700;">$21,919,196</td>
+                  <td class="num"><span class="moic-up">7.52×</span></td>
+                </tr>
+                <tr>
+                  <td>MXTR</td>
+                  <td class="num">$1,400,000</td>
+                  <td class="num">17.00%</td>
+                  <td class="num">$921,375</td>
+                  <td class="num" style="color:#d97706;font-weight:600;">$856,634</td>
+                  <td class="num"><span class="moic-down">0.61×</span></td>
+                </tr>
+                <tr>
+                  <td>QMSC</td>
+                  <td class="num">$1,194,687</td>
+                  <td class="num">25.00%</td>
+                  <td class="num">$406,656</td>
+                  <td class="num" style="color:#d97706;font-weight:600;">$800,672</td>
+                  <td class="num"><span class="moic-down">0.67×</span></td>
+                </tr>
+                <tr>
+                  <td>System Surveyor</td>
+                  <td class="num">$882,477</td>
+                  <td class="num">13.45%</td>
+                  <td class="num">$4,247,956</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$3,284,052</td>
+                  <td class="num"><span class="moic-up">3.72×</span></td>
+                </tr>
+                <tr>
+                  <td>Tango</td>
+                  <td class="num">$995,000</td>
+                  <td class="num">15.18%</td>
+                  <td class="num">$891,434</td>
+                  <td class="num" style="color:#d97706;font-weight:600;">$741,075</td>
+                  <td class="num"><span class="moic-down">0.74×</span></td>
+                </tr>
+                <tr>
+                  <td>TaxTaker</td>
+                  <td class="num">$820,000</td>
+                  <td class="num">12.00%</td>
+                  <td class="num">$1,818,503</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$1,221,461</td>
+                  <td class="num"><span class="moic-up">1.49×</span></td>
+                </tr>
+                <tr>
+                  <td>Trusted Dispatch</td>
+                  <td class="num">$1,027,400</td>
+                  <td class="num">11.00%</td>
+                  <td class="num">$283,380</td>
+                  <td class="num" style="color:#dc2626;font-weight:600;">$531,780</td>
+                  <td class="num"><span class="moic-down">0.52×</span></td>
+                </tr>
+                <tr class="total-row">
+                  <td>GSV Total</td>
+                  <td class="num">$14,944,046</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#0f766e;">$37,073,315</td>
+                  <td class="num"><span class="moic-up">2.48×</span></td>
+                </tr>
+                <tr class="tvpi-row">
+                  <td colspan="2" style="color:#374151;font-size:0.72rem;">GSV Fund I LP · Capital Called $16,948,008</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#06b6d4;font-weight:700;">1.95×</td>
+                  <td class="num" style="color:#374151;font-size:0.68rem;">TVPI</td>
+                </tr>
+                <!-- Exited / Finalized — alphabetical -->
+                <tr style="background:rgba(0,0,0,0.02);">
+                  <td>Accelerist</td>
+                  <td class="num" style="color:#4b5563;">$1,140,000</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num"><span class="moic-zero">0.00×</span></td>
+                </tr>
+                <tr style="background:rgba(0,0,0,0.02);">
+                  <td>HLA</td>
+                  <td class="num" style="color:#4b5563;">$750,000</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$2,060,047</td>
+                  <td class="num"><span class="moic-up">2.75×</span></td>
+                </tr>
+                <tr style="background:rgba(0,0,0,0.02);">
+                  <td>Statera</td>
+                  <td class="num" style="color:#4b5563;">$750,000</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num"><span class="moic-zero">EXIT</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ARR PERFORMANCE TAB -->
+        <div class="portcos-tab-panel" id="f1-performance">
+          <div class="portcos-table-wrap">
+            <table class="portcos-table">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th class="num">LQ ARR</th>
+                  <th class="num">CAGR</th>
+                  <th class="num">CQGR</th>
+                  <th class="num">NQ ARR (Est.)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Brokerage Engine</td>
+                  <td class="num">$4,915,667</td>
+                  <td class="num" style="color:#10b981;">9.3%</td>
+                  <td class="num" style="color:#10b981;">2.3%</td>
+                  <td class="num">$5,029,898</td>
+                </tr>
+                <tr>
+                  <td>Freight Train</td>
+                  <td class="num">$1,202,735</td>
+                  <td class="num" style="color:#10b981;">26.4%</td>
+                  <td class="num" style="color:#10b981;">6.6%</td>
+                  <td class="num">$1,282,011</td>
+                </tr>
+                <tr>
+                  <td>Kare</td>
+                  <td class="num">$86,742,490</td>
+                  <td class="num" style="color:#dc2626;">-26.5%</td>
+                  <td class="num" style="color:#dc2626;">-6.6%</td>
+                  <td class="num">$80,992,530</td>
+                </tr>
+                <tr>
+                  <td>MXTR</td>
+                  <td class="num">$921,375</td>
+                  <td class="num" style="color:#dc2626;">-29.9%</td>
+                  <td class="num" style="color:#dc2626;">-7.5%</td>
+                  <td class="num">$852,608</td>
+                </tr>
+                <tr>
+                  <td>QMSC</td>
+                  <td class="num">$406,656</td>
+                  <td class="num" style="color:#10b981;">1.33%</td>
+                  <td class="num" style="color:#10b981;">0.33%</td>
+                  <td class="num">$408,013</td>
+                </tr>
+                <tr>
+                  <td>System Surveyor</td>
+                  <td class="num">$4,247,956</td>
+                  <td class="num" style="color:#10b981;">19.2%</td>
+                  <td class="num" style="color:#10b981;">4.8%</td>
+                  <td class="num">$4,451,748</td>
+                </tr>
+                <tr>
+                  <td>Tango</td>
+                  <td class="num">$891,434</td>
+                  <td class="num" style="color:#10b981;">3.7%</td>
+                  <td class="num" style="color:#10b981;">0.93%</td>
+                  <td class="num">$899,701</td>
+                </tr>
+                <tr>
+                  <td>TaxTaker</td>
+                  <td class="num">$1,818,503</td>
+                  <td class="num" style="color:#10b981;">9.6%</td>
+                  <td class="num" style="color:#10b981;">2.4%</td>
+                  <td class="num">$1,862,160</td>
+                </tr>
+                <tr>
+                  <td>Trusted Dispatch</td>
+                  <td class="num">$283,380</td>
+                  <td class="num" style="color:#dc2626;">-39.5%</td>
+                  <td class="num" style="color:#dc2626;">-9.9%</td>
+                  <td class="num">$255,417</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- DPI TAB -->
+        <div class="portcos-tab-panel" id="f1-dpi">
+          <div class="portcos-table-wrap">
+            <table class="portcos-table">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th class="ctr">Tier</th>
+                  <th class="ctr">Status</th>
+                  <th class="num">ARR</th>
+                  <th class="num">GSV Value</th>
+                  <th class="num">Exp. Value</th>
+                  <th class="ctr">Strategy</th>
+                  <th class="ctr">Next Steps</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Active — alphabetical -->
+                <tr>
+                  <td>Brokerage Engine</td>
+                  <td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td>
+                  <td class="ctr"><span style="font-size:0.68rem;color:#16a34a;font-weight:600;">Active</span></td>
+                  <td class="num">$4,915,667</td>
+                  <td class="num">$4,670,110</td>
+                  <td class="num">$3,736,088</td>
+                  <td class="ctr">M&amp;A</td>
+                  <td class="ctr">New CEO/M&amp;A</td>
+                </tr>
+                <tr>
+                  <td>Freight Train</td>
+                  <td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td>
+                  <td class="ctr"><span style="font-size:0.68rem;color:#16a34a;font-weight:600;">Active</span></td>
+                  <td class="num">$1,202,735</td>
+                  <td class="num">$988,288</td>
+                  <td class="num">$790,630</td>
+                  <td class="ctr">M&amp;A</td>
+                  <td class="ctr">Nurture</td>
+                </tr>
+                <tr>
+                  <td>Kare</td>
+                  <td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td>
+                  <td class="ctr"><span style="font-size:0.68rem;color:#16a34a;font-weight:600;">Active</span></td>
+                  <td class="num">$86,742,490</td>
+                  <td class="num" style="font-weight:600;">$21,919,196</td>
+                  <td class="num">$21,919,196</td>
+                  <td class="ctr">Nurture</td>
+                  <td class="ctr">Nurture</td>
+                </tr>
+                <tr>
+                  <td>MXTR</td>
+                  <td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td>
+                  <td class="ctr"><span style="font-size:0.68rem;color:#16a34a;font-weight:600;">Active</span></td>
+                  <td class="num">$921,375</td>
+                  <td class="num">$856,634</td>
+                  <td class="num" style="color:#4b5563;">$0</td>
+                  <td class="ctr">M&amp;A</td>
+                  <td class="ctr">FF Takeover</td>
+                </tr>
+                <tr>
+                  <td>QMSC</td>
+                  <td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td>
+                  <td class="ctr"><span style="font-size:0.68rem;color:#16a34a;font-weight:600;">Active</span></td>
+                  <td class="num">$406,656</td>
+                  <td class="num">$800,672</td>
+                  <td class="num">$400,336</td>
+                  <td class="ctr">Cash Flow</td>
+                  <td class="ctr">Nurture</td>
+                </tr>
+                <tr>
+                  <td>System Surveyor</td>
+                  <td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td>
+                  <td class="ctr"><span style="font-size:0.68rem;color:#16a34a;font-weight:600;">Active</span></td>
+                  <td class="num">$4,247,956</td>
+                  <td class="num">$3,284,052</td>
+                  <td class="num">$2,627,242</td>
+                  <td class="ctr">M&amp;A</td>
+                  <td class="ctr">Nurture</td>
+                </tr>
+                <tr>
+                  <td>Tango</td>
+                  <td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td>
+                  <td class="ctr"><span style="font-size:0.68rem;color:#16a34a;font-weight:600;">Active</span></td>
+                  <td class="num">$891,434</td>
+                  <td class="num">$741,075</td>
+                  <td class="num">$370,538</td>
+                  <td class="ctr">M&amp;A</td>
+                  <td class="ctr">M&amp;A</td>
+                </tr>
+                <tr>
+                  <td>TaxTaker</td>
+                  <td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td>
+                  <td class="ctr"><span style="font-size:0.68rem;color:#16a34a;font-weight:600;">Active</span></td>
+                  <td class="num">$1,818,503</td>
+                  <td class="num">$1,221,461</td>
+                  <td class="num">$977,169</td>
+                  <td class="ctr">M&amp;A</td>
+                  <td class="ctr">M&amp;A</td>
+                </tr>
+                <tr>
+                  <td>Trusted Dispatch</td>
+                  <td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td>
+                  <td class="ctr"><span style="font-size:0.68rem;color:#16a34a;font-weight:600;">Active</span></td>
+                  <td class="num">$283,380</td>
+                  <td class="num">$531,780</td>
+                  <td class="num">$265,890</td>
+                  <td class="ctr">Cash Flow</td>
+                  <td class="ctr">New CEO/M&amp;A</td>
+                </tr>
+                <!-- Totals -->
+                <tr class="total-row">
+                  <td colspan="4"><strong>Active Total</strong></td>
+                  <td class="num"><strong>$35,013,268</strong></td>
+                  <td class="num"><strong>$31,087,088</strong></td>
+                  <td colspan="2"></td>
+                </tr>
+                <!-- Finalized — alphabetical -->
+                <tr style="background:rgba(0,0,0,0.02);">
+                  <td>Accelerist</td>
+                  <td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td>
+                  <td class="ctr"><span style="font-size:0.68rem;color:#dc2626;font-weight:600;">Foreclosure</span></td>
+                  <td class="num" style="color:#4b5563;">Exited</td>
+                  <td class="num" style="color:#4b5563;">$0</td>
+                  <td class="num" style="color:#4b5563;">$0</td>
+                  <td class="ctr">Finalized</td>
+                  <td class="ctr">In foreclosure w/ FF</td>
+                </tr>
+                <tr style="background:rgba(0,0,0,0.02);">
+                  <td>HLA</td>
+                  <td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td>
+                  <td class="ctr"><span style="font-size:0.68rem;color:#6366f1;font-weight:600;">Finalized</span></td>
+                  <td class="num" style="color:#4b5563;">Exited</td>
+                  <td class="num">$2,060,047</td>
+                  <td class="num">$2,060,047</td>
+                  <td class="ctr">Finalized</td>
+                  <td class="ctr">Earnout underway</td>
+                </tr>
+                <tr style="background:rgba(0,0,0,0.02);">
+                  <td>Statera</td>
+                  <td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td>
+                  <td class="ctr"><span style="font-size:0.68rem;color:#6366f1;font-weight:600;">Finalized</span></td>
+                  <td class="num" style="color:#4b5563;">Exited</td>
+                  <td class="num" style="color:#4b5563;">$0</td>
+                  <td class="num" style="color:#4b5563;">$0</td>
+                  <td class="ctr">Finalized</td>
+                  <td class="ctr">No recovery</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top:8px;font-size:0.65rem;color:#4b5563;"><i class="fas fa-info-circle" style="margin-right:4px;opacity:0.6;"></i>Source: GS Value Tracker · Dec 2025 · Active holdings only shown in totals</div>
+        </div>
+
+        <div class="portcos-legend">
+          <div class="portcos-legend-item"><div class="portcos-legend-dot" style="background:#10b981;"></div> MOIC ≥ 2.0×</div>
+          <div class="portcos-legend-item"><div class="portcos-legend-dot" style="background:#f59e0b;"></div> 0.75× – 1.99×</div>
+          <div class="portcos-legend-item"><div class="portcos-legend-dot" style="background:#ef4444;"></div> Below 0.75×</div>
+          <div class="portcos-legend-item" style="margin-left:auto;"><span style="font-size:0.66rem;color:#4b5563;">Source: GS Value Tracker · Dec 2025</span></div>
+        </div>
+        <div style="margin-top:10px;">
+          <button class="ai-section-chip" onclick="selectSection('f1blend');setTimeout(()=>sendQuickMsg('Which Fund I companies have the highest blended MOIC and why?'),200)"><i class="fas fa-robot"></i> Top Fund I performers</button>
+          <button class="ai-section-chip" onclick="selectSection('f1blend');setTimeout(()=>sendQuickMsg('Which Fund I companies are underperforming and what are the risk factors?'),200)"><i class="fas fa-robot"></i> Fund I risk analysis</button>
+        </div>
+      </div>
+
+      <!-- SECTION 4: F2 Blend — Fund II PortCos -->
+      <div class="dash-section" id="sec-f2blend" onclick="selectSection('f2blend')">
+        <div class="dash-section-header">
+          <div class="dash-section-icon" style="background:rgba(6,182,212,0.12);color:#06b6d4;"><i class="fas fa-rocket"></i></div>
+          <span class="dash-section-title">GSV Fund II PortCos</span>
+          <span class="dash-section-badge" style="background:rgba(6,182,212,0.1);color:#0e7490;">F2 Blend · Dec 2025</span>
+          <button class="dash-regen-btn" onclick="event.stopPropagation();selectSection('f2blend');setTimeout(()=>sendQuickMsg('Analyze the Fund II portfolio blended valuations and highlight top performers.'),200)"><i class="fas fa-sync-alt"></i> Analyze</button>
+        </div>
+
+        <!-- summary strip -->
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;">
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0e7490,#06b6d4);"></div>
+            <div style="font-size:0.62rem;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:#374151;margin-bottom:4px;">GSV Value (Blended)</div>
+            <div style="font-size:1.35rem;font-weight:700;letter-spacing:-0.04em;color:#0e7490;">$128.3M</div>
+            <div style="font-size:0.68rem;color:#4b5563;margin-top:3px;">38 active companies</div>
+          </div>
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0f766e,#14b8a6);"></div>
+            <div style="font-size:0.62rem;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:#374151;margin-bottom:4px;">Blended TVPI (LP)</div>
+            <div style="font-size:1.35rem;font-weight:700;letter-spacing:-0.04em;color:#0f766e;">1.88×</div>
+            <div style="font-size:0.68rem;color:#4b5563;margin-top:3px;">vs. 3P-Based 1.35×</div>
+          </div>
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#1e3a8a,#3b82f6);"></div>
+            <div style="font-size:0.62rem;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:#374151;margin-bottom:4px;">Capital Deployed</div>
+            <div style="font-size:1.35rem;font-weight:700;letter-spacing:-0.04em;color:#1d4ed8;">$47.7M</div>
+            <div style="font-size:0.68rem;color:#4b5563;margin-top:3px;">$61.0M called total</div>
+          </div>
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:12px 14px;position:relative;overflow:hidden;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#065f46,#10b981);"></div>
+            <div style="font-size:0.62rem;font-weight:500;text-transform:uppercase;letter-spacing:0.07em;color:#374151;margin-bottom:4px;">Top Performer MOIC</div>
+            <div style="font-size:1.35rem;font-weight:700;letter-spacing:-0.04em;color:#065f46;">13.77×</div>
+            <div style="font-size:0.68rem;color:#4b5563;margin-top:3px;">Augment</div>
+          </div>
+        </div>
+
+        <!-- tab toggle -->
+        <div class="portcos-tabs">
+          <button class="portcos-tab active" onclick="switchF2Tab(event,'f2-valuation')">Investments</button>
+          <button class="portcos-tab" onclick="switchF2Tab(event,'f2-performance')">ARR</button>
+          <button class="portcos-tab" onclick="switchF2Tab(event,'f2-dpi')">DPI</button>
+        </div>
+
+        <!-- VALUATION TAB -->
+        <div class="portcos-tab-panel active" id="f2-valuation">
+          <div class="portcos-table-wrap">
+            <table class="portcos-table">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th class="num">Capital Deployed</th>
+                  <th class="num">GSV %</th>
+                  <th class="num">ARR</th>
+                  <th class="num">GSV Value</th>
+                  <th class="num">MOIC</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Active — alphabetical -->
+                <tr>
+                  <td>Allegrow</td>
+                  <td class="num">$1,000,000</td>
+                  <td class="num">16.00%</td>
+                  <td class="num">$1,031,635</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$1,622,115</td>
+                  <td class="num"><span class="moic-up">1.62×</span></td>
+                </tr>
+                <tr>
+                  <td>Augment</td>
+                  <td class="num">$2,560,600</td>
+                  <td class="num">9.64%</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$14,933,998</td>
+                  <td class="num" style="color:#065f46;font-weight:700;">$35,267,408</td>
+                  <td class="num"><span class="moic-up">13.77×</span></td>
+                </tr>
+                <tr>
+                  <td>Bevz</td>
+                  <td class="num">$1,774,372</td>
+                  <td class="num">40.00%</td>
+                  <td class="num">$740,148</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$2,940,406</td>
+                  <td class="num"><span class="moic-up">1.66×</span></td>
+                </tr>
+                <tr>
+                  <td>Boostpoint</td>
+                  <td class="num">$950,000</td>
+                  <td class="num">15.00%</td>
+                  <td class="num">$928,133</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$1,989,985</td>
+                  <td class="num"><span class="moic-up">2.09×</span></td>
+                </tr>
+                <tr>
+                  <td>Brokerage Engine <span style="font-size:0.65rem;color:#4b5563;">(F2)</span></td>
+                  <td class="num">$150,000</td>
+                  <td class="num">0.60%</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$168,278</td>
+                  <td class="num"><span class="moic-up">1.12×</span></td>
+                </tr>
+                <tr>
+                  <td>CardMedic</td>
+                  <td class="num">$550,000</td>
+                  <td class="num">9.00%</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$897,312</td>
+                  <td class="num"><span class="moic-up">1.63×</span></td>
+                </tr>
+                <tr>
+                  <td>Downstream</td>
+                  <td class="num">$2,200,000</td>
+                  <td class="num">11.00%</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$12,341,004</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$4,226,166</td>
+                  <td class="num"><span class="moic-up">1.92×</span></td>
+                </tr>
+                <tr>
+                  <td>Empowerlocal</td>
+                  <td class="num">$550,000</td>
+                  <td class="num">7.00%</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$1,314,861</td>
+                  <td class="num"><span class="moic-up">2.39×</span></td>
+                </tr>
+                <tr>
+                  <td>EZ Turn</td>
+                  <td class="num">$250,000</td>
+                  <td class="num">5.00%</td>
+                  <td class="num">$724,151</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$394,945</td>
+                  <td class="num"><span class="moic-up">1.58×</span></td>
+                </tr>
+                <tr>
+                  <td>FreightTrain <span style="font-size:0.65rem;color:#4b5563;">(F2)</span></td>
+                  <td class="num">$100,000</td>
+                  <td class="num">2.00%</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$120,749</td>
+                  <td class="num"><span class="moic-up">1.21×</span></td>
+                </tr>
+                <tr>
+                  <td>GrowerIQ</td>
+                  <td class="num">$1,726,810</td>
+                  <td class="num">21.00%</td>
+                  <td class="num">$3,337,126</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$5,213,508</td>
+                  <td class="num"><span class="moic-up">3.02×</span></td>
+                </tr>
+                <tr>
+                  <td>iSite Media</td>
+                  <td class="num">$300,000</td>
+                  <td class="num">3.00%</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$339,705</td>
+                  <td class="num"><span class="moic-up">1.13×</span></td>
+                </tr>
+                <tr>
+                  <td>Leni</td>
+                  <td class="num">$450,000</td>
+                  <td class="num">3.84%</td>
+                  <td class="num">$1,141,092</td>
+                  <td class="num" style="color:#065f46;font-weight:700;">$1,510,482</td>
+                  <td class="num"><span class="moic-up">3.36×</span></td>
+                </tr>
+                <tr>
+                  <td>Lynx Ventures</td>
+                  <td class="num">$250,000</td>
+                  <td class="num">6.00%</td>
+                  <td class="num">$33,000</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$398,370</td>
+                  <td class="num"><span class="moic-up">1.59×</span></td>
+                </tr>
+                <tr>
+                  <td>Melboss Music</td>
+                  <td class="num">$500,000</td>
+                  <td class="num">8.00%</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$846,667</td>
+                  <td class="num"><span class="moic-up">1.69×</span></td>
+                </tr>
+                <tr>
+                  <td>Monetor</td>
+                  <td class="num">$250,000</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num">$3,654,745</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num"><span class="moic-zero">0.00×</span></td>
+                </tr>
+                <tr>
+                  <td>Noble Telehealth</td>
+                  <td class="num">$500,000</td>
+                  <td class="num">6.00%</td>
+                  <td class="num">$3,487,758</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$1,163,922</td>
+                  <td class="num"><span class="moic-up">2.33×</span></td>
+                </tr>
+                <tr>
+                  <td>Parsempo</td>
+                  <td class="num">$250,000</td>
+                  <td class="num">4.00%</td>
+                  <td class="num">$11,388</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$402,425</td>
+                  <td class="num"><span class="moic-up">1.61×</span></td>
+                </tr>
+                <tr>
+                  <td>PartRunner</td>
+                  <td class="num">$250,000</td>
+                  <td class="num">3.00%</td>
+                  <td class="num">$12,080,856</td>
+                  <td class="num" style="color:#065f46;font-weight:700;">$748,797</td>
+                  <td class="num"><span class="moic-up">3.00×</span></td>
+                </tr>
+                <tr>
+                  <td>Payeload</td>
+                  <td class="num">$11,073,990</td>
+                  <td class="num">29.00%</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$18,197,898</td>
+                  <td class="num" style="color:#065f46;font-weight:700;">$25,267,230</td>
+                  <td class="num"><span class="moic-up">2.28×</span></td>
+                </tr>
+                <tr>
+                  <td>Publica.la</td>
+                  <td class="num">$1,410,000</td>
+                  <td class="num">23.00%</td>
+                  <td class="num">$2,430,956</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$3,026,829</td>
+                  <td class="num"><span class="moic-up">2.15×</span></td>
+                </tr>
+                <tr>
+                  <td><a href="/app/derek/dealmemo-shoreless" style="color:#0e7490;font-weight:600;font-size:0.76rem;text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">Shoreless <i class="fas fa-external-link-alt" style="font-size:9px;opacity:0.6;vertical-align:middle;"></i></a></td>
+                  <td class="num">$500,000</td>
+                  <td class="num">8.00%</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$599,147</td>
+                  <td class="num"><span class="moic-up">1.20×</span></td>
+                </tr>
+                <tr>
+                  <td>Sierra Medical</td>
+                  <td class="num">$250,000</td>
+                  <td class="num">6.00%</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$406,452</td>
+                  <td class="num"><span class="moic-up">1.63×</span></td>
+                </tr>
+                <tr>
+                  <td>Sinecure</td>
+                  <td class="num">$2,550,000</td>
+                  <td class="num">24.00%</td>
+                  <td class="num">$6,472,764</td>
+                  <td class="num" style="color:#065f46;font-weight:700;">$12,468,682</td>
+                  <td class="num"><span class="moic-up">4.89×</span></td>
+                </tr>
+                <tr>
+                  <td>Skribe</td>
+                  <td class="num">$100,000</td>
+                  <td class="num">1.00%</td>
+                  <td class="num">$1,814,946</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$113,272</td>
+                  <td class="num"><span class="moic-up">1.13×</span></td>
+                </tr>
+                <tr>
+                  <td>Snappy</td>
+                  <td class="num">$2,881,944</td>
+                  <td class="num">16.00%</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$9,473,149</td>
+                  <td class="num" style="color:#065f46;font-weight:700;">$8,981,284</td>
+                  <td class="num"><span class="moic-up">3.12×</span></td>
+                </tr>
+                <tr>
+                  <td>SocialLadder</td>
+                  <td class="num">$2,500,000</td>
+                  <td class="num">16.00%</td>
+                  <td class="num">$2,881,489</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$3,539,031</td>
+                  <td class="num"><span class="moic-up">1.42×</span></td>
+                </tr>
+                <tr>
+                  <td>SquareStack</td>
+                  <td class="num">$250,000</td>
+                  <td class="num">6.00%</td>
+                  <td class="num">$510,299</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$411,219</td>
+                  <td class="num"><span class="moic-up">1.64×</span></td>
+                </tr>
+                <tr>
+                  <td>TapRm</td>
+                  <td class="num">$500,000</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num">$12,080,856</td>
+                  <td class="num" style="color:#d97706;font-weight:600;">$250,000</td>
+                  <td class="num"><span class="moic-down">0.50×</span></td>
+                </tr>
+                <tr>
+                  <td>The Zone</td>
+                  <td class="num">$250,000</td>
+                  <td class="num">3.00%</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$393,411</td>
+                  <td class="num"><span class="moic-up">1.57×</span></td>
+                </tr>
+                <tr>
+                  <td>TOMIS</td>
+                  <td class="num">$2,700,000</td>
+                  <td class="num">28.00%</td>
+                  <td class="num">$4,446,823</td>
+                  <td class="num" style="color:#065f46;font-weight:700;">$6,545,758</td>
+                  <td class="num"><span class="moic-up">2.42×</span></td>
+                </tr>
+                <tr>
+                  <td><a href="/app/derek/dealmemo-valkre" style="color:#0e7490;font-weight:600;font-size:0.76rem;text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">Valkre <i class="fas fa-external-link-alt" style="font-size:9px;opacity:0.6;vertical-align:middle;"></i></a></td>
+                  <td class="num">$1,146,000</td>
+                  <td class="num">7.10%</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#d97706;font-weight:600;">$1,003,977</td>
+                  <td class="num"><span class="moic-down">0.88×</span></td>
+                </tr>
+                <tr>
+                  <td>VanHack</td>
+                  <td class="num">$3,000,000</td>
+                  <td class="num">16.00%</td>
+                  <td class="num">$5,546,791</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$4,894,110</td>
+                  <td class="num"><span class="moic-up">1.63×</span></td>
+                </tr>
+                <tr>
+                  <td>VerityPay</td>
+                  <td class="num">$250,000</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num">$1,141,092</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$407,822</td>
+                  <td class="num"><span class="moic-up">1.63×</span></td>
+                </tr>
+                <tr>
+                  <td>Vikua</td>
+                  <td class="num">$250,000</td>
+                  <td class="num">5.00%</td>
+                  <td class="num">$317,482</td>
+                  <td class="num" style="color:#0f766e;font-weight:600;">$406,452</td>
+                  <td class="num"><span class="moic-up">1.63×</span></td>
+                </tr>
+                <tr class="total-row">
+                  <td>GSV Total</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num">$47,673,716</td>
+                  <td class="num" style="color:#0e7490;">$128,280,776</td>
+                  <td class="num"><span class="moic-up">2.69×</span></td>
+                </tr>
+                <tr class="tvpi-row">
+                  <td colspan="2" style="color:#374151;font-size:0.72rem;">GSV Fund II LP · Capital Called $60,975,666</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#06b6d4;font-weight:700;">1.88×</td>
+                  <td class="num" style="color:#374151;font-size:0.68rem;">TVPI</td>
+                </tr>
+                <!-- Exited / Finalized — alphabetical -->
+                <tr style="background:rgba(0,0,0,0.02);">
+                  <td>Arcanium Ventures</td>
+                  <td class="num" style="color:#4b5563;">$250,000</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num"><span class="moic-zero">0.00×</span></td>
+                </tr>
+                <tr style="background:rgba(0,0,0,0.02);">
+                  <td>BizBiz Global</td>
+                  <td class="num" style="color:#4b5563;">$250,000</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num"><span class="moic-zero">0.00×</span></td>
+                </tr>
+                <tr style="background:rgba(0,0,0,0.02);">
+                  <td>Champion 40a</td>
+                  <td class="num" style="color:#4b5563;">$500,000</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num"><span class="moic-zero">0.00×</span></td>
+                </tr>
+                <tr style="background:rgba(0,0,0,0.02);">
+                  <td>StoryBolt</td>
+                  <td class="num" style="color:#4b5563;">$250,000</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num"><span class="moic-zero">0.00×</span></td>
+                </tr>
+                <tr style="background:rgba(0,0,0,0.02);">
+                  <td>Virtual First</td>
+                  <td class="num" style="color:#4b5563;">$250,000</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num"><span class="moic-zero">0.00×</span></td>
+                </tr>
+                <tr style="background:rgba(0,0,0,0.02);">
+                  <td>Walkboard</td>
+                  <td class="num" style="color:#4b5563;">$2,000,000</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num" style="color:#4b5563;">—</td>
+                  <td class="num"><span class="moic-zero">0.00×</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ARR PERFORMANCE TAB -->
+        <div class="portcos-tab-panel" id="f2-performance">
+          <div class="portcos-table-wrap">
+            <table class="portcos-table">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th class="num">LQ ARR</th>
+                  <th class="num">CAGR</th>
+                  <th class="num">CQGR</th>
+                  <th class="num">NQ ARR (Est.)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Active — alphabetical -->
+                <tr>
+                  <td>Allegrow</td>
+                  <td class="num">$1,031,635</td>
+                  <td class="num" style="color:#10b981;">26.2%</td>
+                  <td class="num" style="color:#10b981;">6.5%</td>
+                  <td class="num">$1,099,124</td>
+                </tr>
+                <tr>
+                  <td>Augment</td>
+                  <td class="num">$14,933,998</td>
+                  <td class="num" style="color:#065f46;font-weight:700;">494.97%</td>
+                  <td class="num" style="color:#065f46;font-weight:700;">123.7%</td>
+                  <td class="num">$33,413,606</td>
+                </tr>
+                <tr>
+                  <td>Bevz</td>
+                  <td class="num">$740,148</td>
+                  <td class="num" style="color:#dc2626;">-35.0%</td>
+                  <td class="num" style="color:#dc2626;">-8.7%</td>
+                  <td class="num">$675,460</td>
+                </tr>
+                <tr>
+                  <td>Boostpoint</td>
+                  <td class="num">$928,133</td>
+                  <td class="num" style="color:#dc2626;">-33.8%</td>
+                  <td class="num" style="color:#dc2626;">-8.5%</td>
+                  <td class="num">$849,657</td>
+                </tr>
+                <tr>
+                  <td>Brokerage Engine <span style="font-size:0.65rem;color:#4b5563;">(F2)</span></td>
+                  <td class="num">$4,915,667</td>
+                  <td class="num" style="color:#10b981;">9.3%</td>
+                  <td class="num" style="color:#10b981;">2.3%</td>
+                  <td class="num">$5,029,898</td>
+                </tr>
+                <tr>
+                  <td>CardMedic</td>
+                  <td class="num">$378,600</td>
+                  <td class="num" style="color:#dc2626;">-19.1%</td>
+                  <td class="num" style="color:#dc2626;">-4.8%</td>
+                  <td class="num">$360,527</td>
+                </tr>
+                <tr>
+                  <td>Downstream</td>
+                  <td class="num">$12,341,004</td>
+                  <td class="num" style="color:#10b981;">157.7%</td>
+                  <td class="num" style="color:#10b981;">39.4%</td>
+                  <td class="num">$17,207,447</td>
+                </tr>
+                <tr>
+                  <td>Empowerlocal</td>
+                  <td class="num">$3,654,745</td>
+                  <td class="num" style="color:#dc2626;">-14.4%</td>
+                  <td class="num" style="color:#dc2626;">-3.6%</td>
+                  <td class="num">$3,523,496</td>
+                </tr>
+                <tr>
+                  <td>EZ Turn</td>
+                  <td class="num">$724,151</td>
+                  <td class="num" style="color:#dc2626;">-9.7%</td>
+                  <td class="num" style="color:#dc2626;">-2.4%</td>
+                  <td class="num">$706,511</td>
+                </tr>
+                <tr>
+                  <td>FreightTrain <span style="font-size:0.65rem;color:#4b5563;">(F2)</span></td>
+                  <td class="num">$1,202,735</td>
+                  <td class="num" style="color:#10b981;">26.4%</td>
+                  <td class="num" style="color:#10b981;">6.6%</td>
+                  <td class="num">$1,282,011</td>
+                </tr>
+                <tr>
+                  <td>GrowerIQ</td>
+                  <td class="num">$3,337,126</td>
+                  <td class="num" style="color:#10b981;">70.0%</td>
+                  <td class="num" style="color:#10b981;">17.5%</td>
+                  <td class="num">$3,921,166</td>
+                </tr>
+                <tr>
+                  <td>iSite Media</td>
+                  <td class="num">$1,468,850</td>
+                  <td class="num" style="color:#dc2626;">-12.9%</td>
+                  <td class="num" style="color:#dc2626;">-3.2%</td>
+                  <td class="num">$1,421,481</td>
+                </tr>
+                <tr>
+                  <td>Leni</td>
+                  <td class="num">$1,141,092</td>
+                  <td class="num" style="color:#10b981;">38.1%</td>
+                  <td class="num" style="color:#10b981;">9.5%</td>
+                  <td class="num">$1,249,756</td>
+                </tr>
+                <tr>
+                  <td>Lynx Ventures</td>
+                  <td class="num">$33,000</td>
+                  <td class="num" style="color:#dc2626;">-18.5%</td>
+                  <td class="num" style="color:#dc2626;">-4.6%</td>
+                  <td class="num">$31,472</td>
+                </tr>
+                <tr>
+                  <td>Melboss Music</td>
+                  <td class="num">$1,273,666</td>
+                  <td class="num" style="color:#10b981;">12.7%</td>
+                  <td class="num" style="color:#10b981;">3.2%</td>
+                  <td class="num">$1,314,115</td>
+                </tr>
+                <tr>
+                  <td>Noble Telehealth</td>
+                  <td class="num">$3,487,758</td>
+                  <td class="num" style="color:#dc2626;">-8.3%</td>
+                  <td class="num" style="color:#dc2626;">-2.1%</td>
+                  <td class="num">$3,415,007</td>
+                </tr>
+                <tr>
+                  <td>Parsempo</td>
+                  <td class="num">$11,388</td>
+                  <td class="num" style="color:#4b5563;">0.0%</td>
+                  <td class="num" style="color:#4b5563;">0.0%</td>
+                  <td class="num">$11,388</td>
+                </tr>
+                <tr>
+                  <td>PartRunner</td>
+                  <td class="num">$12,080,856</td>
+                  <td class="num" style="color:#065f46;font-weight:700;">98.0%</td>
+                  <td class="num" style="color:#065f46;font-weight:700;">24.5%</td>
+                  <td class="num">$15,039,488</td>
+                </tr>
+                <tr>
+                  <td>Payeload</td>
+                  <td class="num">$18,197,898</td>
+                  <td class="num" style="color:#10b981;">77.6%</td>
+                  <td class="num" style="color:#10b981;">19.4%</td>
+                  <td class="num">$21,726,092</td>
+                </tr>
+                <tr>
+                  <td>Publica.la</td>
+                  <td class="num">$2,430,956</td>
+                  <td class="num" style="color:#10b981;">27.3%</td>
+                  <td class="num" style="color:#10b981;">6.8%</td>
+                  <td class="num">$2,596,873</td>
+                </tr>
+                <tr>
+                  <td><a href="/app/derek/dealmemo-shoreless" style="color:#0e7490;font-weight:600;font-size:0.76rem;text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">Shoreless <i class="fas fa-external-link-alt" style="font-size:9px;opacity:0.6;vertical-align:middle;"></i></a></td>
+                  <td class="num">$814,676</td>
+                  <td class="num" style="color:#4b5563;">0.0%</td>
+                  <td class="num" style="color:#4b5563;">0.0%</td>
+                  <td class="num">$814,676</td>
+                </tr>
+                <tr>
+                  <td>Sinecure</td>
+                  <td class="num">$6,472,764</td>
+                  <td class="num" style="color:#dc2626;">-27.8%</td>
+                  <td class="num" style="color:#dc2626;">-7.0%</td>
+                  <td class="num">$6,022,747</td>
+                </tr>
+                <tr>
+                  <td>Skribe</td>
+                  <td class="num">$1,814,946</td>
+                  <td class="num" style="color:#4b5563;">0.0%</td>
+                  <td class="num" style="color:#4b5563;">0.0%</td>
+                  <td class="num">$1,814,946</td>
+                </tr>
+                <tr>
+                  <td>Snappy</td>
+                  <td class="num">$9,473,149</td>
+                  <td class="num" style="color:#10b981;">25.3%</td>
+                  <td class="num" style="color:#10b981;">6.3%</td>
+                  <td class="num">$10,071,854</td>
+                </tr>
+                <tr>
+                  <td>SocialLadder</td>
+                  <td class="num">$2,881,489</td>
+                  <td class="num" style="color:#10b981;">19.9%</td>
+                  <td class="num" style="color:#10b981;">5.0%</td>
+                  <td class="num">$3,025,146</td>
+                </tr>
+                <tr>
+                  <td>SquareStack</td>
+                  <td class="num">$510,299</td>
+                  <td class="num" style="color:#10b981;">44.5%</td>
+                  <td class="num" style="color:#10b981;">11.1%</td>
+                  <td class="num">$567,128</td>
+                </tr>
+                <tr>
+                  <td>The Zone</td>
+                  <td class="num">$82,596</td>
+                  <td class="num" style="color:#10b981;">24.7%</td>
+                  <td class="num" style="color:#10b981;">6.2%</td>
+                  <td class="num">$87,690</td>
+                </tr>
+                <tr>
+                  <td>TOMIS</td>
+                  <td class="num">$4,446,823</td>
+                  <td class="num" style="color:#10b981;">18.6%</td>
+                  <td class="num" style="color:#10b981;">4.7%</td>
+                  <td class="num">$4,654,113</td>
+                </tr>
+                <tr>
+                  <td><a href="/app/derek/dealmemo-valkre" style="color:#0e7490;font-weight:600;font-size:0.76rem;text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">Valkre <i class="fas fa-external-link-alt" style="font-size:9px;opacity:0.6;vertical-align:middle;"></i></a></td>
+                  <td class="num">$2,244,248</td>
+                  <td class="num" style="color:#4b5563;">0.0%</td>
+                  <td class="num" style="color:#4b5563;">0.0%</td>
+                  <td class="num">$2,244,248</td>
+                </tr>
+                <tr>
+                  <td>VanHack</td>
+                  <td class="num">$5,546,791</td>
+                  <td class="num" style="color:#dc2626;">-3.2%</td>
+                  <td class="num" style="color:#dc2626;">-0.8%</td>
+                  <td class="num">$5,502,172</td>
+                </tr>
+                <tr>
+                  <td>Vikua</td>
+                  <td class="num">$317,482</td>
+                  <td class="num" style="color:#10b981;">22.5%</td>
+                  <td class="num" style="color:#10b981;">5.6%</td>
+                  <td class="num">$335,320</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- DPI TAB -->
+        <div class="portcos-tab-panel" id="f2-dpi">
+          <div class="portcos-table-wrap">
+            <table class="portcos-table">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th class="ctr">Tier</th>
+                  <th class="num">ARR</th>
+                  <th class="num">GSV Value</th>
+                  <th class="num">Exp. Value</th>
+                  <th class="ctr">Strategy</th>
+                  <th class="ctr">Next Steps</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Active — alphabetical -->
+                <tr><td>Allegrow</td><td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td><td class="num">$1,031,635</td><td class="num">$1,622,115</td><td class="num">$1,622,115</td><td class="ctr">Recap</td><td class="ctr">Dividend recap?</td></tr>
+                <tr><td><strong>Augment</strong></td><td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td><td class="num">$14,933,998</td><td class="num" style="font-weight:600;">$35,267,408</td><td class="num">$35,267,408</td><td class="ctr">Secondary?</td><td class="ctr">Wait for exit</td></tr>
+                <tr><td>Bevz</td><td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td><td class="num">$740,148</td><td class="num">$2,940,406</td><td class="num">$2,940,406</td><td class="ctr">Cash Flow</td><td class="ctr">Merging w/ Tango</td></tr>
+                <tr><td>Boostpoint</td><td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td><td class="num">$1,031,635</td><td class="num">$1,989,985</td><td class="num">$1,989,985</td><td class="ctr">Recap?</td><td class="ctr">Recap negotiation</td></tr>
+                <tr><td>Brokerage Engine <span style="font-size:0.65rem;color:#4b5563;">(F2)</span></td><td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td><td class="num">$4,915,667</td><td class="num">$168,278</td><td class="num">$168,278</td><td class="ctr">—</td><td class="ctr">—</td></tr>
+                <tr><td>CardMedic</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num" style="color:#4b5563;">—</td><td class="num">$897,312</td><td class="num">$897,312</td><td class="ctr">—</td><td class="ctr">Discovery</td></tr>
+                <tr><td>Downstream</td><td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td><td class="num">$12,341,004</td><td class="num">$4,226,166</td><td class="num">$4,226,166</td><td class="ctr">Secondary?</td><td class="ctr">Wait for exit</td></tr>
+                <tr><td>Empowerlocal</td><td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td><td class="num" style="color:#4b5563;">—</td><td class="num">$1,314,861</td><td class="num">$1,314,861</td><td class="ctr">Secondary?</td><td class="ctr">Wait for raise</td></tr>
+                <tr><td>EZ Turn</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num">$928,133</td><td class="num">$394,945</td><td class="num">$394,945</td><td class="ctr">—</td><td class="ctr">Discovery</td></tr>
+                <tr><td>FreightTrain <span style="font-size:0.65rem;color:#4b5563;">(F2)</span></td><td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td><td class="num">$1,202,735</td><td class="num">$120,749</td><td class="num">$120,749</td><td class="ctr">—</td><td class="ctr">—</td></tr>
+                <tr><td>GrowerIQ</td><td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td><td class="num">$3,337,126</td><td class="num">$5,213,508</td><td class="num">$5,213,508</td><td class="ctr">Recap</td><td class="ctr">Note extension?</td></tr>
+                <tr><td>iSite Media</td><td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td><td class="num" style="color:#4b5563;">—</td><td class="num">$339,705</td><td class="num">$339,705</td><td class="ctr">—</td><td class="ctr">—</td></tr>
+                <tr><td>Leni</td><td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td><td class="num">$3,487,758</td><td class="num">$1,510,482</td><td class="num">$1,510,482</td><td class="ctr">M&amp;A</td><td class="ctr">Discovery</td></tr>
+                <tr><td>Lynx Ventures</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num">$378,600</td><td class="num">$398,370</td><td class="num">$398,370</td><td class="ctr">Wind-down?</td><td class="ctr">Discovery</td></tr>
+                <tr><td>Melboss Music</td><td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td><td class="num" style="color:#4b5563;">—</td><td class="num">$846,667</td><td class="num">$846,667</td><td class="ctr">—</td><td class="ctr">Discovery</td></tr>
+                <tr><td>Monetor</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num">$3,654,745</td><td class="num" style="color:#4b5563;">$0</td><td class="num" style="color:#4b5563;">$0</td><td class="ctr">VP?</td><td class="ctr">Discovery</td></tr>
+                <tr><td>Noble Telehealth</td><td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td><td class="num">$724,151</td><td class="num">$1,163,922</td><td class="num">$1,167,000</td><td class="ctr">Recap</td><td class="ctr">Awaiting response</td></tr>
+                <tr><td>Parsempo</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num">$33,000</td><td class="num">$402,425</td><td class="num">$402,425</td><td class="ctr">Wind-down?</td><td class="ctr">Discovery</td></tr>
+                <tr><td>PartRunner</td><td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td><td class="num">$1,273,666</td><td class="num">$748,797</td><td class="num">$748,797</td><td class="ctr">—</td><td class="ctr">SPV/Sponsor</td></tr>
+                <tr><td><strong>Payeload</strong></td><td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td><td class="num">$18,197,898</td><td class="num" style="font-weight:600;">$25,267,230</td><td class="num">$25,267,230</td><td class="ctr">Cash Flow</td><td class="ctr">Restructure</td></tr>
+                <tr><td>Publica.la</td><td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td><td class="num">$2,430,956</td><td class="num">$3,026,829</td><td class="num">$3,026,829</td><td class="ctr">M&amp;A</td><td class="ctr">IB-led / Customer</td></tr>
+                <tr><td><a href="/app/derek/dealmemo-shoreless" style="color:#0e7490;font-weight:600;font-size:0.76rem;text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">Shoreless <i class="fas fa-external-link-alt" style="font-size:9px;opacity:0.6;vertical-align:middle;"></i></a></td><td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td><td class="num" style="color:#4b5563;">—</td><td class="num">$599,147</td><td class="num">$599,147</td><td class="ctr">Secondary?</td><td class="ctr">Wait for exit</td></tr>
+                <tr><td>Sierra Medical</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num" style="color:#4b5563;">—</td><td class="num">$406,452</td><td class="num">$406,452</td><td class="ctr">VP?</td><td class="ctr">Discovery</td></tr>
+                <tr><td>Sinecure</td><td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td><td class="num">$6,472,764</td><td class="num">$12,468,682</td><td class="num">$12,468,682</td><td class="ctr">Secondary?</td><td class="ctr">Wait for raise</td></tr>
+                <tr><td>Skribe</td><td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td><td class="num">$82,596</td><td class="num">$113,272</td><td class="num">$113,272</td><td class="ctr">—</td><td class="ctr">—</td></tr>
+                <tr><td>Snappy</td><td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td><td class="num">$9,473,149</td><td class="num">$8,981,284</td><td class="num">$8,981,284</td><td class="ctr">Secondary?</td><td class="ctr">Pricing increase</td></tr>
+                <tr><td>SocialLadder</td><td class="ctr"><span class="moic-mid" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Yellow</span></td><td class="num">$2,881,489</td><td class="num">$3,539,031</td><td class="num">$3,539,031</td><td class="ctr">M&amp;A</td><td class="ctr">Dividend recap?</td></tr>
+                <tr><td>SquareStack</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num">$11,388</td><td class="num">$411,219</td><td class="num">$411,219</td><td class="ctr">Wind-down?</td><td class="ctr">Discovery</td></tr>
+                <tr><td>TapRm</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num">$12,080,856</td><td class="num">$250,000</td><td class="num">$250,000</td><td class="ctr">—</td><td class="ctr">Wait for exit</td></tr>
+                <tr><td>The Zone</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num" style="color:#4b5563;">—</td><td class="num">$393,411</td><td class="num">$393,411</td><td class="ctr">Recap?</td><td class="ctr">Discovery</td></tr>
+                <tr><td>TOMIS</td><td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td><td class="num">$4,446,823</td><td class="num">$6,545,758</td><td class="num">$6,545,758</td><td class="ctr">M&amp;A</td><td class="ctr">Banker intros?</td></tr>
+                <tr><td><a href="/app/derek/dealmemo-valkre" style="color:#0e7490;font-weight:600;font-size:0.76rem;text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">Valkre <i class="fas fa-external-link-alt" style="font-size:9px;opacity:0.6;vertical-align:middle;"></i></a></td><td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td><td class="num" style="color:#4b5563;">—</td><td class="num">$1,003,977</td><td class="num">$1,003,977</td><td class="ctr">Raise</td><td class="ctr">Raise Series A</td></tr>
+                <tr><td>VanHack</td><td class="ctr"><span class="moic-up" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Green</span></td><td class="num">$5,546,791</td><td class="num">$4,894,110</td><td class="num">$4,894,110</td><td class="ctr">M&amp;A</td><td class="ctr">Dividend recap?</td></tr>
+                <tr><td>VerityPay</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num">$1,141,092</td><td class="num">$407,822</td><td class="num">$407,822</td><td class="ctr">Recap?</td><td class="ctr">Recap negotiation</td></tr>
+                <tr><td>Vikua</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num">$510,299</td><td class="num">$406,452</td><td class="num">$406,452</td><td class="ctr">Recap?</td><td class="ctr">Wait for exit</td></tr>
+                <!-- ── Active Total ── -->
+                <tr class="total-row">
+                  <td colspan="3"><strong>Active Total</strong></td>
+                  <td class="num"><strong>$127,991,748</strong></td>
+                  <td class="num"><strong>$127,994,826</strong></td>
+                  <td colspan="2"></td>
+                </tr>
+                <!-- ── Finalized / Zero — alphabetical ── -->
+                <tr style="background:rgba(0,0,0,0.02);"><td>Arcanium Ventures</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num" style="color:#4b5563;">Exited</td><td class="num" style="color:#4b5563;">$0</td><td class="num" style="color:#4b5563;">$0</td><td class="ctr">Finalized</td><td class="ctr">—</td></tr>
+                <tr style="background:rgba(0,0,0,0.02);"><td>BizBiz Global</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num" style="color:#4b5563;">Exited</td><td class="num" style="color:#4b5563;">$0</td><td class="num" style="color:#4b5563;">$0</td><td class="ctr">Finalized</td><td class="ctr">—</td></tr>
+                <tr style="background:rgba(0,0,0,0.02);"><td>Champion 40a</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num" style="color:#4b5563;">Exited</td><td class="num" style="color:#4b5563;">$0</td><td class="num" style="color:#4b5563;">$0</td><td class="ctr">Finalized</td><td class="ctr">—</td></tr>
+                <tr style="background:rgba(0,0,0,0.02);"><td>StoryBolt</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num" style="color:#4b5563;">Exited</td><td class="num" style="color:#4b5563;">$0</td><td class="num" style="color:#4b5563;">$0</td><td class="ctr">Finalized</td><td class="ctr">—</td></tr>
+                <tr style="background:rgba(0,0,0,0.02);"><td>Virtual First</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num" style="color:#4b5563;">Exited</td><td class="num" style="color:#4b5563;">$0</td><td class="num" style="color:#4b5563;">$0</td><td class="ctr">Finalized</td><td class="ctr">—</td></tr>
+                <tr style="background:rgba(0,0,0,0.02);"><td>Walkboard</td><td class="ctr"><span class="moic-down" style="font-size:0.68rem;padding:2px 7px;border-radius:4px;">Red</span></td><td class="num" style="color:#4b5563;">Exited</td><td class="num" style="color:#4b5563;">$0</td><td class="num" style="color:#4b5563;">$0</td><td class="ctr">Finalized</td><td class="ctr">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top:8px;font-size:0.65rem;color:#4b5563;"><i class="fas fa-info-circle" style="margin-right:4px;opacity:0.6;"></i>Source: GS Value Tracker · Dec 2025 · Cash DPI = $0 · Active holdings only shown in totals</div>
+        </div>
+
+        <div class="portcos-legend">
+          <div class="portcos-legend-item"><div class="portcos-legend-dot" style="background:#10b981;"></div> MOIC ≥ 2.0×</div>
+          <div class="portcos-legend-item"><div class="portcos-legend-dot" style="background:#f59e0b;"></div> 0.75× – 1.99×</div>
+          <div class="portcos-legend-item"><div class="portcos-legend-dot" style="background:#ef4444;"></div> Below 0.75×</div>
+          <div class="portcos-legend-item" style="margin-left:auto;"><span style="font-size:0.66rem;color:#4b5563;">Source: GS Value Tracker · Dec 2025</span></div>
+        </div>
+        <div style="margin-top:10px;">
+          <button class="ai-section-chip" onclick="selectSection('f2blend');setTimeout(()=>sendQuickMsg('Which Fund II companies have the highest blended MOIC?'),200)"><i class="fas fa-robot"></i> Top Fund II performers</button>
+          <button class="ai-section-chip" onclick="selectSection('f2blend');setTimeout(()=>sendQuickMsg('Which Fund II companies show declining ARR and what is the risk?'),200)"><i class="fas fa-robot"></i> Fund II ARR risks</button>
+        </div>
+      </div><!-- /sec-f2blend -->
+
+    </div><!-- /dash-left -->
+
+    <!-- ── RIGHT: AI PANEL ── -->
+    <div class="ai-panel" id="aiPanel">
+
+      <!-- Header -->
+      <div class="ai-panel-header">
+        <div class="ai-panel-avatar"><i class="fas fa-chart-line" style="color:#fff;font-size:13px;"></i></div>
+        <div>
+          <div class="ai-panel-title">Thor AI</div>
+          <div class="ai-panel-sub">GSV PortCos Intelligence</div>
+        </div>
+        <div class="ai-panel-context-pill" id="panelContextPill" style="display:none;">
+          <i class="fas fa-layer-group" style="font-size:9px;"></i>
+          <span id="panelContextLabel">—</span>
+        </div>
+      </div>
+
+      <!-- Section chip strip -->
+      <div class="ai-section-strip" id="sectionStrip">
+        <button class="ai-section-chip active" onclick="selectSection('gsv-fund-perf')" data-section="gsv-fund-perf">
+          <span class="chip-dot" style="background:#f97316;"></span> Fund Perf.
+        </button>
+        <button class="ai-section-chip" onclick="selectSection('agg-arr')" data-section="agg-arr">
+          <span class="chip-dot" style="background:#6366f1;"></span> Agg. ARR
+        </button>
+        <button class="ai-section-chip" onclick="selectSection('f1blend')" data-section="f1blend">
+          <span class="chip-dot" style="background:#0f766e;"></span> Fund I
+        </button>
+        <button class="ai-section-chip" onclick="selectSection('f2blend')" data-section="f2blend">
+          <span class="chip-dot" style="background:#06b6d4;"></span> Fund II
+        </button>
+      </div>
+
+      <!-- Messages / Idle -->
+      <div class="ai-messages" id="aiMessages">
+        <div class="ai-idle" id="aiIdle">
+          <div class="ai-idle-icon"><i class="fas fa-chart-line"></i></div>
+          <h3>Click any dashboard section</h3>
+          <p>Highlight a section on the left to start an AI conversation — ask questions, request analysis, or get portfolio insights.</p>
+          <div class="ai-idle-tips">
+            <button class="ai-idle-tip" onclick="selectSection('gsv-fund-perf');setTimeout(()=>sendQuickMsg('Compare Fund I and Fund II Net IRR — Carta data'),300)">
+              <span class="ai-idle-tip-icon">📊</span>
+              <span class="ai-idle-tip-text">Compare Fund I vs Fund II Net IRR</span>
+            </button>
+            <button class="ai-idle-tip" onclick="selectSection('f2blend');setTimeout(()=>sendQuickMsg('Which Fund II companies have the highest blended MOIC?'),300)">
+              <span class="ai-idle-tip-icon">🚀</span>
+              <span class="ai-idle-tip-text">Top Fund II PortCos by MOIC?</span>
+            </button>
+            <button class="ai-idle-tip" onclick="selectSection('agg-arr');setTimeout(()=>sendQuickMsg('Why has aggregate GSV ARR been flat since the Q3-23 peak?'),300)">
+              <span class="ai-idle-tip-icon">📈</span>
+              <span class="ai-idle-tip-text">Why is aggregate ARR flat since Q3-23?</span>
+            </button>
+            <button class="ai-idle-tip" onclick="selectSection('f1blend');setTimeout(()=>sendQuickMsg('Which Fund I companies have the strongest ARR CAGR growth?'),300)">
+              <span class="ai-idle-tip-icon">🌱</span>
+              <span class="ai-idle-tip-text">Fund I PortCos — strongest ARR growth?</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input -->
+      <div class="ai-input-area" id="aiInputArea">
+        <div class="ai-input-ctx" id="inputCtx" style="display:none;">
+          <span>Focused on:</span>
+          <span class="ai-input-ctx-badge" id="inputCtxBadge"><i class="fas fa-layer-group" style="font-size:9px;"></i> <span id="inputCtxLabel">—</span></span>
+          <span class="ai-input-ctx-clear" onclick="clearSection()">✕ clear focus</span>
+        </div>
+        <div class="ai-suggestions" id="aiSuggestions"></div>
+        <div class="ai-input-row">
+          <textarea class="ai-textarea" id="aiInput" placeholder="Ask about fund metrics, TVPI, DPI, ARR, benchmarks…" rows="3"
+            onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="ai-send-btn" id="sendBtn" onclick="sendMessage()">
+            <i class="fas fa-paper-plane" style="font-size:13px;"></i>
+          </button>
+        </div>
+      </div>
+
+    </div><!-- /ai-panel -->
+
+  </div><!-- /dash-body-wrap -->
+</div><!-- /dash-page -->
+
+<!-- DEMO MODAL -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">Connect your Carta API to unlock real-time fund performance analytics and LP reporting.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai"><i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+
+<script>
+/* ── DB DROPDOWN ── */
+function toggleDbDropdown() {
+  document.getElementById('thorDbDropdown').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#thorDbDropdown')) document.getElementById('thorDbDropdown')?.classList.remove('open');
+});
+
+/* ── AI PANEL — GSV-STYLE LOGIC ── */
+let currentSection = 'gsv-fund-perf';
+let isTyping = false;
+
+const SECTIONS = {
+  'gsv-fund-perf': { label:'GSV Fund Performance',    icon:'fas fa-layer-group', color:'#f97316' },
+  'agg-arr':       { label:'Aggregate GSV ARR',       icon:'fas fa-chart-line',  color:'#6366f1' },
+  'f1blend':       { label:'GSV Fund I PortCos',      icon:'fas fa-seedling',    color:'#0f766e' },
+  'f2blend':       { label:'GSV Fund II PortCos',     icon:'fas fa-rocket',      color:'#06b6d4' },
+};
+
+const SUGGESTIONS = {
+  'gsv-fund-perf': ['Compare Fund I vs II Net IRR', 'Fund I vs II TVPI breakdown', 'Why is Fund I DPI only 0.12×?', 'What is deal MOIC vs deal IRR?'],
+  'agg-arr':       ['Why is aggregate ARR flat since Q3-23?', 'When did Fund II overtake Fund I ARR?', 'Fund I ARR decline root causes', 'ARR forecast for 2026?'],
+  'f1blend':       ['Fund I top MOIC performers?', 'Which Fund I cos are below 1× MOIC?', 'Kare ARR decline — impact on Fund I?', 'Blended vs Carta TVPI gap Fund I?'],
+  'f2blend':       ['Fund II top MOIC performers?', 'Which Fund II cos have IoV / 3P anchors?', 'Fund II declining ARR companies?', 'What drives Augment 13.77×?'],
+};
+
+function selectSection(sectionId) {
+  currentSection = sectionId;
+  const info = SECTIONS[sectionId];
+
+  // Update left-side section highlight
+  document.querySelectorAll('.dash-section').forEach(el => el.classList.remove('selected'));
+  const secEl = document.getElementById('sec-' + sectionId);
+  if (secEl) { secEl.classList.add('selected'); secEl.scrollIntoView({ behavior:'smooth', block:'nearest' }); }
+
+  // Update chip strip
+  document.querySelectorAll('.ai-section-chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.section === sectionId);
+  });
+
+  // Show context pill
+  const pill = document.getElementById('panelContextPill');
+  const pillLabel = document.getElementById('panelContextLabel');
+  pill.style.display = 'flex';
+  pillLabel.textContent = info.label;
+
+  // Show input focus context
+  document.getElementById('inputCtx').style.display = 'flex';
+  document.getElementById('inputCtxLabel').textContent = info.label;
+
+  renderSuggestions(sectionId);
+  document.getElementById('aiInput').placeholder = `Ask about ${info.label}…`;
+
+  // Update idle state if no messages yet
+  const idle = document.getElementById('aiIdle');
+  const msgs = document.querySelectorAll('.ai-msg');
+  if (msgs.length === 0 && idle) {
+    idle.querySelector('h3').textContent = `Ask about ${info.label}`;
+    idle.querySelector('p').textContent = `You've selected the ${info.label} section. Ask a question, request analysis, or get AI insights below.`;
+  }
+}
+
+function clearSection() {
+  document.querySelectorAll('.dash-section').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll('.ai-section-chip').forEach(c => c.classList.remove('active'));
+  document.getElementById('inputCtx').style.display = 'none';
+  document.getElementById('panelContextPill').style.display = 'none';
+  document.getElementById('aiSuggestions').innerHTML = '';
+  document.getElementById('aiInput').placeholder = 'Ask about fund metrics, TVPI, DPI, ARR, benchmarks…';
+}
+
+function renderSuggestions(sectionId) {
+  const sugs = SUGGESTIONS[sectionId] || [];
+  const container = document.getElementById('aiSuggestions');
+  container.innerHTML = sugs.map(s =>
+    `<button class="ai-sug-btn" onclick="sendQuickMsg('${s.replace(/'/g,"&#39;")}')">${s}</button>`
+  ).join('');
+}
+
+function sendQuickMsg(text) {
+  document.getElementById('aiInput').value = text;
+  sendMessage();
+}
+
+function sendMessage() {
+  const input = document.getElementById('aiInput');
+  const text = input.value.trim();
+  if (!text || isTyping) return;
+
+  const msgs = document.getElementById('aiMessages');
+  const idle = document.getElementById('aiIdle');
+  if (idle) idle.style.display = 'none';
+
+  const info = SECTIONS[currentSection] || { icon:'fas fa-chart-line', label:'Portfolio' };
+  const userMsg = document.createElement('div');
+  userMsg.className = 'ai-msg user';
+  userMsg.innerHTML = `
+    <div class="ai-msg-avatar usr"><i class="fas fa-user" style="font-size:11px;"></i></div>
+    <div>
+      ${currentSection ? `<div class="ai-msg-ctx"><i class="${info.icon}" style="font-size:9px;"></i> ${info.label}</div>` : ''}
+      <div class="ai-msg-bubble">${escHtml(text)}</div>
+    </div>`;
+  msgs.appendChild(userMsg);
+  input.value = '';
+  autoResize(input);
+
+  const typingEl = document.createElement('div');
+  typingEl.className = 'ai-typing';
+  typingEl.innerHTML = `
+    <div class="ai-msg-avatar bot"><i class="fas fa-chart-line" style="font-size:11px;"></i></div>
+    <div class="ai-typing-bubble">
+      <div class="ai-typing-dot"></div><div class="ai-typing-dot"></div><div class="ai-typing-dot"></div>
+    </div>`;
+  msgs.appendChild(typingEl);
+  msgs.scrollTop = msgs.scrollHeight;
+  isTyping = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  setTimeout(() => {
+    typingEl.remove();
+    isTyping = false;
+    document.getElementById('sendBtn').disabled = false;
+
+    const resp = getPanelResponseObj(text);
+    const botMsg = document.createElement('div');
+    botMsg.className = 'ai-msg bot';
+
+    let updateCard = '';
+    if (resp.update) {
+      const uid = 'apply-' + Date.now();
+      updateCard = `
+        <div class="ai-update-card">
+          <div class="ai-update-card-title"><i class="fas fa-magic"></i> Dashboard Update Ready</div>
+          <div style="font-size:0.74rem;color:var(--text-secondary);line-height:1.5;">
+            <strong>${resp.update.title}</strong><br>${resp.update.desc}
+          </div>
+          <button class="ai-update-card-apply" id="${uid}" onclick="applyUpdate('${uid}','${currentSection}','${escAttr(resp.update.title)}')">
+            <i class="fas fa-check-circle"></i> Apply to Dashboard
+          </button>
+        </div>`;
+    }
+
+    botMsg.innerHTML = `
+      <div class="ai-msg-avatar bot"><i class="fas fa-chart-line" style="font-size:11px;"></i></div>
+      <div><div class="ai-msg-bubble">${resp.text}${updateCard}</div></div>`;
+    msgs.appendChild(botMsg);
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 800 + Math.random() * 700);
+}
+
+function applyUpdate(btnId, sectionId, title) {
+  const btn = document.getElementById(btnId);
+  if (!btn || btn.classList.contains('applied')) return;
+
+  // Flash the targeted section on the left
+  const secEl = document.getElementById('sec-' + sectionId);
+  if (secEl) {
+    secEl.style.transition = 'background 0.3s';
+    secEl.style.background = 'rgba(6,182,212,0.12)';
+    setTimeout(() => { secEl.style.background = ''; }, 900);
+    // pulse the section content area too
+    const content = document.getElementById(sectionId + '-content');
+    if (content) {
+      content.style.transition = 'opacity 0.25s';
+      content.style.opacity = '0.5';
+      setTimeout(() => { content.style.opacity = '1'; }, 700);
+    }
+  }
+
+  btn.classList.add('applied');
+  btn.innerHTML = '<i class="fas fa-check"></i> Applied to Dashboard';
+
+  setTimeout(() => {
+    const msgs = document.getElementById('aiMessages');
+    const confirm = document.createElement('div');
+    confirm.className = 'ai-msg bot';
+    confirm.innerHTML = `
+      <div class="ai-msg-avatar bot"><i class="fas fa-chart-line" style="font-size:11px;"></i></div>
+      <div><div class="ai-msg-bubble" style="background:rgba(16,185,129,0.07);border-color:rgba(16,185,129,0.25);">
+        <span style="color:#059669;font-weight:700;">✓ Applied:</span> "${title}" — the <strong>${SECTIONS[sectionId]?.label || sectionId}</strong> section has been updated. Ask a follow-up or click another section.
+      </div></div>`;
+    msgs.appendChild(confirm);
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 1200);
+}
+
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+function autoResize(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, 64), 160) + 'px'; }
+function escHtml(str) { return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escAttr(str) { return str.replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+function markdownLite(str) { return str.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>'); }
+
+// Boot — pre-select default section
+document.addEventListener('DOMContentLoaded', () => {
+  selectSection('gsv-fund-perf');
+  // restore idle state after selectSection updates it
+  const idle = document.getElementById('aiIdle');
+  if (idle) idle.style.display = 'flex';
+});
+
+/* ── AI PANEL RESPONSES ── */
+const PANEL_RESPONSES = {
+
+  /* ── GSV FUND PERFORMANCE (Carta data) ── */
+  fund_irr_compare: `<strong>Fund I vs. Fund II — Net IRR Comparison (Carta · Sep 30 2025)</strong><br><br>
+<strong>Fund I</strong> — GSV Investors I, LP (2019 vintage)<br>
+• Net IRR (LP): <strong>16.95%</strong> &nbsp;·&nbsp; Net IRR (Total Fund): 20.04%<br>
+• Deal IRR: 22.99% &nbsp;·&nbsp; Deal MOIC: 2.46×<br><br>
+<strong>Fund II</strong> — GSV Investors II, LP (2022 vintage)<br>
+• Net IRR (LP): <strong>33.58%</strong> &nbsp;·&nbsp; Net IRR (Total Fund): 40.74%<br>
+• Deal IRR: 49.83% &nbsp;·&nbsp; Deal MOIC: 2.44×<br><br>
+Fund II's Net IRR is nearly <strong>2× Fund I's</strong> — driven by rapid valuation step-ups in the 2022 cohort (especially Augment) and the J-curve advantage of a younger vintage. Fund I IRR will improve as Kare and other assets are realized.`,
+
+  fund1_carta: `<strong>Fund I — Carta Metrics (GSV Investors I, LP · Sep 30 2025)</strong><br><br>
+• Fund Size: $17.9M &nbsp;·&nbsp; Capital Called: $17.9M (100%)<br>
+• Total Invested: $15.2M (85%)<br>
+• 13 investments<br><br>
+<strong>Returns:</strong><br>
+• TVPI: 1.90× (LP) / <strong>2.13×</strong> (Total Fund)<br>
+• DPI: <strong>0.12×</strong> ($2.21M distributed)<br>
+• RVPI: 1.78× (LP) / 2.01× (Total Fund)<br>
+• Net IRR: 16.95% (LP) / 20.04% (Total Fund)<br><br>
+<strong>DPI note:</strong> Only $2.21M has been returned to LPs — distributions will grow as Kare (7.52×) and System Surveyor (3.72×) move toward exit.`,
+
+  fund2_carta: `<strong>Fund II — Carta Metrics (GSV Investors II, LP · Sep 30 2025)</strong><br><br>
+• Fund Size: $68.3M &nbsp;·&nbsp; Capital Called: $62.4M (91%)<br>
+• Total Invested: $51.8M (76%)<br>
+• 41 investments<br><br>
+<strong>Returns:</strong><br>
+• TVPI: 1.81× (LP) / <strong>2.02×</strong> (Total Fund)<br>
+• DPI: <strong>0.00×</strong> (no LP distributions yet)<br>
+• RVPI: 1.81× (LP) / 2.02× (Total Fund)<br>
+• Net IRR: 33.58% (LP) / 40.74% (Total Fund)<br><br>
+<strong>Context:</strong> Fund II is still in deployment (91% called, 9% dry powder). DPI at 0 is expected — this is a 2022-vintage fund. The high IRR reflects Augment's $375M IoV and rapid step-ups across the portfolio.`,
+
+  fund1_dpi: `<strong>Fund I DPI — Why 0.12× and When Will It Grow?</strong><br><br>
+Fund I DPI (LP) is <strong>0.12×</strong> — meaning $2.21M has been returned to LPs out of $17.9M called.<br><br>
+<strong>Why so low?</strong><br>
+• Fund I is a 2019 vintage — most B2B SaaS funds in this cohort have DPI of 0.05–0.35× at this stage<br>
+• The portfolio is still largely unrealized (RVPI 1.78×)<br>
+• No major exits have occurred; Statera was the notable exit (reflected in the $2.21M distribution)<br><br>
+<strong>When will DPI grow?</strong><br>
+• Kare (7.52× MOIC, $21.9M blended) is the primary DPI engine — an exit or partial secondary would move DPI significantly<br>
+• System Surveyor (3.72×) and HLA (2.75× exited) also contribute<br>
+• Expected DPI acceleration: 2025–2027 as Fund I reaches 6–8 year mark`,
+
+  deal_moic_compare: `<strong>Deal MOIC & Deal IRR — Fund I vs. Fund II (Carta · Sep 30 2025)</strong><br><br>
+<strong>Fund I:</strong> Deal MOIC <strong>2.46×</strong> &nbsp;·&nbsp; Deal IRR <strong>22.99%</strong><br>
+<strong>Fund II:</strong> Deal MOIC <strong>2.44×</strong> &nbsp;·&nbsp; Deal IRR <strong>49.83%</strong><br><br>
+Deal MOICs are nearly identical (~2.45× both funds) — but Fund II's Deal IRR is more than <strong>2× higher</strong>.<br><br>
+<strong>Why the IRR gap?</strong><br>
+• Deal IRR is time-weighted — Fund II's 2022 cohort achieved the same multiple in fewer years<br>
+• Augment's valuation jump to $375M IoV happened within ~2 years of investment<br>
+• Fund I's 2.46× was built over 5–6 years; Fund II's 2.44× over 2–3 years<br>
+• This is a strong signal: Fund II's pace of value creation is materially faster`,
+
+  /* ── ARR SECTION ── */
+  arr_f2_drivers: `<strong>Fund II ARR Growth Drivers — Top Companies (Q4-25)</strong><br><br>
+🥇 <strong>Payeload</strong> — $18.2M LQ ARR · <span style="color:#16a34a">+77.6% CAGR</span><br>
+🥈 <strong>Augment</strong> — $14.9M LQ ARR · <span style="color:#16a34a">+495% CAGR</span> (from near zero)<br>
+🥉 <strong>Downstream</strong> — $12.3M LQ ARR · <span style="color:#16a34a">+157.7% CAGR</span><br>
+• <strong>PartRunner</strong> — $12.1M LQ ARR · <span style="color:#16a34a">+98.0% CAGR</span><br>
+• <strong>Snappy</strong> — $9.5M LQ ARR · <span style="color:#16a34a">+25.3% CAGR</span><br>
+• <strong>GrowerIQ</strong> — $3.3M LQ ARR · <span style="color:#16a34a">+70.0% CAGR</span><br><br>
+These 6 companies collectively drive Fund II's ARR from $44.7M (Q4-22) to <strong>$118.9M</strong> (Q4-25), a +166% increase over 12 quarters.`,
+
+  arr_forecast: `<strong>GSV ARR Forecast — 2026 Outlook</strong><br><br>
+<strong>Fund I ARR</strong> (current $101.4M · CAGR -24%):<br>
+• Kare alone: $86.7M → est. ~$70M by Q4-26 at -19% YoY<br>
+• Other Fund I cos are small — unlikely to offset Kare's contraction<br>
+• Fund I ARR forecast Q4-26: <strong>~$80–85M</strong><br><br>
+<strong>Fund II ARR</strong> (current $118.9M · growing):<br>
+• Augment, Payeload, Downstream, PartRunner all growing rapidly<br>
+• Even with Sinecure/Bevz declines, net trajectory is positive<br>
+• Fund II ARR forecast Q4-26: <strong>~$140–150M</strong><br><br>
+<strong>Aggregate outlook:</strong> ~$220–235M by Q4-26, with Fund II accounting for ~60–65% of the total.`,
+
+  arr_peak: `<strong>Aggregate GSV ARR — Why Flat Since Q3-23?</strong><br><br>
+Aggregate ARR peaked at <strong>$226.0M</strong> in Q3-23 and has since ranged $208M–$220M (flat for 8 quarters).<br><br>
+<strong>The dynamic:</strong><br>
+• Fund I ARR is declining (-42% from peak) dragged by Kare's contraction<br>
+• Fund II ARR is growing (+137% from Q2-22 entry) offsetting Fund I<br>
+• These two forces are nearly cancelling each other out — creating the flat aggregate<br><br>
+<strong>The crossover:</strong> As of Q4-25, Fund II ($118.9M) has surpassed Fund I ($101.4M) for the first time. Going forward, aggregate ARR growth depends almost entirely on Fund II's trajectory — particularly Augment, Payeload, and Downstream.`,
+  f1_top: `<strong>Fund I — Top MOIC Performers (F1 Blend · Dec 2025)</strong><br><br>
+🥇 <strong>Kare</strong> — 7.52× blended MOIC · $21.9M blended value · LQ ARR $86.7M<br>
+🥈 <strong>System Surveyor</strong> — 3.72× · $3.3M blended value · LQ ARR $4.2M (+19.2% CAGR)<br>
+🥉 <strong>HLA</strong> — 2.75× · $2.1M (actual proceeds — exited)<br>
+• <strong>Brokerage Engine</strong> — 2.26× · $4.7M blended · LQ ARR $4.9M (+9.3% CAGR)<br>
+• <strong>TaxTaker</strong> — 1.49× · $1.2M blended · LQ ARR $1.8M (+9.6% CAGR)<br><br>
+<em>Underperformers to watch:</em> Trusted Dispatch (0.52×), MXTR (0.61×), QMSC (0.67×), Tango (0.74×)<br>
+Fund I Blended TVPI (LP): <strong>1.95×</strong> vs. Carta 1.39×`,
+
+  f2_top: `<strong>Fund II — Top MOIC Performers (F2 Blend · Dec 2025)</strong><br><br>
+🥇 <strong>Augment</strong> — 13.77× blended MOIC · $35.3M blended · LQ ARR $14.9M (+495% CAGR)<br>
+🥈 <strong>Sinecure</strong> — 4.89× · $12.5M blended · LQ ARR $6.5M<br>
+🥉 <strong>Snappy</strong> — 3.12× · $9.0M blended · LQ ARR $9.5M (+25.3% CAGR)<br>
+• <strong>GrowerIQ</strong> — 3.02× · $5.2M blended · LQ ARR $3.3M (+70.0% CAGR)<br>
+• <strong>Payeload</strong> — 2.28× · $25.3M blended · LQ ARR $18.2M (+77.6% CAGR)<br>
+• <strong>TOMIS</strong> — 2.42× · $6.5M blended · LQ ARR $4.4M (+18.6% CAGR)<br><br>
+Fund II Blended TVPI (LP): <strong>1.88×</strong> vs. 3P-Based 1.35×`,
+
+  declining_arr: `<strong>Portcos with Declining ARR — Both Funds (Dec 2025)</strong><br><br>
+<strong>Fund I:</strong><br>
+• <strong>Kare</strong> — LQ ARR $86.7M but CAGR <span style="color:#dc2626">-26.5%</span> · NQ est. $81.0M<br>
+• <strong>MXTR</strong> — LQ ARR $921K · CAGR <span style="color:#dc2626">-29.9%</span> · NQ est. $852K<br>
+• <strong>Trusted Dispatch</strong> — LQ ARR $283K · CAGR <span style="color:#dc2626">-39.5%</span> · NQ est. $255K<br><br>
+<strong>Fund II:</strong><br>
+• <strong>Bevz</strong> — LQ ARR $740K · CAGR <span style="color:#dc2626">-35.0%</span><br>
+• <strong>Sinecure</strong> — LQ ARR $6.5M · CAGR <span style="color:#dc2626">-27.8%</span><br>
+• <strong>VanHack</strong> — LQ ARR $5.5M · CAGR <span style="color:#dc2626">-3.2%</span><br>
+• <strong>Boostpoint</strong> — LQ ARR $928K · CAGR <span style="color:#dc2626">-33.8%</span><br>
+• <strong>Empowerlocal</strong> — LQ ARR $3.7M · CAGR <span style="color:#dc2626">-14.4%</span>`,
+
+  blended_tvpi: `<strong>Blended TVPI vs. Carta TVPI — GS Value Tracker Dec 2025</strong><br><br>
+<strong>Fund I (GSV Investors I, LP):</strong><br>
+• Carta TVPI: 1.39× &nbsp;→&nbsp; Growth-Based: 4.62× &nbsp;→&nbsp; Revenue-Based: 2.05×<br>
+• <strong>Blended TVPI: 1.95×</strong> (on $16.9M capital called)<br>
+• Blended is 40% above Carta — driven by Kare, System Surveyor, Brokerage Engine<br><br>
+<strong>Fund II (GSV Investors II, LP):</strong><br>
+• 3P-Based TVPI: 1.35× &nbsp;→&nbsp; Growth-Based: 2.15× &nbsp;→&nbsp; Revenue-Based: 1.60×<br>
+• <strong>Blended TVPI: 1.88×</strong> (on $61.0M capital called)<br>
+• Blended is 39% above 3P — driven by Augment, Payeload, Sinecure, Snappy`,
+
+  iov_3p: `<strong>Fund II — Companies with IoV / 3P Indication of Value</strong><br><br>
+These companies have third-party valuations anchoring their IoV-Based TVPI:<br><br>
+• <strong>Augment</strong> — IoV $375M · Blended $35.3M (13.77× MOIC)<br>
+• <strong>Payeload</strong> — IoV $34M · Blended $25.3M (2.28× MOIC)<br>
+• <strong>Snappy</strong> — IoV $75M · Blended $9.0M (3.12× MOIC)<br>
+• <strong>TOMIS</strong> — IoV $30M · Blended $6.5M (2.42× MOIC)<br>
+• <strong>Downstream</strong> — IoV $33M · Blended $4.2M (1.92× MOIC)<br>
+• <strong>Boostpoint</strong> — IoV $20M · Blended $2.0M (2.09× MOIC)<br>
+• <strong>Empowerlocal</strong> — IoV $21.8M · Blended $1.3M (2.39× MOIC)<br>
+• <strong>PartRunner</strong> — IoV $16.5M · Blended $749K (3.00× MOIC)<br>
+• <strong>Leni</strong> — IoV $16.5M · Blended $1.5M (3.36× MOIC)<br>
+• <strong>Brokerage Engine (F2)</strong> — IoV $30M · Blended $168K (1.12× MOIC)`,
+
+  arr_decline: `<strong>Fund I ARR Decline — Root Causes</strong><br><br>
+Fund I ARR peaked at <strong>$175.7M</strong> in Q3-23 and has fallen to <strong>$101.4M</strong> in Q4-25 (-42.3%).<br><br>
+<strong>Primary driver — Kare:</strong><br>
+• Kare is Fund I's largest ARR contributor at $86.7M LQ ARR<br>
+• Kare CAGR is <span style="color:#dc2626">-26.5%</span> · NQ ARR estimated at $81.0M<br>
+• Kare alone accounts for the majority of Fund I's ARR base<br><br>
+<strong>Other declining companies:</strong><br>
+• MXTR: CAGR <span style="color:#dc2626">-29.9%</span> · NQ est. $852K<br>
+• Trusted Dispatch: CAGR <span style="color:#dc2626">-39.5%</span> · NQ est. $255K<br><br>
+Offsetting growth from System Surveyor (+19.2%), TaxTaker (+9.6%), and Brokerage Engine (+9.3%) is insufficient to counter Kare's contraction.`,
+
+  arr_crossover: `<strong>Fund II ARR Crossover Timeline</strong><br><br>
+Fund II ARR has grown from $44.7M (Q4-22) to <strong>$118.9M</strong> (Q4-25) — a +166% increase over 12 quarters.<br>
+Fund I ARR is at <strong>$101.4M</strong> (Q4-25) and declining at ~-24% CAGR.<br><br>
+<strong>Crossover already happened:</strong><br>
+Fund II ($118.9M) has <em>already surpassed</em> Fund I ($101.4M) as of Q4-25, with a $17.5M gap.<br><br>
+<strong>Fund II growth drivers:</strong><br>
+• Augment: $14.9M LQ ARR · +495% CAGR<br>
+• Payeload: $18.2M · +77.6% CAGR<br>
+• Downstream: $12.3M · +157.7% CAGR<br>
+• PartRunner: $12.1M · +98.0% CAGR<br><br>
+At current trajectories, Fund II ARR is expected to reach ~$140-150M by Q4-26 while Fund I continues to contract.`,
+
+  compare: `<strong>Fund I vs. Fund II — Blended Valuation Comparison (Dec 2025)</strong><br><br>
+<strong>Fund I</strong> · 12 cos · $14.9M deployed · $37.1M blended value · <strong>1.95× TVPI</strong><br>
+<strong>Fund II</strong> · 41 cos · $47.7M deployed · $128.3M blended value · <strong>1.88× TVPI</strong><br><br>
+<strong>Key differences:</strong><br>
+• Fund I top driver is <strong>Kare (7.52×)</strong>; Fund II top driver is <strong>Augment (13.77×)</strong><br>
+• Fund I has 4 companies below 0.75× MOIC; Fund II has 6 at 0.00× (written to zero)<br>
+• Fund II has 10 companies with IoV/3P anchors; Fund I has none<br>
+• Fund I ARR growth is mixed (Freight Train +26%, MXTR -30%); Fund II has standouts (Augment +495%, Downstream +158%)`,
+
+  default: `Based on GS Value Tracker (Dec 2025) and Carta (03/01/2026):<br><br>
+• <strong>Fund I Blended TVPI</strong>: 1.95× (12 cos · $37.1M value · $14.9M deployed)<br>
+• <strong>Fund II Blended TVPI</strong>: 1.88× (41 cos · $128.3M value · $47.7M deployed)<br>
+• <strong>Fund I top performer</strong>: Kare 7.52× · <strong>Fund II top</strong>: Augment 13.77×<br><br>
+What would you like to explore — specific companies, ARR trends, or MOIC breakdown?`
+};
+
+// Wrap every response in an object { text, update? } for the Apply to Dashboard card
+const APPLY_UPDATES = {
+  fund_irr_compare:  { title:'Fund I vs II Net IRR Comparison Added',       desc:'IRR comparison table pinned to Fund Performance section with Carta Sep-2025 data.' },
+  fund1_carta:       { title:'Fund I Carta Metrics Panel Updated',          desc:'Refreshed TVPI, DPI, RVPI, and IRR figures from Carta (Sep 30 2025) in the Fund Performance section.' },
+  fund2_carta:       { title:'Fund II Carta Metrics Panel Updated',         desc:'Refreshed TVPI, DPI, RVPI, and IRR figures from Carta (Sep 30 2025) in the Fund Performance section.' },
+  fund1_dpi:         { title:'Fund I DPI Timeline Overlay Added',           desc:'Added DPI progression estimate and key exit triggers (Kare, System Surveyor) to the Fund I section.' },
+  deal_moic_compare: { title:'Deal MOIC vs Deal IRR Comparison Pinned',     desc:'Side-by-side Deal MOIC and Deal IRR comparison for Fund I and Fund II added to Fund Performance.' },
+  arr_peak:          { title:'ARR Flat-Period Annotation Added',            desc:'Marked Q3-23 peak and Fund II crossover point on the Aggregate ARR chart.' },
+  arr_forecast:      { title:'2026 ARR Forecast Range Added',               desc:'Added Fund I and Fund II 2026 forecast bands ($80-85M / $140-150M) to the ARR chart.' },
+  arr_f2_drivers:    { title:'Fund II ARR Growth Drivers Highlighted',      desc:'Top 6 Fund II ARR growth companies flagged on the ARR chart with CAGR callouts.' },
+  arr_crossover:     { title:'Fund II ARR Crossover Marker Added',          desc:'Added crossover annotation at Q4-25 where Fund II ($118.9M) surpassed Fund I ($101.4M).' },
+  arr_decline:       { title:'Fund I ARR Decline Root Cause Annotated',     desc:'Kare contraction highlighted on Fund I ARR trend with -26.5% CAGR flag.' },
+  iov_3p:            { title:'IoV / 3P Companies Highlighted in Fund II',   desc:'10 Fund II companies with third-party IoV anchors flagged in the Investments tab.' },
+  blended_tvpi:      { title:'Blended vs Carta TVPI Comparison Added',      desc:'Side-by-side Blended TVPI vs Carta TVPI for both funds pinned to Fund Performance.' },
+  declining_arr:     { title:'Declining ARR Watch-List Flagged',            desc:'Companies with negative CAGR in both funds highlighted in the ARR performance tables.' },
+  f2_top:            { title:'Top Fund II Performers Highlighted',          desc:'Top 6 Fund II companies by blended MOIC flagged in the Investments tab.' },
+  f1_top:            { title:'Top Fund I Performers Highlighted',           desc:'Top 5 Fund I companies by blended MOIC flagged in the Investments tab.' },
+  compare:           { title:'Fund I vs Fund II Side-by-Side Added',        desc:'Blended TVPI, deployed capital, and top-performer comparison pinned to Fund Performance.' },
+};
+
+function getPanelResponseObj(msg) {
+  const m = msg.toLowerCase();
+  let key = null;
+
+  // ── Fund Performance (Carta) ──
+  if (m.includes('net irr') || m.includes('irr compar') || m.includes('irr between'))            key = 'fund_irr_compare';
+  else if ((m.includes('fund i') || m.includes('fund 1')) && (m.includes('tvpi') || m.includes('dpi') || m.includes('rvpi') || m.includes('carta') || m.includes('metric')) && !m.includes('fund ii') && !m.includes('fund 2')) key = 'fund1_carta';
+  else if ((m.includes('fund ii') || m.includes('fund 2')) && (m.includes('tvpi') || m.includes('dpi') || m.includes('rvpi') || m.includes('carta') || m.includes('capital called') || m.includes('break down'))) key = 'fund2_carta';
+  else if (m.includes('dpi') && (m.includes('0.12') || m.includes('why') || m.includes('when') || m.includes('grow'))) key = 'fund1_dpi';
+  else if (m.includes('deal moic') || m.includes('deal irr') || (m.includes('moic') && m.includes('compar')))          key = 'deal_moic_compare';
+  // ── ARR trends ──
+  else if (m.includes('flat') || m.includes('peak') || m.includes('q3-23') || m.includes('since'))   key = 'arr_peak';
+  else if (m.includes('forecast') || m.includes('outlook') || m.includes('2026') || m.includes('where does')) key = 'arr_forecast';
+  else if (m.includes('fund ii arr') && (m.includes('driver') || m.includes('growth') || m.includes('top'))) key = 'arr_f2_drivers';
+  else if (m.includes('fund ii arr') || m.includes('overtake') || m.includes('crossover') || m.includes('surpass')) key = 'arr_crossover';
+  else if (m.includes('declin') && (m.includes('arr') || m.includes('driver') || m.includes('why is fund i'))) key = 'arr_decline';
+  else if (m.includes('aggregate') || m.includes('agg') || m.includes('arr trend') || m.includes('arr from')) key = 'arr_crossover';
+  // ── Portfolio questions ──
+  else if (m.includes('iov') || m.includes('3p') || m.includes('indication') || m.includes('third') || m.includes('backed')) key = 'iov_3p';
+  else if (m.includes('blended tvpi') || m.includes('vs. carta') || m.includes('vs carta') || m.includes('value tracker') || m.includes('blended vs')) key = 'blended_tvpi';
+  else if (m.includes('declin') || m.includes('negative cagr') || m.includes('arr risk'))         key = 'declining_arr';
+  else if (m.includes('augment') || m.includes('13.77') || m.includes('what drives'))             key = 'f2_top';
+  else if (m.includes('kare') || m.includes('7.52') || m.includes('kare arr'))                    key = 'arr_decline';
+  else if ((m.includes('fund i') || m.includes('fund 1')) && (m.includes('top') || m.includes('best') || m.includes('performer') || m.includes('moic') || m.includes('below 1') || m.includes('underperform') || m.includes('risk') || m.includes('cagr') || m.includes('growth')) && !m.includes('fund ii') && !m.includes('fund 2')) key = 'f1_top';
+  else if ((m.includes('fund ii') || m.includes('fund 2')) && (m.includes('top') || m.includes('best') || m.includes('performer') || m.includes('moic') || m.includes('declin') || m.includes('growth'))) key = 'f2_top';
+  else if (m.includes('compar') || m.includes(' vs ') || m.includes('versus') || m.includes('side by side') || m.includes('both fund')) key = 'compare';
+
+  const text = key ? PANEL_RESPONSES[key] : PANEL_RESPONSES.default;
+  const update = key && APPLY_UPDATES[key] ? APPLY_UPDATES[key] : null;
+  return { text, update };
+}
+
+// backward compat
+function getPanelResponse(msg) { return getPanelResponseObj(msg).text; }
+
+// askPanel → now aliased to sendQuickMsg for backward-compat with section buttons
+function askPanel(msg) { sendQuickMsg(msg); }
+
+/* ── PORTCOS TAB SWITCHING ── */
+function switchF1Tab(e, id) {
+  e.stopPropagation();
+  document.querySelectorAll('#sec-f1blend .portcos-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('#sec-f1blend .portcos-tab-panel').forEach(p => p.classList.remove('active'));
+  e.currentTarget.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+function switchF2Tab(e, id) {
+  e.stopPropagation();
+  document.querySelectorAll('#sec-f2blend .portcos-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('#sec-f2blend .portcos-tab-panel').forEach(p => p.classList.remove('active'));
+  e.currentTarget.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+
+// clearChat → now handled by clearSection
+
+function openDemoModal()  { document.getElementById('demoModalOverlay').classList.add('open'); document.body.style.overflow='hidden'; }
+function closeDemoModal() { document.getElementById('demoModalOverlay').classList.remove('open'); document.body.style.overflow=''; }
+function closeDemoModalOnBg(e) { if (e.target===document.getElementById('demoModalOverlay')) closeDemoModal(); }
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeDemoModal(); });
+
+/* ── AGG GSV ARR CHART ── */
+(function() {
+  const labels = [
+    'Q1-21','Q2-21','Q3-21','Q4-21',
+    'Q1-22','Q2-22','Q3-22','Q4-22',
+    'Q1-23','Q2-23','Q3-23','Q4-23',
+    'Q1-24','Q2-24','Q3-24','Q4-24',
+    'Q1-25','Q2-25','Q3-25','Q4-25'
+  ];
+  const f1 = [14.5,21.7,32.9,58.7,84.1,103.6,123.8,145.0,150.2,165.3,175.7,174.1,167.4,161.4,144.8,133.5,121.3,109.9,105.9,101.4];
+  const f2 = [null,null,null,null,null,46.2,45.1,44.7,45.6,43.8,50.3,47.7,55.4,62.5,75.8,79.4,89.2,98.3,112.2,118.9];
+  const agg= [14.5,21.7,32.9,58.7,84.1,149.8,168.9,189.8,195.8,209.1,226.0,221.8,222.8,224.0,220.5,212.8,210.5,208.2,218.2,220.3];
+
+  function initChart() {
+    const canvas = document.getElementById('aggArrChart');
+    if (!canvas || typeof Chart === 'undefined') { setTimeout(initChart, 200); return; }
+    const ctx = canvas.getContext('2d');
+
+    // subtle grid color
+    const gridColor = 'rgba(0,0,0,0.06)';
+    const font = { family: "'Inter', sans-serif", size: 10 };
+
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Fund I ARR',
+            data: f1,
+            borderColor: '#0f766e',
+            backgroundColor: 'rgba(15,118,110,0.08)',
+            borderWidth: 2,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: '#0f766e',
+            tension: 0.35,
+            fill: false
+          },
+          {
+            label: 'Fund II ARR',
+            data: f2,
+            borderColor: '#06b6d4',
+            backgroundColor: 'rgba(6,182,212,0.08)',
+            borderWidth: 2,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: '#06b6d4',
+            tension: 0.35,
+            fill: false
+          },
+          {
+            label: 'Aggregate ARR',
+            data: agg,
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99,102,241,0.07)',
+            borderWidth: 2.5,
+            borderDash: [6, 3],
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: '#6366f1',
+            tension: 0.35,
+            fill: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: 3.2,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: 'rgba(15,23,42,0.92)',
+            titleFont: { ...font, weight: '700', size: 11 },
+            bodyFont: font,
+            padding: 10,
+            cornerRadius: 8,
+            callbacks: {
+              label: ctx => {
+                const v = ctx.parsed.y;
+                return v == null ? null : ` ${ctx.dataset.label}: $${v.toFixed(1)}M`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: gridColor },
+            ticks: { font, color: '#374151', maxRotation: 45 }
+          },
+          y: {
+            grid: { color: gridColor },
+            ticks: {
+              font, color: '#374151',
+              callback: v => '$' + v + 'M'
+            },
+            beginAtZero: true
+          }
+        }
+      }
+    });
+  }
+  initChart();
+})();
+
+// ── Passcode Gate ──────────────────────────────────────────────────────────
+(function() {
+  const SESSION_KEY = 'gsv_portcos_access';
+  const PASSCODE    = '77002';
+  if (sessionStorage.getItem(SESSION_KEY) === '1') {
+    document.getElementById('passcode-gate').classList.add('hidden');
+  }
+  window.gateSubmit = function() {
+    const input = document.getElementById('gate-input');
+    const error = document.getElementById('gate-error');
+    if (input.value.trim() === PASSCODE) {
+      sessionStorage.setItem(SESSION_KEY, '1');
+      document.getElementById('passcode-gate').classList.add('hidden');
+      input.classList.remove('error');
+      error.textContent = '';
+    } else {
+      input.classList.add('error');
+      error.textContent = 'Incorrect passcode. Please try again.';
+      input.value = '';
+      setTimeout(() => input.classList.remove('error'), 400);
+    }
+  };
+})();
+</script>
+</body>
+</html>

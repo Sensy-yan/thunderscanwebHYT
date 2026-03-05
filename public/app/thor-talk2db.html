@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Thor AI — Business Insights</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+
+    /* ── FULL-PAGE LAYOUT ── */
+    .ai-page {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* ── LEFT CONTEXT PANEL — light theme ── */
+    .ai-context-panel {
+      width: 35%;
+      flex-shrink: 0;
+      background: var(--white);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ai-context-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border-2);
+    }
+    .ai-context-logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .ai-context-logo-icon {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, #2D6A4F, #52B788);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(82,183,136,0.3);
+    }
+    .ai-context-logo-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+    .ai-context-logo-tag {
+      font-size: 0.65rem;
+      color: var(--text-tertiary);
+      font-weight: 500;
+      margin-top: 1px;
+    }
+
+    /* DB selector */
+    .ai-db-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: all var(--t);
+    }
+    .ai-db-selector:hover { background: var(--green-05); border-color: rgba(45,106,79,0.3); }
+    .ai-db-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; box-shadow: 0 0 0 2px rgba(61,139,107,0.2); }
+    .ai-db-name { font-size: 0.8rem; font-weight: 600; color: var(--navy); flex: 1; }
+    .ai-db-sub  { font-size: 0.68rem; color: var(--text-tertiary); }
+
+    /* KPI tiles — 2×2 grid */
+    .ai-context-scores {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-2);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .ai-score-tile {
+      background: var(--bg);
+      border-radius: var(--r-lg);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all var(--t);
+      border: 1px solid transparent;
+    }
+    .ai-score-tile:hover { border-color: rgba(45,106,79,0.2); background: var(--green-05); }
+    .ai-score-tile.active { border-color: var(--green); background: var(--green-05); }
+    .ai-score-val { font-size: 1.3rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+    .ai-score-lbl { font-size: 0.62rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); margin-top: 3px; }
+    .ai-score-trend { font-size: 0.63rem; margin-top: 2px; }
+
+    /* Topic nav */
+    .ai-context-topics {
+      padding: 12px 14px 8px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .ai-context-topics::-webkit-scrollbar { width: 3px; }
+    .ai-context-topics::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .ai-topic-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 4px 4px 6px;
+    }
+    .ai-topic-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: var(--r-lg);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: all var(--t);
+      margin-bottom: 2px;
+      font-family: 'Inter', sans-serif;
+    }
+    .ai-topic-btn:hover { background: var(--bg-2); }
+    .ai-topic-btn.active { background: var(--green-05); }
+    .ai-topic-icon {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .ai-topic-text { flex: 1; }
+    .ai-topic-name { font-size: 0.8rem; font-weight: 600; color: var(--navy); }
+    .ai-topic-desc { font-size: 0.68rem; color: var(--text-tertiary); margin-top: 1px; }
+    .ai-topic-badge {
+      font-size: 0.62rem; font-weight: 700;
+      padding: 2px 7px; border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Context footer */
+    .ai-context-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border-2);
+    }
+    .ai-back-btn {
+      display: flex; align-items: center; gap: 8px;
+      text-decoration: none;
+      color: var(--text-tertiary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: var(--r-lg);
+      transition: all var(--t);
+    }
+    .ai-back-btn:hover { background: var(--bg-2); color: var(--navy); }
+
+    /* ── RIGHT CHAT AREA ── */
+    .ai-chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* Top bar */
+    .ai-chat-topbar {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .ai-chat-topbar-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #2D6A4F, #52B788);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .ai-chat-topbar h1 {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+      flex: 1;
+    }
+    .ai-topbar-sub {
+      font-size: 0.72rem;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ai-model-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-full);
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .ai-model-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #52B788;
+      animation: pulse-green 2s infinite;
+    }
+    @keyframes pulse-green {
+      0%,100% { box-shadow: 0 0 0 0 rgba(82,183,136,0.4); }
+      50%      { box-shadow: 0 0 0 4px rgba(82,183,136,0); }
+    }
+
+    .ai-clear-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      display: flex; align-items: center; gap: 5px;
+      transition: all var(--t);
+      font-family: 'Inter', sans-serif;
+      text-decoration: none;
+    }
+    .ai-clear-btn:hover { border-color: var(--crit-border); color: var(--crit); background: var(--crit-bg); }
+
+    /* ── WELCOME SCREEN ── */
+    .ai-welcome {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px 0;
+      overflow-y: auto;
+    }
+    .ai-welcome.hidden { display: none; }
+
+    .ai-welcome-orb {
+      width: 72px; height: 72px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #2D6A4F, #52B788);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 36px rgba(82,183,136,0.28);
+      position: relative;
+    }
+    .ai-welcome-orb::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 26px;
+      border: 1.5px solid rgba(82,183,136,0.22);
+      animation: orbRing 3s ease-in-out infinite;
+    }
+    @keyframes orbRing {
+      0%,100% { opacity: 0.6; transform: scale(1); }
+      50%      { opacity: 1;   transform: scale(1.04); }
+    }
+
+    .ai-welcome h2 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .ai-welcome-sub {
+      font-size: 0.85rem;
+      color: var(--text-tertiary);
+      text-align: center;
+      max-width: 440px;
+      line-height: 1.65;
+      margin-bottom: 32px;
+    }
+
+    /* Starter prompt grid */
+    .ai-starter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 600px;
+      margin-bottom: 28px;
+    }
+    .ai-starter-card {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: left;
+      font-family: 'Inter', sans-serif;
+    }
+    .ai-starter-card:hover {
+      border-color: #52B788;
+      box-shadow: 0 4px 16px rgba(82,183,136,0.15);
+      transform: translateY(-2px);
+    }
+    .ai-starter-card-icon { font-size: 18px; margin-bottom: 8px; display: block; }
+    .ai-starter-card-title { font-size: 0.82rem; font-weight: 700; color: var(--navy); margin-bottom: 3px; }
+    .ai-starter-card-desc { font-size: 0.72rem; color: var(--text-tertiary); line-height: 1.5; }
+
+    /* ── MESSAGES AREA ── */
+    .ai-messages-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 24px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+    }
+    .ai-messages-wrap.visible { display: flex; }
+    .ai-messages-wrap::-webkit-scrollbar { width: 5px; }
+    .ai-messages-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .ai-msg-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      max-width: 780px;
+    }
+    .ai-msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
+    .ai-msg-row.bot  { align-self: flex-start; }
+
+    .ai-msg-avatar-lg {
+      width: 32px; height: 32px;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .ai-msg-row.bot  .ai-msg-avatar-lg { background: linear-gradient(135deg,#2D6A4F,#52B788); color: #fff; }
+    .ai-msg-row.user .ai-msg-avatar-lg { background: var(--bg-3); color: var(--text-secondary); font-size: 0.65rem; font-weight: 700; }
+
+    .ai-msg-content { flex: 1; }
+    .ai-msg-sender {
+      font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-muted); margin-bottom: 5px;
+    }
+    .ai-msg-row.user .ai-msg-sender { text-align: right; }
+
+    .ai-msg-bubble {
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.85rem;
+      line-height: 1.7;
+      word-break: break-word;
+    }
+    .ai-msg-row.bot .ai-msg-bubble {
+      background: var(--white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-2);
+      border-top-left-radius: 4px;
+      box-shadow: var(--shadow-xs);
+    }
+    .ai-msg-row.user .ai-msg-bubble {
+      background: linear-gradient(135deg, #2D6A4F, #40916C);
+      color: #fff;
+      border-top-right-radius: 4px;
+    }
+    .ai-msg-bubble code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      background: rgba(45,106,79,0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #2D6A4F;
+    }
+    .ai-msg-row.user .ai-msg-bubble code { background: rgba(255,255,255,0.2); color: #fff; }
+    .ai-msg-time { font-size: 0.65rem; color: var(--text-muted); margin-top: 5px; }
+    .ai-msg-row.user .ai-msg-time { text-align: right; }
+
+    /* Typing indicator */
+    .ai-typing-row { display: flex; gap: 12px; align-items: flex-start; align-self: flex-start; }
+    .ai-typing-bubble {
+      background: var(--white);
+      border: 1px solid var(--border-2);
+      border-radius: 14px; border-top-left-radius: 4px;
+      padding: 14px 16px;
+      display: flex; gap: 5px; align-items: center;
+      box-shadow: var(--shadow-xs);
+    }
+    .ai-typing-bubble span {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #52B788;
+      animation: aiDot 1.3s infinite ease-in-out;
+    }
+    .ai-typing-bubble span:nth-child(2) { animation-delay: 0.18s; }
+    .ai-typing-bubble span:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes aiDot {
+      0%,80%,100% { transform: scale(0.55); opacity: 0.35; }
+      40%          { transform: scale(1);    opacity: 1; }
+    }
+
+    /* ── INPUT AREA ── */
+    .ai-input-zone {
+      padding: 16px 24px 20px;
+      background: var(--white);
+      border-top: 1px solid var(--border-2);
+      flex-shrink: 0;
+    }
+    .ai-input-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 10px 10px 16px;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .ai-input-box:focus-within {
+      border-color: #52B788;
+      box-shadow: 0 0 0 3px rgba(82,183,136,0.12);
+      background: var(--white);
+    }
+    .ai-textarea {
+      flex: 1; border: none; background: transparent;
+      font-size: 0.87rem; font-family: 'Inter', sans-serif;
+      color: var(--text-primary); resize: none; outline: none;
+      line-height: 1.55; max-height: 200px; min-height: 60px; padding: 4px 0;
+    }
+    .ai-textarea::placeholder { color: var(--text-muted); }
+
+    .ai-input-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .ai-attach-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: none;
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; transition: all var(--t);
+    }
+    .ai-attach-btn:hover { background: var(--bg-2); color: var(--text-secondary); }
+
+    .ai-send-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #2D6A4F, #40916C);
+      color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; transition: all var(--t);
+      box-shadow: 0 2px 8px rgba(45,106,79,0.3);
+    }
+    .ai-send-btn:hover { opacity: 0.88; transform: scale(1.05); }
+    .ai-send-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    .ai-input-footer {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      margin-top: 8px; padding: 0 4px;
+    }
+    .ai-input-hint { font-size: 0.68rem; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+    .ai-kbd {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: 4px; padding: 1px 5px;
+      font-size: 0.62rem; font-weight: 600;
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Quick topic pills */
+    .ai-quick-pills { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+    .ai-pill {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: var(--r-full); padding: 5px 13px;
+      font-size: 0.73rem; font-weight: 600;
+      color: var(--text-secondary); cursor: pointer;
+      transition: all var(--t); font-family: 'Inter', sans-serif; white-space: nowrap;
+    }
+    .ai-pill:hover { background: rgba(82,183,136,0.06); border-color: rgba(82,183,136,0.4); color: #2D6A4F; }
+
+    /* ── MOBILE ── */
+    @media (max-width: 900px) { .ai-context-panel { display: none; } }
+    @media (max-width: 600px) {
+      .ai-chat-topbar { padding: 0 14px; }
+      .ai-welcome { padding: 24px 14px 0; }
+      .ai-starter-grid { grid-template-columns: 1fr; }
+      .ai-messages-wrap { padding: 16px 14px; }
+      .ai-input-zone { padding: 12px 14px 16px; }
+    }
+
+  </style>
+</head>
+<body>
+<div class="ai-page">
+
+  <!-- ══════════════════════════════
+       LEFT CONTEXT PANEL — Thor
+  ═══════════════════════════════════ -->
+  <div class="ai-context-panel">
+
+    <div class="ai-context-header">
+      <!-- Logo -->
+      <div class="ai-context-logo">
+        <a href="thor-askdb" style="display:flex;align-items:center;gap:9px;text-decoration:none;">
+          <div class="ai-context-logo-icon"><i class="fas fa-chart-line" style="color:#fff;font-size:13px;"></i></div>
+          <div>
+            <div class="ai-context-logo-name">Thor</div>
+            <div class="ai-context-logo-tag">Business Insights AI</div>
+          </div>
+        </a>
+      </div>
+
+    </div>
+
+    <!-- KPI tiles -->
+    <div class="ai-context-scores">
+      <div class="ai-score-tile" onclick="askAbout('What is our total revenue this month compared to last month and last year?')">
+        <div class="ai-score-val" style="color:var(--green);">$2.4M</div>
+        <div class="ai-score-lbl">Revenue MTD</div>
+        <div class="ai-score-trend" style="color:var(--green);">↑12% vs last mo</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('How many orders this month and what is the average order value?')">
+        <div class="ai-score-val" style="color:var(--green);">8,341</div>
+        <div class="ai-score-lbl">Orders MTD</div>
+        <div class="ai-score-trend" style="color:var(--green);">↑7% vs last mo</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('What is our customer retention rate and how many customers churned this month?')">
+        <div class="ai-score-val" style="color:#f59e0b;">73%</div>
+        <div class="ai-score-lbl">Retention</div>
+        <div class="ai-score-trend" style="color:var(--crit);">↓4pts vs last mo</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('What are our top selling products and how many active SKUs do we have?')">
+        <div class="ai-score-val" style="color:var(--green);">142</div>
+        <div class="ai-score-lbl">Active SKUs</div>
+        <div class="ai-score-trend">→ stable</div>
+      </div>
+    </div>
+
+    <!-- Topic nav -->
+    <div class="ai-context-topics">
+      <div class="ai-topic-label">Ask about</div>
+
+      <button class="ai-topic-btn active" id="topic-revenue" onclick="setTopic(this,'What is our total revenue this month broken down by product category? How does it compare to last month?')">
+        <div class="ai-topic-icon" style="background:rgba(82,183,136,0.15);color:#52B788;"><i class="fas fa-dollar-sign"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Revenue</div>
+          <div class="ai-topic-desc">Monthly breakdown & trends</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(82,183,136,0.2);color:#52B788;">↑12%</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-products" onclick="setTopic(this,'What are our top 10 most popular products by orders placed this month? Show me units sold and revenue per product.')">
+        <div class="ai-topic-icon" style="background:rgba(245,158,11,0.15);color:#f59e0b;"><i class="fas fa-trophy"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Top Products</div>
+          <div class="ai-topic-desc">Best sellers by units & revenue</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(245,158,11,0.18);color:#f59e0b;">Hot</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-customers" onclick="setTopic(this,'Who are our top 10 customers by spend this month? What is their order frequency and average order value?')">
+        <div class="ai-topic-icon" style="background:rgba(59,130,246,0.12);color:#3b82f6;"><i class="fas fa-users"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Top Customers</div>
+          <div class="ai-topic-desc">Highest-value accounts</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-churn" onclick="setTopic(this,'Which customers have not placed an order in the last 60 days who were previously active? How many are at risk of churning?')">
+        <div class="ai-topic-icon" style="background:rgba(239,68,68,0.1);color:#ef4444;"><i class="fas fa-user-minus"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Churn Risk</div>
+          <div class="ai-topic-desc">Lapsed buyers, re-engagement</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(239,68,68,0.1);color:#ef4444;">Alert</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-orders" onclick="setTopic(this,'What is our order volume trend over the last 90 days? Are there any unusual spikes or drops?')">
+        <div class="ai-topic-icon" style="background:rgba(99,102,241,0.1);color:#6366f1;"><i class="fas fa-shopping-cart"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Order Trends</div>
+          <div class="ai-topic-desc">Volume & AOV over 90 days</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-categories" onclick="setTopic(this,'Which product categories are growing fastest compared to last quarter?')">
+        <div class="ai-topic-icon" style="background:rgba(16,185,129,0.1);color:#10b981;"><i class="fas fa-chart-bar"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Categories</div>
+          <div class="ai-topic-desc">Quarter-over-quarter growth</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-inventory" onclick="setTopic(this,'Which products are running low on inventory or have had fulfillment delays in the last 30 days?')">
+        <div class="ai-topic-icon" style="background:rgba(245,158,11,0.1);color:#d97706;"><i class="fas fa-boxes"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Inventory & Supply</div>
+          <div class="ai-topic-desc">Stock levels & fulfillment</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-forecast" onclick="setTopic(this,'Based on the last 6 months of order data, what is the projected revenue for next month?')">
+        <div class="ai-topic-icon" style="background:rgba(82,183,136,0.12);color:#52B788;"><i class="fas fa-chart-line"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Revenue Forecast</div>
+          <div class="ai-topic-desc">6-month trend projection</div>
+        </div>
+      </button>
+
+    </div>
+
+    <!-- Menu -->
+    <div class="ai-context-footer">
+      <a href="thor-askdb" class="ai-back-btn">
+        <i class="fas fa-bars" style="font-size:11px;"></i> Menu</a>
+    </div>
+  </div><!-- /context panel -->
+
+
+  <!-- ══════════════════════════════
+       RIGHT CHAT AREA
+  ═══════════════════════════════════ -->
+  <div class="ai-chat-area">
+
+    <!-- Top bar -->
+    <div class="ai-chat-topbar">
+      <div class="ai-chat-topbar-icon">
+        <i class="fas fa-robot" style="color:#fff;font-size:15px;"></i>
+      </div>
+      <div class="thor-db-dropdown" id="thorDbDropdown">
+        <button class="thor-db-trigger" onclick="toggleDbDropdown()" aria-haspopup="true" style="background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0;font-family:'Inter',sans-serif;">
+          <span class="thor-db-trigger-dot" style="background:#22c55e;box-shadow:0 0 0 2px rgba(34,197,94,0.2);"></span>
+          <div>
+            <div class="thor-topbar-title" style="font-size:0.96rem;font-weight:800;color:var(--navy);letter-spacing:-0.02em;">Shopping DB</div>
+          </div>
+          <i class="fas fa-chevron-down thor-db-chevron" style="font-size:10px;color:var(--text-muted);margin-left:2px;"></i>
+        </button>
+        <div class="thor-db-menu" id="thorDbMenu">
+          <a href="thor-talk2db" class="thor-db-item active">
+            <span class="thor-db-item-dot" style="background:#22c55e;"></span>
+            <span>Shopping DB</span>
+          </a>
+          <a href="thor-talk2db-logistics" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+            <span>Logistics Co DB</span>
+          </a>
+          <a href="thor-talk2db-realestate" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#8b5cf6;"></span>
+            <span>Real Estate DB</span>
+          </a>
+          <a href="thor-talk2db-ib" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+            <span>Investment Banking DB</span>
+          </a>
+          <a href="thor-talk2db-vc" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#10b981;"></span>
+            <span>Venture Capital DB</span>
+          </a>
+          <a href="thor-talk2db-gsv" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#10b981;"></span>
+            <span>Golden Section VC</span>
+          </a>
+          <a href="thor-talk2db-portcos" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#06b6d4;"></span>
+            <span>GSV PortCos Performance</span>
+          </a>
+        </div>
+      </div>
+        <i class="fas fa-compress-alt"></i>
+      </a>
+      <a href="thor-dashboard" class="btn3 btn3-ghost btn3-sm" style="text-decoration:none;display:flex;align-items:center;gap:6px;">
+        <i class="fas fa-chart-bar"></i> Dashboard
+      </a>
+      <div style="flex:1;"></div>
+      <div class="demo-pill" title="Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+      <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+      <div class="mod-toggle">
+        <a class="mod-btn" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+        <a class="mod-btn active-thor" href="thor-talk2db" style="text-decoration:none;">Thor</a>
+      </div>
+    </div>
+
+    <!-- Welcome screen -->
+    <div class="ai-welcome" id="aiWelcome">
+      <h2>What do you want to know<br>about your business?</h2>
+      <p class="ai-welcome-sub">I have full context of your Shopping DB — 1.2M rows, live sales data, customer behavior, and product performance. Ask me anything in plain English.</p>
+
+      <!-- Generate Dashboard CTA -->
+      <div style="margin-bottom:20px;padding:14px 18px;background:linear-gradient(135deg,rgba(64,145,108,0.08),rgba(64,145,108,0.03));border:1.5px solid rgba(64,145,108,0.25);border-radius:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <div style="font-size:28px;line-height:1;flex-shrink:0;">📊</div>
+        <div style="flex:1;min-width:160px;">
+          <div style="font-size:0.88rem;font-weight:700;color:var(--navy);">Generate Pre-set Dashboard</div>
+          <div style="font-size:0.73rem;color:var(--text-secondary);margin-top:2px;">Run all business metrics — revenue, customers, products, regional & forecast — in one click.</div>
+        </div>
+        <a href="thor-query-running" class="btn3 btn3-ghost btn3-sm" style="flex-shrink:0;border-color:rgba(64,145,108,0.4);color:#2D6A4F;white-space:nowrap;"><i class="fas fa-play-circle"></i> Generate Dashboard</a>
+      </div>
+
+      <div class="ai-starter-grid">
+        <button class="ai-starter-card" onclick="sendMsg('What are our top 10 best-selling products this month by units sold and revenue?')">
+          <span class="ai-starter-card-icon">🏆</span>
+          <div class="ai-starter-card-title">Top-selling products</div>
+          <div class="ai-starter-card-desc">Best sellers by units and revenue this month</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('How does this month\'s revenue compare to last month and the same month last year?')">
+          <span class="ai-starter-card-icon">📈</span>
+          <div class="ai-starter-card-title">Revenue this month vs. last</div>
+          <div class="ai-starter-card-desc">Month-over-month and year-over-year comparison</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which customers have not placed an order in 60+ days? How many are at churn risk?')">
+          <span class="ai-starter-card-icon">⚠️</span>
+          <div class="ai-starter-card-title">Customers at churn risk</div>
+          <div class="ai-starter-card-desc">Lapsed buyers and re-engagement opportunity</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Who are our top 10 customers by total spend this quarter? What is their average order value?')">
+          <span class="ai-starter-card-icon">👑</span>
+          <div class="ai-starter-card-title">Top customers by spend</div>
+          <div class="ai-starter-card-desc">Highest-value accounts this quarter</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which product categories are growing fastest compared to last quarter?')">
+          <span class="ai-starter-card-icon">🚀</span>
+          <div class="ai-starter-card-title">Fastest-growing categories</div>
+          <div class="ai-starter-card-desc">Quarter-over-quarter category momentum</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is our average order value trend over the last 6 months? Is it going up or down?')">
+          <span class="ai-starter-card-icon">🛒</span>
+          <div class="ai-starter-card-title">Average order value trend</div>
+          <div class="ai-starter-card-desc">AOV movement over the last 6 months</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="ai-messages-wrap" id="aiMessages"></div>
+
+    <!-- Input zone -->
+    <div class="ai-input-zone">
+      <div class="ai-quick-pills" id="aiQuickPills">
+        <button class="ai-pill" onclick="sendMsg('Show me revenue by product category this month.')">💰 Revenue by category</button>
+        <button class="ai-pill" onclick="sendMsg('Which products had the most orders this week?')">📦 Top ordered products</button>
+        <button class="ai-pill" onclick="sendMsg('How many new customers signed up this month?')">🧑 New customers</button>
+        <button class="ai-pill" onclick="sendMsg('What is the repeat purchase rate this quarter?')">🔄 Repeat purchase rate</button>
+        <button class="ai-pill" onclick="sendMsg('Which regions have the highest order volume this month?')">🗺️ Top regions</button>
+      </div>
+      <div class="ai-input-box">
+        <textarea id="aiTextarea" class="ai-textarea" rows="3"
+          placeholder="Ask anything about your business — sales, customers, products, trends, forecasts…"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <div class="ai-input-actions">
+          <button class="ai-attach-btn" title="Attach context"><i class="fas fa-paperclip"></i></button>
+          <button class="ai-send-btn" id="aiSendBtn" onclick="sendFromInput()" aria-label="Send">
+            <i class="fas fa-paper-plane" style="font-size:13px;margin-left:1px;"></i>
+          </button>
+        </div>
+      </div>
+      <div class="ai-input-footer">
+        <div class="ai-input-hint">
+          Press <span class="ai-kbd">Enter</span> to send &nbsp;·&nbsp; <span class="ai-kbd">Shift+Enter</span> for new line
+        </div>
+        <div style="font-size:0.65rem;color:var(--text-muted);">
+          <i class="fas fa-lock" style="font-size:9px;"></i> Answers drawn from your live Shopping DB data
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /chat area -->
+</div><!-- /ai-page -->
+
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   BUSINESS RESPONSE LIBRARY
+═══════════════════════════════════════════════════════════ */
+const RESPONSES = {
+
+  top_products: `Here are your <strong>top 10 best-selling products this month</strong> by units sold:<br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Product</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Units</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Revenue</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Wireless Noise-Cancelling Headphones</td><td style="text-align:right;font-weight:600;">1,842</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$276,300</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">USB-C Hub 7-in-1</td><td style="text-align:right;font-weight:600;">1,430</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$100,100</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Ergonomic Office Chair</td><td style="text-align:right;font-weight:600;">987</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$394,800</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Smart Watch Series 5</td><td style="text-align:right;font-weight:600;">921</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$276,300</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Portable Standing Desk</td><td style="text-align:right;font-weight:600;">744</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$185,256</td></tr>
+</table>
+<strong>💡 Insight:</strong> Headphones lead on volume but the Ergonomic Chair has the highest revenue per unit ($400 avg). Electronics account for 58% of total units but Furniture drives 41% of revenue. Consider bundling the Chair + Headphones — they frequently appear together in the same customer's order history.`,
+
+  revenue: `<strong>Revenue Comparison — This Month vs. Prior Periods</strong><br><br>
+<strong>📊 February 2026</strong><br>
+Total Revenue: <strong style="color:#2D6A4F;font-size:1.05rem;">$2,412,340</strong> &nbsp;·&nbsp; Orders: <strong>8,341</strong> &nbsp;·&nbsp; AOV: <strong>$289</strong><br><br>
+<strong>vs. January 2026 (Month-over-Month)</strong><br>
+Revenue: $2,153,200 → $2,412,340 &nbsp;<strong style="color:#2D6A4F;">↑ +12.0%</strong><br>
+Orders: 7,812 → 8,341 &nbsp;<strong style="color:#2D6A4F;">↑ +6.8%</strong><br>
+AOV: $276 → $289 &nbsp;<strong style="color:#2D6A4F;">↑ +4.7%</strong><br><br>
+<strong>vs. February 2025 (Year-over-Year)</strong><br>
+Revenue: $1,840,100 → $2,412,340 &nbsp;<strong style="color:#2D6A4F;">↑ +31.1%</strong><br>
+Orders: 6,200 → 8,341 &nbsp;<strong style="color:#2D6A4F;">↑ +34.5%</strong><br>
+AOV: $297 → $289 &nbsp;<strong style="color:#ef4444;">↓ -2.7%</strong><br><br>
+<strong>💡 Insight:</strong> Strong MoM and YoY growth, but AOV is slightly down year-over-year — worth monitoring. The revenue increase is volume-driven, not price-driven. Electronics and Furniture are the two categories driving the YoY lift.`,
+
+  churn: `<strong>Customers at Churn Risk — No Order in 60+ Days</strong><br><br>
+<strong>⚠️ Summary:</strong> <strong style="color:#ef4444;">1,284 customers</strong> have not placed an order in 60+ days and were active in the prior 90 days.<br><br>
+<strong>Segment breakdown:</strong><br>
+• <strong style="color:#ef4444;">90+ days lapsed</strong>: 612 customers (avg LTV $840) — high churn probability<br>
+• <strong style="color:#f59e0b;">60–89 days lapsed</strong>: 672 customers (avg LTV $610) — moderate risk, good re-engagement window<br><br>
+<strong>Top 5 at-risk accounts by historical spend:</strong><br>
+1. Apex Solutions Inc. — Last order 94 days ago · LTV $12,400<br>
+2. Meridian Group — Last order 87 days ago · LTV $9,870<br>
+3. NovaTech Partners — Last order 76 days ago · LTV $8,200<br>
+4. Cascade Retail LLC — Last order 91 days ago · LTV $7,650<br>
+5. Summit Enterprises — Last order 83 days ago · LTV $6,900<br><br>
+<strong>💡 Recommendation:</strong> The 60–89 day segment represents a $410K reactivation opportunity. A targeted win-back campaign (discount or free shipping) typically recovers 18–22% of lapsed customers at this stage.`,
+
+  top_customers: `<strong>Top 10 Customers by Total Spend — Q1 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Customer</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Total Spend</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Orders</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">AOV</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Apex Solutions Inc.</td><td style="text-align:right;color:#2D6A4F;font-weight:700;">$48,200</td><td style="text-align:right;">14</td><td style="text-align:right;">$3,443</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">TechForward LLC</td><td style="text-align:right;color:#2D6A4F;font-weight:700;">$41,700</td><td style="text-align:right;">19</td><td style="text-align:right;">$2,195</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Meridian Group</td><td style="text-align:right;color:#2D6A4F;font-weight:700;">$38,900</td><td style="text-align:right;">11</td><td style="text-align:right;">$3,536</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">NovaTech Partners</td><td style="text-align:right;color:#2D6A4F;font-weight:700;">$32,400</td><td style="text-align:right;">22</td><td style="text-align:right;">$1,473</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Summit Enterprises</td><td style="text-align:right;color:#2D6A4F;font-weight:700;">$27,800</td><td style="text-align:right;">8</td><td style="text-align:right;">$3,475</td></tr>
+</table>
+<strong>💡 Insight:</strong> Your top 10 customers represent 31% of total Q1 revenue despite being only 0.4% of your active customer base — classic power-law distribution. Consider a dedicated account management program for accounts spending $25K+/quarter.`,
+
+  categories: `<strong>Fastest-Growing Product Categories — Q4 2025 vs Q1 2026</strong><br><br>
+🚀 <strong style="color:#2D6A4F;">Home Office (+38%)</strong> — $412K → $568K. Ergonomic chairs, standing desks, and monitor arms driving the surge. New remote work policy announcements from 3 enterprise accounts coincide with the spike.<br><br>
+📱 <strong style="color:#2D6A4F;">Wearables (+24%)</strong> — $198K → $246K. Smart watches and fitness trackers up. Holiday gifting tail still running into January.<br><br>
+🎧 <strong style="color:#2D6A4F;">Audio (+19%)</strong> — $231K → $275K. Noise-cancelling headphones remain strongest SKU in the portfolio.<br><br>
+⬇️ <strong style="color:#ef4444;">Peripherals (-8%)</strong> — $187K → $172K. Mouse/keyboard combos slowing; commodity pressure from Amazon pricing.<br><br>
+<strong>💡 Insight:</strong> Home Office has the highest gross margin in the portfolio (42% vs. 28% blended). Doubling down on this category with a dedicated landing page and email campaign could add $80–120K in incremental Q2 revenue.`,
+
+  aov: `<strong>Average Order Value Trend — Last 6 Months</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Month</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">AOV</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Change</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">September 2025</td><td style="text-align:right;font-weight:600;">$274</td><td style="text-align:right;color:var(--text-muted);">baseline</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">October 2025</td><td style="text-align:right;font-weight:600;">$268</td><td style="text-align:right;color:#ef4444;">↓ -2.2%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">November 2025</td><td style="text-align:right;font-weight:600;">$312</td><td style="text-align:right;color:#2D6A4F;">↑ +16.4%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">December 2025</td><td style="text-align:right;font-weight:600;">$341</td><td style="text-align:right;color:#2D6A4F;">↑ +9.3%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">January 2026</td><td style="text-align:right;font-weight:600;">$276</td><td style="text-align:right;color:#ef4444;">↓ -19.1%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">February 2026</td><td style="text-align:right;font-weight:600;">$289</td><td style="text-align:right;color:#2D6A4F;">↑ +4.7%</td></tr>
+</table>
+<strong>💡 Insight:</strong> Nov–Dec spike is holiday-driven (gift bundles and bulk orders). The January drop is normal post-holiday normalization. February's recovery is healthy. The underlying trend (ex-holiday) is flat — suggesting bundling and upsell strategies could move this metric meaningfully.`,
+
+  revenue_category: `<strong>Revenue by Product Category — February 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Category</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Revenue</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Share</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">vs. Jan</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🖥️ Home Office</td><td style="text-align:right;font-weight:600;">$568,200</td><td style="text-align:right;">23.6%</td><td style="text-align:right;color:#2D6A4F;">↑ +38%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🎧 Audio</td><td style="text-align:right;font-weight:600;">$394,100</td><td style="text-align:right;">16.3%</td><td style="text-align:right;color:#2D6A4F;">↑ +19%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">📱 Wearables</td><td style="text-align:right;font-weight:600;">$298,400</td><td style="text-align:right;">12.4%</td><td style="text-align:right;color:#2D6A4F;">↑ +24%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">💻 Laptops & Tablets</td><td style="text-align:right;font-weight:600;">$412,800</td><td style="text-align:right;">17.1%</td><td style="text-align:right;color:#2D6A4F;">↑ +6%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🖱️ Peripherals</td><td style="text-align:right;font-weight:600;">$172,100</td><td style="text-align:right;">7.1%</td><td style="text-align:right;color:#ef4444;">↓ -8%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🔌 Accessories</td><td style="text-align:right;font-weight:600;">$566,740</td><td style="text-align:right;">23.5%</td><td style="text-align:right;color:#2D6A4F;">↑ +11%</td></tr>
+</table>
+<strong>💡 Insight:</strong> Home Office and Audio together account for 40% of revenue and are both growing. Peripherals is the only declining category — monitor for further erosion.`,
+
+  new_customers: `<strong>New Customer Acquisition — February 2026</strong><br><br>
+New customers this month: <strong style="color:#2D6A4F;font-size:1.1rem;">847</strong><br>
+vs. January 2026: 791 &nbsp;<strong style="color:#2D6A4F;">↑ +7.1%</strong><br>
+vs. February 2025: 612 &nbsp;<strong style="color:#2D6A4F;">↑ +38.4%</strong><br><br>
+<strong>Acquisition by channel:</strong><br>
+• Organic Search: 312 (36.8%)<br>
+• Paid Ads: 248 (29.3%)<br>
+• Referral: 187 (22.1%)<br>
+• Direct: 100 (11.8%)<br><br>
+<strong>New customer quality:</strong><br>
+• Avg first order value: $198 (vs. $289 blended AOV — lower entry point is normal)<br>
+• 30-day repeat rate: 24% — above industry benchmark of 18–20%<br><br>
+<strong>💡 Insight:</strong> Referral channel converts at highest AOV ($241). Consider a formal referral program — current referrals are organic, suggesting strong product satisfaction.`,
+
+  repeat_rate: `<strong>Repeat Purchase Rate — Q1 2026</strong><br><br>
+Overall repeat rate (2+ orders): <strong style="color:#2D6A4F;font-size:1.1rem;">68.4%</strong> of customers who ordered in Q4 2025 placed another order in Q1 2026.<br><br>
+<strong>By cohort:</strong><br>
+• Customers with 1 prior order: 41% repeat rate<br>
+• Customers with 2–4 prior orders: 71% repeat rate<br>
+• Customers with 5+ prior orders: 94% repeat rate<br><br>
+<strong>By category of first purchase:</strong><br>
+• Home Office buyers: 78% repeat within 90 days<br>
+• Audio buyers: 61% repeat within 90 days<br>
+• Wearables buyers: 52% repeat within 90 days<br><br>
+<strong>💡 Insight:</strong> The jump from 1-order to 2-order customers is the critical inflection point — 41% → 71% repeat rate. Every second purchase converts a trial customer into a loyal one. A targeted "second purchase" campaign (send at day 30 post-first-order) is high-ROI.`,
+
+  top_regions: `<strong>Order Volume by Region — February 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Region</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Orders</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Revenue</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">vs. Jan</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🌎 West Coast</td><td style="text-align:right;font-weight:600;">2,847</td><td style="text-align:right;color:#2D6A4F;">$821K</td><td style="text-align:right;color:#2D6A4F;">↑ +14%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🗽 Northeast</td><td style="text-align:right;font-weight:600;">2,312</td><td style="text-align:right;color:#2D6A4F;">$668K</td><td style="text-align:right;color:#2D6A4F;">↑ +9%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🤠 South Central</td><td style="text-align:right;font-weight:600;">1,876</td><td style="text-align:right;color:#2D6A4F;">$542K</td><td style="text-align:right;color:#2D6A4F;">↑ +18%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🌽 Midwest</td><td style="text-align:right;font-weight:600;">891</td><td style="text-align:right;color:#2D6A4F;">$257K</td><td style="text-align:right;color:#ef4444;">↓ -3%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🍊 Southeast</td><td style="text-align:right;font-weight:600;">415</td><td style="text-align:right;color:#2D6A4F;">$124K</td><td style="text-align:right;color:#2D6A4F;">↑ +5%</td></tr>
+</table>
+<strong>💡 Insight:</strong> South Central is the fastest-growing region (+18%) but still only 22% of West Coast volume — significant upside. Texas accounts for 71% of South Central revenue.`,
+
+  forecast: `<strong>Revenue Forecast — Next 3 Months</strong><br><br>
+Based on 6-month trailing data and current growth trajectory:<br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Month</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Forecast</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Range</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">March 2026</td><td style="text-align:right;font-weight:700;color:#2D6A4F;">$2.58M</td><td style="text-align:right;color:var(--text-muted);">$2.4M – $2.76M</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">April 2026</td><td style="text-align:right;font-weight:700;color:#2D6A4F;">$2.71M</td><td style="text-align:right;color:var(--text-muted);">$2.5M – $2.92M</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">May 2026</td><td style="text-align:right;font-weight:700;color:#2D6A4F;">$2.89M</td><td style="text-align:right;color:var(--text-muted);">$2.65M – $3.13M</td></tr>
+</table>
+<strong>Key assumptions:</strong> 8–10% MoM order growth continuation; Home Office category sustains 35%+ growth; no major supply chain disruptions.<br><br>
+<strong>💡 Upside scenario ($3.1M in March):</strong> If the South Central expansion continues and the Home Office bundle campaign launches on time, you could hit the upper range. The biggest revenue risk is the Peripherals decline accelerating.`
+};
+
+function getResponse(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('top') && (m.includes('product') || m.includes('sell') || m.includes('best seller'))) return RESPONSES.top_products;
+  if (m.includes('revenue') && (m.includes('category') || m.includes('categor'))) return RESPONSES.revenue_category;
+  if (m.includes('revenue') || m.includes('this month') || m.includes('compare') || m.includes('month-over') || m.includes('yoy') || m.includes('2.4m')) return RESPONSES.revenue;
+  if (m.includes('churn') || m.includes('lapsed') || m.includes('60') || m.includes('re-engag') || m.includes('inactive')) return RESPONSES.churn;
+  if (m.includes('top customer') || m.includes('highest') && m.includes('spend') || m.includes('best customer')) return RESPONSES.top_customers;
+  if (m.includes('categor') && (m.includes('grow') || m.includes('fastest') || m.includes('quarter'))) return RESPONSES.categories;
+  if (m.includes('aov') || m.includes('average order') || m.includes('order value')) return RESPONSES.aov;
+  if (m.includes('new customer') || m.includes('acquisition') || m.includes('sign up')) return RESPONSES.new_customers;
+  if (m.includes('repeat') || m.includes('retention') || m.includes('loyal')) return RESPONSES.repeat_rate;
+  if (m.includes('region') || m.includes('geographic') || m.includes('state') || m.includes('location')) return RESPONSES.top_regions;
+  if (m.includes('forecast') || m.includes('project') || m.includes('next month') || m.includes('predict')) return RESPONSES.forecast;
+  return `I've looked at your Shopping DB data for that question.<br><br>Based on your current state — $2.4M revenue MTD, 8,341 orders, 73% retention, 1.2M rows — here's what stands out:<br><br>• <strong>Revenue is strong</strong> (+12% MoM, +31% YoY) but AOV is slightly down year-over-year, suggesting growth is volume-driven.<br>• <strong>Home Office is your fastest-growing category</strong> at +38% — and it has the highest gross margin (42%) in your portfolio.<br>• <strong>Churn risk</strong>: 1,284 customers haven't ordered in 60+ days. This is a $410K reactivation opportunity.<br><br>What would you like to go deeper on?`;
+}
+
+/* ══════════════════════════════════════════════════════════
+   UI LOGIC
+═══════════════════════════════════════════════════════════ */
+let messageCount = 0;
+
+function getNow() {
+  const d = new Date();
+  return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+function appendMessage(role, html) {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-msg-row ' + role;
+
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.innerHTML = role === 'bot' ? '<i class="fas fa-robot"></i>' : 'IS';
+
+  const content = document.createElement('div');
+  content.className = 'ai-msg-content';
+
+  const sender = document.createElement('div');
+  sender.className = 'ai-msg-sender';
+  sender.textContent = role === 'bot' ? 'Thor AI' : 'Isaac Shi';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-msg-bubble';
+  bubble.innerHTML = html;
+
+  const time = document.createElement('div');
+  time.className = 'ai-msg-time';
+  time.textContent = getNow();
+
+  content.appendChild(sender);
+  content.appendChild(bubble);
+  content.appendChild(time);
+  row.appendChild(avatar);
+  row.appendChild(content);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+  return row;
+}
+
+function showTyping() {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-typing-row';
+  row.id = 'typingIndicator';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.style.background = 'linear-gradient(135deg,#2D6A4F,#52B788)';
+  avatar.style.color = '#fff';
+  avatar.innerHTML = '<i class="fas fa-robot"></i>';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-typing-bubble';
+  bubble.innerHTML = '<span></span><span></span><span></span>';
+
+  row.appendChild(avatar);
+  row.appendChild(bubble);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingIndicator');
+  if (t) t.remove();
+}
+
+function activateChatArea() {
+  if (messageCount === 0) {
+    document.getElementById('aiWelcome').classList.add('hidden');
+    document.getElementById('aiMessages').classList.add('visible');
+  }
+}
+
+function sendMsg(text) {
+  activateChatArea();
+  document.getElementById('aiQuickPills').style.display = 'none';
+  appendMessage('user', text);
+  messageCount++;
+  document.getElementById('aiSendBtn').disabled = true;
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    appendMessage('bot', getResponse(text));
+    document.getElementById('aiSendBtn').disabled = false;
+    document.getElementById('aiTextarea').focus();
+  }, 900 + Math.random() * 800);
+}
+
+function sendFromInput() {
+  const ta = document.getElementById('aiTextarea');
+  const val = ta.value.trim();
+  if (!val) return;
+  ta.value = '';
+  ta.style.height = '';
+  sendMsg(val);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFromInput(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function setTopic(btn, msg) {
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  sendMsg(msg);
+}
+
+function askAbout(msg) {
+  sendMsg(msg);
+  document.getElementById('aiTextarea').focus();
+}
+
+function clearChat() {
+  document.getElementById('aiMessages').innerHTML = '';
+  document.getElementById('aiMessages').classList.remove('visible');
+  document.getElementById('aiWelcome').classList.remove('hidden');
+  document.getElementById('aiQuickPills').style.display = 'flex';
+  messageCount = 0;
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('topic-revenue').classList.add('active');
+}
+
+window.addEventListener('load', () => {
+  document.getElementById('aiTextarea').focus();
+});
+
+function toggleDbDropdown() {
+  const dd = document.getElementById('thorDbDropdown');
+  dd.classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+  const dd = document.getElementById('thorDbDropdown');
+  if (dd && !dd.contains(e.target)) dd.classList.remove('open');
+});
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeDemoModal(); });
+</script>
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">You're currently exploring in <strong>Demo Mode</strong> with sample data.<br><br>To connect your real database and unlock live insights — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai"><i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+</body>
+</html>

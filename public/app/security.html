@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Security & Compliance — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <script src="sidebar.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+/* SECURITY mobile */
+.sec-stat-5  { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:16px; }
+.sec-2col    { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px; }
+.sec-heatmap-row { display:grid; grid-template-columns:100px repeat(6,1fr); gap:3px; }
+@media(max-width:1024px){
+  .sec-stat-5 { grid-template-columns:repeat(3,1fr); }
+}
+@media(max-width:900px){
+  .sec-stat-5 { grid-template-columns:repeat(3,1fr); }
+}
+@media(max-width:768px){
+  .sec-stat-5  { grid-template-columns:repeat(3,1fr); gap:8px; }
+  .sec-2col    { grid-template-columns:1fr; }
+  .sec-heatmap-wrap { overflow-x:auto; }
+  .sec-heatmap-row  { min-width:480px; }
+}
+@media(max-width:480px){
+  .sec-stat-5 { grid-template-columns:repeat(2,1fr); gap:8px; }
+  .sec-2col   { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<div class="ts-shell">
+  <!-- MOBILE SIDEBAR OVERLAY -->
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <aside class="ts-sidebar">
+    <div class="ts-logo-block"><a href="dashboard" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;"><div class="ts-logo-icon"><i class="fas fa-bolt"></i></div><div><div class="ts-logo-name">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div></a></div>
+    <nav class="ts-nav" id="mod-nav-ts">
+      <div class="ts-nav-section">Main</div>
+      <a href="dashboard" class="ts-nav-link"><span class="ico"><i class="fas fa-th-large"></i></span> Dashboard</a>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="scan-configure" class="ts-nav-link"><span class="ico"><i class="fas fa-bolt"></i></span> New Scan</a>
+      <a href="reports" class="ts-nav-link"><span class="ico"><i class="fas fa-chart-bar"></i></span> Reports</a>
+      <div class="ts-nav-section">Analysis</div>
+      <a href="erd" class="ts-nav-link"><span class="ico"><i class="fas fa-project-diagram"></i></span> ERD View</a>
+      <a href="normalization" class="ts-nav-link"><span class="ico"><i class="fas fa-layer-group"></i></span> Normalization</a>
+      <a href="schema" class="ts-nav-link"><span class="ico"><i class="fas fa-sitemap"></i></span> Schema Quality</a>
+      <a href="security" class="ts-nav-link active"><span class="ico"><i class="fas fa-shield-alt"></i></span> Security <span class="ts-nav-badge">3</span></a>
+      <a href="ai-readiness" class="ts-nav-link"><span class="ico"><i class="fas fa-robot"></i></span> AI Readiness</a>
+      <div class="ts-nav-section">Tools</div>
+      <a href="issues" class="ts-nav-link"><span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Issues <span class="ts-nav-badge">7</span></a>
+      <a href="history" class="ts-nav-link"><span class="ico"><i class="fas fa-history"></i></span> Scan History</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+    <div class="ts-sidebar-footer"><div class="ts-user-pill"><div class="ts-avatar">IS</div><div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div></div></div>
+  </aside>
+
+  <main class="ts-main">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button><div class="ts-breadcrumb"><a href="dashboard">Dashboard</a><span class="sep"><i class="fas fa-chevron-right"></i></span><strong>Security & Compliance</strong></div></div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="You are viewing sample data in Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <div class="ts-db-pill"><div class="ts-db-dot"></div> Production DB</div>
+        <div class="ts-icon-btn notif"><i class="fas fa-bell"></i></div>
+        <!-- Module toggle -->
+        <div class="mod-toggle">
+          <a class="mod-btn active-ts" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn" href="thor-talk2db" style="text-decoration:none;">Thor</a>
+        </div>
+      </div></div>
+
+
+    <div class="ts-body">
+      <div class="ts-page-hd">
+        <div>
+          <h1 class="ts-page-title">Security & Compliance</h1>
+          <p class="ts-page-sub">PII exposure · Encryption posture · RBAC · Audit logging · GDPR · SOC 2 · ISO 27001 · HIPAA</p></div>
+        <div class="ts-page-hd-r">
+          <span class="chip chip-high" style="padding:6px 12px;font-size:0.76rem;"><i class="fas fa-exclamation-triangle"></i> 3 Critical Findings</span>
+          <button class="btn3 btn3-ghost btn3-sm"><i class="fas fa-file-pdf"></i> Compliance Report</button></div>
+      </div>
+
+      <!-- KPI row -->
+      <div class="sec-stat-5">
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-orange"><i class="fas fa-shield-alt"></i></div>
+          <div class="ts-stat-label">Security Score</div>
+          <div class="ts-stat-val orange">61</div>
+          <div class="ts-stat-meta">/ 100 · Needs work</div></div>
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-red"><i class="fas fa-user-secret"></i></div>
+          <div class="ts-stat-label">PII Columns</div>
+          <div class="ts-stat-val red">47</div>
+          <div class="ts-stat-meta">Across 12 tables</div></div>
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-orange"><i class="fas fa-lock-open"></i></div>
+          <div class="ts-stat-label">Unencrypted PII</div>
+          <div class="ts-stat-val orange">18</div>
+          <div class="ts-stat-meta">At-rest exposure</div></div>
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-red"><i class="fas fa-file-alt"></i></div>
+          <div class="ts-stat-label">Audit Logging</div>
+          <div class="ts-stat-val red">32%</div>
+          <div class="ts-stat-meta">Table coverage</div></div>
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-orange"><i class="fas fa-users-cog"></i></div>
+          <div class="ts-stat-label">RBAC Issues</div>
+          <div class="ts-stat-val orange">6</div>
+          <div class="ts-stat-meta">Permission gaps</div>
+      </div></div>
+
+
+      <!-- Compliance scores + heat map -->
+      <div class="sec-2col">
+
+        <!-- Compliance framework scores -->
+        <div class="ts-card">
+          <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-certificate ci"></i> Compliance Framework Scores</div></div>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <!-- GDPR -->
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="font-size:0.86rem;font-weight:700;color:var(--navy);">GDPR</span>
+                  <span class="chip chip-high">64% — Needs Work</span></div>
+                <a href="#" style="font-size:0.72rem;color:var(--blue);font-weight:600;">Details</a></div>
+              <div class="ts-track"><div class="ts-fill orange animated-bar" style="--w:64%;width:64%;"></div></div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:3px;">2 open issues: PII exposure (Art.25) · Missing consent table (Art.7)</div></div>
+            <!-- SOC 2 -->
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="font-size:0.86rem;font-weight:700;color:var(--navy);">SOC 2 Type II</span>
+                  <span class="chip chip-med">71% — Partial</span></div>
+                <a href="#" style="font-size:0.72rem;color:var(--blue);font-weight:600;">Details</a></div>
+              <div class="ts-track"><div class="ts-fill gold animated-bar" style="--w:71%;width:71%;"></div></div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:3px;">3 open issues: Audit logging gaps · RBAC misconfig · Encryption at rest</div></div>
+            <!-- ISO 27001 -->
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="font-size:0.86rem;font-weight:700;color:var(--navy);">ISO 27001</span>
+                  <span class="chip chip-ok">Not targeted</span></div>
+    </div>
+              <div class="ts-track"><div class="ts-fill blue" style="width:0%;"></div></div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:3px;">Enable ISO 27001 in scan configuration to assess</div></div>
+            <!-- HIPAA -->
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="font-size:0.86rem;font-weight:700;color:var(--navy);">HIPAA</span>
+                  <span class="chip chip-ok">Not targeted</span></div>
+    </div>
+              <div class="ts-track"><div class="ts-fill blue" style="width:0%;"></div></div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:3px;">Enable HIPAA in scan configuration to assess</div>
+      </div></div>
+    </div>
+
+        <!-- Risk heat map -->
+        <div class="ts-card">
+          <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-th ci"></i> Risk Heat Map — PII × Security Control</div></div>
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:10px;">Tables (rows) × Security controls (cols) · Click cell for details</div>
+          <div class="sec-heatmap-wrap">
+          <!-- Column headers -->
+          <div class="sec-heatmap-row" style="margin-bottom:3px;">
+            <div></div>
+            <div style="font-size:0.6rem;text-align:center;color:var(--text-muted);font-weight:600;writing-mode:vertical-lr;transform:rotate(180deg);height:50px;padding-bottom:4px;">Encryption</div>
+            <div style="font-size:0.6rem;text-align:center;color:var(--text-muted);font-weight:600;writing-mode:vertical-lr;transform:rotate(180deg);height:50px;padding-bottom:4px;">Audit Log</div>
+            <div style="font-size:0.6rem;text-align:center;color:var(--text-muted);font-weight:600;writing-mode:vertical-lr;transform:rotate(180deg);height:50px;padding-bottom:4px;">RBAC</div>
+            <div style="font-size:0.6rem;text-align:center;color:var(--text-muted);font-weight:600;writing-mode:vertical-lr;transform:rotate(180deg);height:50px;padding-bottom:4px;">Masking</div>
+            <div style="font-size:0.6rem;text-align:center;color:var(--text-muted);font-weight:600;writing-mode:vertical-lr;transform:rotate(180deg);height:50px;padding-bottom:4px;">PW Hash</div>
+            <div style="font-size:0.6rem;text-align:center;color:var(--text-muted);font-weight:600;writing-mode:vertical-lr;transform:rotate(180deg);height:50px;padding-bottom:4px;">Backup</div></div>
+          <!-- Rows -->
+          <div id="heatmapGrid" style="display:flex;flex-direction:column;gap:3px;"></div></div><!-- /sec-heatmap-wrap -->
+          <!-- Legend -->
+          <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;">
+            <span style="display:flex;align-items:center;gap:4px;font-size:0.65rem;"><div style="width:10px;height:10px;border-radius:2px;background:var(--ok);"></div> Pass</span>
+            <span style="display:flex;align-items:center;gap:4px;font-size:0.65rem;"><div style="width:10px;height:10px;border-radius:2px;background:var(--med);"></div> Partial</span>
+            <span style="display:flex;align-items:center;gap:4px;font-size:0.65rem;"><div style="width:10px;height:10px;border-radius:2px;background:var(--crit);"></div> Fail</span>
+            <span style="display:flex;align-items:center;gap:4px;font-size:0.65rem;"><div style="width:10px;height:10px;border-radius:2px;background:var(--border);"></div> N/A</span></div>
+      </div></div>
+
+
+      <!-- PII exposure table -->
+      <div class="ts-card mb-16">
+        <div class="ts-card-header">
+          <div class="ts-card-title"><i class="fas fa-user-secret ci"></i> PII Column Exposure</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="chip chip-crit">18 unencrypted</span>
+            <button class="btn3 btn3-ghost btn3-sm"><i class="fas fa-filter"></i> Filter</button></div>
+    </div>
+        <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;"><table class="ts-table" style="min-width:560px;">
+          <thead><tr><th>Table</th><th>Column</th><th>PII Type</th><th>Encrypted at Rest</th><th>Masked</th><th>Compliance Risk</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="name-cell">customers</td>
+              <td class="font-mono" style="font-size:0.76rem;">email</td>
+              <td><span class="chip chip-high">Contact</span></td>
+              <td><span style="color:var(--crit);font-weight:700;font-size:0.78rem;"><i class="fas fa-times-circle"></i> No</span></td>
+              <td><span style="color:var(--crit);font-weight:700;font-size:0.78rem;"><i class="fas fa-times-circle"></i> No</span></td>
+              <td><span class="chip chip-crit">GDPR Art.25</span></td>
+              <td><a href="issues" class="btn3 btn3-blue btn3-sm">Remediate</a></td>
+            </tr>
+            <tr>
+              <td class="name-cell">customers</td>
+              <td class="font-mono" style="font-size:0.76rem;">phone</td>
+              <td><span class="chip chip-high">Contact</span></td>
+              <td><span style="color:var(--crit);font-weight:700;font-size:0.78rem;"><i class="fas fa-times-circle"></i> No</span></td>
+              <td><span style="color:var(--crit);font-weight:700;font-size:0.78rem;"><i class="fas fa-times-circle"></i> No</span></td>
+              <td><span class="chip chip-crit">GDPR Art.25</span></td>
+              <td><a href="issues" class="btn3 btn3-blue btn3-sm">Remediate</a></td>
+            </tr>
+            <tr>
+              <td class="name-cell">users</td>
+              <td class="font-mono" style="font-size:0.76rem;">password_hash</td>
+              <td><span class="chip chip-crit">Credential</span></td>
+              <td><span style="color:var(--ok);font-weight:700;font-size:0.78rem;"><i class="fas fa-check-circle"></i> Yes</span></td>
+              <td><span style="color:var(--ok);font-weight:700;font-size:0.78rem;"><i class="fas fa-check-circle"></i> Yes</span></td>
+              <td><span class="chip chip-ok">Compliant</span></td>
+              <td><span style="color:var(--text-muted);font-size:0.75rem;">—</span></td>
+            </tr>
+            <tr>
+              <td class="name-cell">payments</td>
+              <td class="font-mono" style="font-size:0.76rem;">card_last4</td>
+              <td><span class="chip chip-crit">Financial</span></td>
+              <td><span style="color:var(--ok);font-weight:700;font-size:0.78rem;"><i class="fas fa-check-circle"></i> Yes</span></td>
+              <td><span style="color:var(--med);font-weight:700;font-size:0.78rem;"><i class="fas fa-exclamation-circle"></i> Partial</span></td>
+              <td><span class="chip chip-med">PCI-DSS</span></td>
+              <td><a href="issues" class="btn3 btn3-ghost btn3-sm">Review</a></td>
+            </tr>
+            <tr>
+              <td class="name-cell">employees</td>
+              <td class="font-mono" style="font-size:0.76rem;">ssn</td>
+              <td><span class="chip chip-crit">Identity</span></td>
+              <td><span style="color:var(--crit);font-weight:700;font-size:0.78rem;"><i class="fas fa-times-circle"></i> No</span></td>
+              <td><span style="color:var(--crit);font-weight:700;font-size:0.78rem;"><i class="fas fa-times-circle"></i> No</span></td>
+              <td><span class="chip chip-crit">Critical</span></td>
+              <td><a href="issues" class="btn3 btn3-blue btn3-sm">Remediate</a></td>
+            </tr>
+          </tbody>
+        </table></div></div>
+
+      <!-- Radar chart + RBAC issues -->
+      <div class="grid-2" style="align-items:start;">
+        <div class="ts-card">
+          <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-spider ci"></i> Security Posture Radar</div></div>
+          <div style="position:relative;height:240px;"><canvas id="securityRadar"></canvas></div></div>
+        <div class="ts-card">
+          <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-users-cog ci"></i> RBAC & Access Control Issues</div></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="padding:10px 12px;border:1px solid var(--crit-border);border-radius:var(--r);background:var(--crit-bg);">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                <span style="font-weight:700;font-size:0.82rem;color:var(--navy);">Over-privileged role: analytics_user</span>
+                <span class="chip chip-crit">Critical</span></div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);">Role has SELECT on PII tables (customers, employees) without row-level security or masking.</div></div>
+            <div style="padding:10px 12px;border:1px solid var(--high-border);border-radius:var(--r);background:var(--high-bg);">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                <span style="font-weight:700;font-size:0.82rem;color:var(--navy);">Missing audit trail on payments</span>
+                <span class="chip chip-high">High</span></div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);">payments table has no INSERT/UPDATE triggers configured for compliance audit.</div></div>
+            <div style="padding:10px 12px;border:1px solid var(--high-border);border-radius:var(--r);background:var(--high-bg);">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                <span style="font-weight:700;font-size:0.82rem;color:var(--navy);">Public schema accessible by app role</span>
+                <span class="chip chip-high">High</span></div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);">app_user role has unrestricted SELECT on all tables in public schema via default privileges.</div></div>
+            <div style="padding:10px 12px;border:1px solid var(--med-border);border-radius:var(--r);background:var(--med-bg);">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                <span style="font-weight:700;font-size:0.82rem;color:var(--navy);">No row-level security on employees</span>
+                <span class="chip chip-med">Medium</span></div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);">HR data visible to all internal roles. RLS policy recommended to restrict by department.</div>
+      </div></div>
+    </div></div>
+    </div>
+
+  </main>
+</div>
+<script>
+// Security radar
+new Chart(document.getElementById('securityRadar').getContext('2d'),{
+  type:'radar',
+  data:{
+    labels:['PII Protection','Encryption','Audit Logging','RBAC / Access','Password Policy','Data Masking'],
+    datasets:[
+      {label:'Current',data:[45,62,32,55,80,38],borderColor:'#D4600A',backgroundColor:'rgba(212,96,10,0.1)',pointBackgroundColor:'#D4600A'},
+      {label:'Target',data:[90,90,90,90,90,90],borderColor:'rgba(27,108,168,0.3)',backgroundColor:'transparent',borderDash:[5,3],pointRadius:0}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{boxWidth:10,font:{size:11}}}},
+    scales:{r:{min:0,max:100,ticks:{font:{size:9},stepSize:25},grid:{color:'rgba(0,0,0,0.06)'},pointLabels:{font:{size:10}}}}
+  }
+});
+
+// Heatmap
+const tables=['customers','users','payments','employees','orders','audit_log'];
+const controls=[
+  [2,0,1,0,1,2],[0,1,0,0,0,2],[1,2,1,2,0,2],[0,0,0,0,0,2],[0,0,1,0,0,2],[2,2,2,2,2,2]
+];
+const colors = {0:'var(--crit)',1:'var(--med)',2:'var(--ok)'};
+const grid = document.getElementById('heatmapGrid');
+tables.forEach((t,i) => {
+  const row = document.createElement('div');
+  row.className='sec-heatmap-row'; row.style.alignItems='center';
+  row.innerHTML=`<div style="font-size:0.7rem;font-weight:600;font-family:monospace;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t}</div>`;
+  controls[i].forEach(v=>{
+    row.innerHTML+=`<div style="height:24px;border-radius:3px;background:${colors[v]};opacity:0.8;cursor:pointer;" title="${t}: ${['Fail','Partial','Pass'][v]}"></div>`;
+  });
+  grid.appendChild(row);
+});
+</script>
+
+<script>
+/* ── MOBILE SIDEBAR TOGGLE ── */
+function toggleSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if(btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+// Close sidebar on nav-link click (mobile)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.ts-nav-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+</script>
+
+<!-- ── DEMO MODE MODAL ── -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">
+      You're currently exploring ThunderScan in <strong>Demo Mode</strong> with sample data.<br><br>
+      To connect your real database and unlock live scanning, AI-powered insights, and full compliance reporting — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai">
+      <i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+<script>
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDemoModal();
+});
+// ── User dropdown ──
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('userDropdown');
+  dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+}
+document.addEventListener('click', () => {
+  const dd = document.getElementById('userDropdown');
+  if (dd) dd.style.display = 'none';
+});
+</script>
+</body>
+</html>

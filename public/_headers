@@ -1,0 +1,72 @@
+/app/dashboard
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/connections
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/connections-add
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/erd
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/normalization
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/schema
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/security
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/ai-readiness
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/history
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/issues
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/reports
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/settings
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/scan-configure
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/scan-running
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/thor-askdb
+  Cache-Control: no-store, no-cache, must-revalidate
+  CDN-Cache-Control: no-store
+/app/thor-logistics
+  Cache-Control: no-store, no-cache, must-revalidate
+  CDN-Cache-Control: no-store
+/app/thor-realestate
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/app/app.css
+  Cache-Control: no-store, no-cache, must-revalidate
+  Pragma: no-cache
+
+/static/*
+  Cache-Control: public, max-age=31536000, immutable

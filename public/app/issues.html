@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Issues — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <script src="sidebar.js" defer></script>
+  <style>
+    /* ── Issue summary stat cards ── */
+    .iss-stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; }
+    .iss-stat-card { background:var(--white); border:1px solid var(--border-2); border-radius:var(--r-lg); padding:14px 16px; display:flex; align-items:center; gap:12px; }
+    .iss-stat-icon { width:36px; height:36px; border-radius:var(--r-sm); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .iss-stat-val  { font-size:1.5rem; font-weight:800; line-height:1; letter-spacing:-0.03em; }
+    .iss-stat-lbl  { font-size:0.72rem; color:var(--text-muted); margin-top:2px; }
+
+    /* ── Filter bar ── */
+    .iss-filter-bar { display:flex; align-items:center; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+    .iss-search-wrap { position:relative; width:min(240px,100%); }
+    .iss-search-wrap .ts-input { padding-left:32px; }
+    .iss-search-wrap .iss-search-icon { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:12px; pointer-events:none; }
+
+    /* ── Issue rows ── */
+    .iss-list  { display:flex; flex-direction:column; }
+    .iss-item  { border-bottom:1px solid var(--border-2); transition:background var(--t); }
+    .iss-item:last-child { border-bottom:none; }
+    .iss-item.resolved { opacity:0.48; }
+
+    .iss-row { display:grid; grid-template-columns:90px 1fr 100px 80px 36px; gap:12px; align-items:center; padding:14px 18px; cursor:pointer; }
+    .iss-row:hover { background:var(--bg); }
+
+    .iss-title   { font-size:0.85rem; font-weight:700; color:var(--navy); line-height:1.35; }
+    .iss-meta    { font-size:0.73rem; color:var(--text-tertiary); margin-top:3px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .iss-impact  { font-size:0.72rem; color:var(--text-muted); text-align:right; }
+    .iss-fix-badge { font-size:0.64rem; white-space:nowrap; }
+    .iss-chevron { color:var(--text-muted); font-size:11px; transition:transform var(--t); justify-self:center; }
+
+    /* ── Expanded detail panel ── */
+    .iss-detail { display:none; padding:0 18px 18px; }
+    .iss-detail.open { display:block; }
+    .iss-detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
+    .iss-detail-box  { padding:12px 14px; border-radius:var(--r); font-size:0.78rem; color:var(--text-secondary); line-height:1.55; }
+    .iss-detail-box strong { color:var(--navy); }
+    .iss-code-lbl  { font-size:0.74rem; font-weight:700; color:var(--navy); margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+    .iss-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+    .iss-actions .spacer { margin-left:auto; }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .iss-stat-grid { grid-template-columns:repeat(2,1fr); }
+    }
+    @media (max-width: 768px) {
+      .iss-stat-grid { grid-template-columns:repeat(2,1fr); gap:10px; }
+      .iss-row { grid-template-columns:80px 1fr 36px; gap:8px; padding:12px 14px; }
+      .iss-row .iss-impact, .iss-row .iss-fix-badge { display:none; }
+      .iss-tbl-hd { grid-template-columns:80px 1fr 36px !important; gap:8px !important; padding:8px 14px !important; }
+      .iss-tbl-hd .iss-impact-hd, .iss-tbl-hd .iss-fix-hd { display:none; }
+      .iss-detail-grid { grid-template-columns:1fr; }
+      .iss-filter-bar { gap:6px; }
+      .iss-search-wrap { width:100%; }
+    }
+    @media (max-width: 480px) {
+      .iss-stat-grid { grid-template-columns:repeat(2,1fr); gap:8px; }
+      .iss-stat-val  { font-size:1.25rem; }
+      .iss-row { grid-template-columns:72px 1fr 28px; padding:10px 12px; }
+    }
+  </style>
+</head>
+<body>
+<div class="ts-shell">
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="ts-sidebar">
+    <!-- Logo -->
+    <div class="ts-logo-block">
+      <a href="dashboard" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;"><div class="ts-logo-icon"><i class="fas fa-bolt"></i></div>
+      <div><div class="ts-logo-name">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div></a></div>
+    <!-- ══ THUNDERSCAN NAV ══ -->
+    <nav class="ts-nav" id="mod-nav-ts">
+      <div class="ts-nav-section">Main</div>
+      <a href="dashboard" class="ts-nav-link"><span class="ico"><i class="fas fa-th-large"></i></span> Dashboard</a>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="scan-configure" class="ts-nav-link"><span class="ico"><i class="fas fa-bolt"></i></span> New Scan</a>
+      <a href="reports" class="ts-nav-link"><span class="ico"><i class="fas fa-chart-bar"></i></span> Reports</a>
+      <div class="ts-nav-section">Analysis</div>
+      <a href="erd" class="ts-nav-link"><span class="ico"><i class="fas fa-project-diagram"></i></span> ERD View</a>
+      <a href="normalization" class="ts-nav-link"><span class="ico"><i class="fas fa-layer-group"></i></span> Normalization</a>
+      <a href="schema" class="ts-nav-link"><span class="ico"><i class="fas fa-sitemap"></i></span> Schema Quality</a>
+      <a href="security" class="ts-nav-link"><span class="ico"><i class="fas fa-shield-alt"></i></span> Security <span class="ts-nav-badge">3</span></a>
+      <a href="ai-readiness" class="ts-nav-link"><span class="ico"><i class="fas fa-robot"></i></span> AI Readiness</a>
+      <div class="ts-nav-section">AI Assistant</div>
+      <a href="ai-assistant" class="ts-nav-link" style="background:linear-gradient(135deg,rgba(27,108,168,0.12),rgba(45,140,196,0.08));border:1px solid rgba(27,108,168,0.18);"><span class="ico"><i class="fas fa-robot"></i></span> Ask AI <span class="ts-nav-badge blue">New</span></a>
+      <div class="ts-nav-section">Tools</div>
+      <a href="issues" class="ts-nav-link"><span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Issues <span class="ts-nav-badge">7</span></a>
+      <a href="history" class="ts-nav-link"><span class="ico"><i class="fas fa-history"></i></span> Scan History</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+
+    <div class="ts-sidebar-footer">
+      <!-- User popup (opens upward) -->
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div></div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="history" class="ts-user-pop-item"><i class="fas fa-history"></i> Scan History</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a></div>
+      <!-- User pill trigger -->
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i></div>
+    </div>
+  </aside>
+
+  <main class="ts-main">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="ts-breadcrumb"><a href="dashboard">Dashboard</a><span class="sep"><i class="fas fa-chevron-right"></i></span><strong>Issues</strong></div></div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="You are viewing sample data in Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <div class="ts-db-pill"><div class="ts-db-dot"></div> Production DB</div>
+        <button class="ts-icon-btn notif"><i class="fas fa-bell"></i></button>
+        <!-- Module toggle -->
+        <div class="mod-toggle">
+          <a class="mod-btn active-ts" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn" href="thor-talk2db" style="text-decoration:none;">Thor</a>
+        </div>
+      </div></div>
+
+
+    <div class="ts-body">
+
+      <!-- Page header -->
+      <div class="ts-page-hd">
+        <div>
+          <h1 class="ts-page-title">All Issues</h1>
+          <p class="ts-page-sub">From latest scan on Production DB · Today 09:14 AM</p></div>
+        <div class="ts-page-hd-r">
+          <button class="btn3 btn3-ghost btn3-sm"><i class="fas fa-download"></i> Export</button>
+          <a href="scan-configure" class="btn3 btn3-blue btn3-sm"><i class="fas fa-sync"></i> Rescan</a></div>
+      </div>
+
+      <!-- Stat summary -->
+      <div class="iss-stat-grid">
+        <div class="iss-stat-card" onclick="filterSev('all')" style="cursor:pointer;">
+          <div class="iss-stat-icon" style="background:var(--bg-3);"><i class="fas fa-exclamation-triangle" style="color:var(--text-muted);font-size:14px;"></i></div>
+          <div><div class="iss-stat-val" style="color:var(--navy);">12</div><div class="iss-stat-lbl">Total Issues</div></div></div>
+        <div class="iss-stat-card" onclick="filterSev('crit')" style="cursor:pointer;">
+          <div class="iss-stat-icon" style="background:var(--crit-bg);"><i class="fas fa-times-circle" style="color:var(--crit);font-size:14px;"></i></div>
+          <div><div class="iss-stat-val" style="color:var(--crit);">2</div><div class="iss-stat-lbl">Critical</div></div></div>
+        <div class="iss-stat-card" onclick="filterSev('high')" style="cursor:pointer;">
+          <div class="iss-stat-icon" style="background:var(--high-bg);"><i class="fas fa-exclamation-circle" style="color:var(--high);font-size:14px;"></i></div>
+          <div><div class="iss-stat-val" style="color:var(--high);">3</div><div class="iss-stat-lbl">High</div></div></div>
+        <div class="iss-stat-card" onclick="filterSev('med')" style="cursor:pointer;">
+          <div class="iss-stat-icon" style="background:var(--med-bg);"><i class="fas fa-minus-circle" style="color:var(--med);font-size:14px;"></i></div>
+          <div><div class="iss-stat-val" style="color:var(--med);">7</div><div class="iss-stat-lbl">Med / Low</div></div>
+      </div></div>
+
+
+      <!-- Filter bar -->
+      <div class="iss-filter-bar">
+        <div class="iss-search-wrap">
+          <i class="fas fa-search iss-search-icon"></i>
+          <input class="ts-input" type="text" placeholder="Search issues…" oninput="filterSearch(this.value)"/></div>
+        <div class="ts-tabs" style="margin:0;border:none;overflow-x:auto;flex-wrap:nowrap;">
+          <button class="ts-tab active" onclick="filterSev('all',this)" style="white-space:nowrap;">All (12)</button>
+          <button class="ts-tab" onclick="filterSev('crit',this)" style="white-space:nowrap;">Critical (2)</button>
+          <button class="ts-tab" onclick="filterSev('high',this)" style="white-space:nowrap;">High (3)</button>
+          <button class="ts-tab" onclick="filterSev('med',this)" style="white-space:nowrap;">Medium (4)</button>
+          <button class="ts-tab" onclick="filterSev('low',this)" style="white-space:nowrap;">Low (3)</button></div>
+        <select class="ts-select" id="moduleFilter" style="width:150px;padding:6px 28px 6px 10px;margin-left:auto;" onchange="filterModule(this.value)">
+          <option value="">All Modules</option>
+          <option>Schema Quality</option>
+          <option>Normalization</option>
+          <option>Security</option>
+          <option>Ref. Integrity</option>
+          <option>AI Readiness</option>
+        </select></div>
+
+      <!-- Issues list -->
+      <div class="ts-card" style="padding:0;overflow:hidden;">
+        <!-- Table header -->
+        <div style="display:grid;grid-template-columns:90px 1fr 100px 80px 36px;gap:12px;padding:10px 18px;background:var(--bg);border-bottom:1px solid var(--border-2);" class="iss-tbl-hd">
+          <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">Severity</div>
+          <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">Issue</div>
+          <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);text-align:right;">Impact</div>
+          <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);text-align:center;">Fix</div>
+          <div></div></div>
+
+        <div class="iss-list" id="issueList">
+
+          <!-- ── Issue 1 — Critical ── -->
+          <div class="iss-item" data-sev="crit" data-module="Schema Quality" data-text="missing fk index orders customer_id">
+            <div class="iss-row" onclick="toggleIssue(this)">
+              <span class="chip chip-crit">Critical</span>
+              <div>
+                <div class="iss-title">Missing FK index on <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">orders.customer_id</code></div>
+                <div class="iss-meta">
+                  <span class="chip chip-navy" style="font-size:0.62rem;">Schema Quality</span>
+                  <span>Table: orders</span>
+                  <span style="color:var(--border-2);">·</span>
+                  <span>Today 09:14</span></div>
+    </div>
+              <div class="iss-impact">Performance<br><span style="color:var(--crit);font-weight:700;">Critical</span></div>
+              <div style="text-align:center;"><span class="chip chip-ok iss-fix-badge"><i class="fas fa-code"></i> SQL Fix</span></div>
+              <i class="fas fa-chevron-down iss-chevron"></i></div>
+            <div class="iss-detail">
+              <div class="iss-detail-grid">
+                <div class="iss-detail-box" style="background:var(--crit-bg);border:1px solid var(--crit-border);">
+                  <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--crit);margin-bottom:6px;">Risk</div>
+                  Every JOIN from <code style="font-family:'JetBrains Mono',monospace;">order_items</code> to <code style="font-family:'JetBrains Mono',monospace;">customers</code> triggers a <strong>full table scan</strong> on orders (2.4M rows). Query latency degrades exponentially under load.</div>
+                <div class="iss-detail-box" style="background:var(--gold-bg);border:1px solid rgba(201,151,58,0.2);">
+                  <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);margin-bottom:6px;">AI Impact</div>
+                  Text-to-SQL joins on orders → customers will timeout or return incomplete results, causing AI agent failures in production environments.</div>
+    </div>
+              <div class="iss-code-lbl"><i class="fas fa-code" style="color:var(--blue);"></i> Auto-Generated SQL Fix</div>
+              <div class="ts-code">
+<span class="cm">-- Add missing index on orders.customer_id</span>
+<span class="cm">-- Est. impact: 95% query speed improvement on order lookups</span>
+<span class="kw">CREATE INDEX CONCURRENTLY</span> idx_orders_customer_id
+  <span class="kw">ON</span> <span class="fn">orders</span> (customer_id);
+
+<span class="cm">-- Add FK constraint (run in a maintenance window)</span>
+<span class="kw">ALTER TABLE</span> <span class="fn">orders</span>
+  <span class="kw">ADD CONSTRAINT</span> fk_orders_customer
+    <span class="kw">FOREIGN KEY</span> (customer_id)
+    <span class="kw">REFERENCES</span> <span class="fn">customers</span>(id)
+    <span class="kw">ON DELETE RESTRICT</span>;</div>
+              <div class="iss-actions">
+                <button class="btn3 btn3-blue btn3-sm"><i class="fas fa-download"></i> Download .sql</button>
+                <button class="btn3 btn3-ghost btn3-sm" onclick="copyFix(this)"><i class="fas fa-copy"></i> Copy</button>
+                <a href="erd" class="btn3 btn3-ghost btn3-sm"><i class="fas fa-project-diagram"></i> View in ERD</a>
+                <div class="spacer"></div>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--text-muted);" onclick="acceptRisk(this)"><i class="fas fa-flag"></i> Accept Risk</button></div>
+      </div></div>
+
+
+          <!-- ── Issue 2 — Critical ── -->
+          <div class="iss-item" data-sev="crit" data-module="Ref. Integrity" data-text="orphaned rows order_items referential integrity">
+            <div class="iss-row" onclick="toggleIssue(this)">
+              <span class="chip chip-crit">Critical</span>
+              <div>
+                <div class="iss-title">2,341 orphaned rows in <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">order_items</code></div>
+                <div class="iss-meta">
+                  <span class="chip chip-navy" style="font-size:0.62rem;">Ref. Integrity</span>
+                  <span>Table: order_items</span>
+                  <span style="color:var(--border-2);">·</span>
+                  <span>Today 09:15</span></div>
+    </div>
+              <div class="iss-impact">Data Quality<br><span style="color:var(--crit);font-weight:700;">Critical</span></div>
+              <div style="text-align:center;"><span class="chip chip-ok iss-fix-badge"><i class="fas fa-code"></i> SQL Fix</span></div>
+              <i class="fas fa-chevron-right iss-chevron"></i></div>
+            <div class="iss-detail">
+              <div class="iss-detail-grid">
+                <div class="iss-detail-box" style="background:var(--crit-bg);border:1px solid var(--crit-border);">
+                  <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--crit);margin-bottom:6px;">Risk</div>
+                  2,341 rows in <code style="font-family:'JetBrains Mono',monospace;">order_items</code> reference order IDs that no longer exist in <code style="font-family:'JetBrains Mono',monospace;">orders</code>. Hard-deletes without cascades caused this. <strong>Financial reporting is likely incorrect.</strong></div>
+                <div class="iss-detail-box" style="background:var(--high-bg);border:1px solid var(--high-border);">
+                  <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--high);margin-bottom:6px;">Compliance</div>
+                  Dangling references may cause incorrect revenue calculations in SOC 2 and GDPR data-subject export requests, producing incomplete or inaccurate responses.</div>
+    </div>
+              <div class="iss-code-lbl"><i class="fas fa-code" style="color:var(--blue);"></i> Auto-Generated SQL Fix</div>
+              <div class="ts-code">
+<span class="cm">-- Step 1: Identify orphaned rows (verify count)</span>
+<span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">FROM</span> <span class="fn">order_items</span> oi
+<span class="kw">LEFT JOIN</span> <span class="fn">orders</span> o <span class="kw">ON</span> oi.order_id = o.id
+<span class="kw">WHERE</span> o.id <span class="kw">IS NULL</span>;  <span class="cm">-- Expected: 2341</span>
+
+<span class="cm">-- Step 2: Archive before deleting (recommended)</span>
+<span class="kw">CREATE TABLE</span> <span class="fn">order_items_orphaned_backup</span> <span class="kw">AS</span>
+  <span class="kw">SELECT</span> oi.* <span class="kw">FROM</span> <span class="fn">order_items</span> oi
+  <span class="kw">LEFT JOIN</span> <span class="fn">orders</span> o <span class="kw">ON</span> oi.order_id = o.id
+  <span class="kw">WHERE</span> o.id <span class="kw">IS NULL</span>;
+
+<span class="cm">-- Step 3: Remove orphans</span>
+<span class="kw">DELETE FROM</span> <span class="fn">order_items</span>
+<span class="kw">WHERE</span> order_id <span class="kw">NOT IN</span> (<span class="kw">SELECT</span> id <span class="kw">FROM</span> <span class="fn">orders</span>);</div>
+              <div class="iss-actions">
+                <button class="btn3 btn3-blue btn3-sm"><i class="fas fa-download"></i> Download .sql</button>
+                <button class="btn3 btn3-ghost btn3-sm" onclick="copyFix(this)"><i class="fas fa-copy"></i> Copy</button>
+                <a href="erd" class="btn3 btn3-ghost btn3-sm"><i class="fas fa-project-diagram"></i> View in ERD</a>
+                <div class="spacer"></div>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--text-muted);" onclick="acceptRisk(this)"><i class="fas fa-flag"></i> Accept Risk</button></div>
+      </div></div>
+
+
+          <!-- ── Issue 3 — High ── -->
+          <div class="iss-item" data-sev="high" data-module="Security" data-text="unencrypted pii customers email phone gdpr">
+            <div class="iss-row" onclick="toggleIssue(this)">
+              <span class="chip chip-high">High</span>
+              <div>
+                <div class="iss-title">Unencrypted PII — <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">customers.email</code>, <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">.phone</code></div>
+                <div class="iss-meta">
+                  <span class="chip chip-navy" style="font-size:0.62rem;">Security</span>
+                  <span>GDPR Art. 25</span>
+                  <span style="color:var(--border-2);">·</span>
+                  <span>Today 09:18</span></div>
+    </div>
+              <div class="iss-impact">Compliance<br><span style="color:var(--high);font-weight:700;">GDPR</span></div>
+              <div style="text-align:center;"><span class="chip chip-ok iss-fix-badge"><i class="fas fa-code"></i> SQL Fix</span></div>
+              <i class="fas fa-chevron-right iss-chevron"></i></div>
+            <div class="iss-detail">
+              <div class="iss-detail-grid">
+                <div class="iss-detail-box" style="background:var(--high-bg);border:1px solid var(--high-border);">
+                  <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--high);margin-bottom:6px;">Risk</div>
+                  Contact PII stored in plaintext violates <strong>GDPR Article 25</strong> (data protection by design). Columns <code style="font-family:'JetBrains Mono',monospace;">email</code>, <code style="font-family:'JetBrains Mono',monospace;">phone</code>, and <code style="font-family:'JetBrains Mono',monospace;">full_name</code> require encryption-at-rest.</div>
+                <div class="iss-detail-box" style="background:var(--gold-bg);border:1px solid rgba(201,151,58,0.2);">
+                  <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);margin-bottom:6px;">AI Impact</div>
+                  Unencrypted PII in training or retrieval contexts increases data-leak risk when these columns are used as vector embeddings or in LLM context windows.</div>
+    </div>
+              <div class="iss-code-lbl"><i class="fas fa-code" style="color:var(--blue);"></i> Auto-Generated SQL Fix</div>
+              <div class="ts-code">
+<span class="cm">-- Enable column-level encryption via pgcrypto</span>
+<span class="kw">CREATE EXTENSION IF NOT EXISTS</span> pgcrypto;
+
+<span class="cm">-- Encrypt existing plaintext data (backup first!)</span>
+<span class="kw">UPDATE</span> <span class="fn">customers</span> <span class="kw">SET</span>
+  email     = <span class="fn">pgp_sym_encrypt</span>(email,     <span class="str">:'ENCRYPTION_KEY'</span>),
+  phone     = <span class="fn">pgp_sym_encrypt</span>(phone,     <span class="str">:'ENCRYPTION_KEY'</span>),
+  full_name = <span class="fn">pgp_sym_encrypt</span>(full_name, <span class="str">:'ENCRYPTION_KEY'</span>)
+<span class="kw">WHERE</span> email <span class="kw">IS NOT NULL</span>;</div>
+              <div class="iss-actions">
+                <button class="btn3 btn3-blue btn3-sm"><i class="fas fa-download"></i> Download .sql</button>
+                <button class="btn3 btn3-ghost btn3-sm" onclick="copyFix(this)"><i class="fas fa-copy"></i> Copy</button>
+                <a href="security" class="btn3 btn3-ghost btn3-sm"><i class="fas fa-shield-alt"></i> Security Page</a>
+                <div class="spacer"></div>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--text-muted);" onclick="acceptRisk(this)"><i class="fas fa-flag"></i> Accept Risk</button></div>
+      </div></div>
+
+
+          <!-- ── Issue 4 — High ── -->
+          <div class="iss-item" data-sev="high" data-module="Security" data-text="audit logging payments soc2">
+            <div class="iss-row" onclick="toggleIssue(this)">
+              <span class="chip chip-high">High</span>
+              <div>
+                <div class="iss-title">Audit logging not configured on <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">payments</code></div>
+                <div class="iss-meta">
+                  <span class="chip chip-navy" style="font-size:0.62rem;">Security</span>
+                  <span>SOC 2 CC6.1</span>
+                  <span style="color:var(--border-2);">·</span>
+                  <span>Today 09:19</span></div>
+    </div>
+              <div class="iss-impact">Compliance<br><span style="color:var(--high);font-weight:700;">SOC 2</span></div>
+              <div style="text-align:center;"><span class="chip chip-ok iss-fix-badge"><i class="fas fa-code"></i> SQL Fix</span></div>
+              <i class="fas fa-chevron-right iss-chevron"></i></div>
+            <div class="iss-detail">
+              <div class="iss-detail-box" style="background:var(--high-bg);border:1px solid var(--high-border);margin-bottom:12px;">
+                <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--high);margin-bottom:6px;">Risk</div>
+                No triggers or row-level audit logging configured on <code style="font-family:'JetBrains Mono',monospace;">payments</code>. SOC 2 CC6.1 requires comprehensive audit trails for all financial data access and modifications. This will fail a SOC 2 Type II audit.</div>
+              <div class="iss-code-lbl"><i class="fas fa-code" style="color:var(--blue);"></i> Auto-Generated SQL Fix</div>
+              <div class="ts-code">
+<span class="cm">-- Create audit log table</span>
+<span class="kw">CREATE TABLE IF NOT EXISTS</span> <span class="fn">payments_audit</span> (
+  id         BIGSERIAL <span class="kw">PRIMARY KEY</span>,
+  action     TEXT <span class="kw">NOT NULL</span>,
+  row_data   JSONB,
+  changed_by TEXT <span class="kw">DEFAULT</span> <span class="fn">current_user</span>,
+  changed_at TIMESTAMPTZ <span class="kw">DEFAULT</span> <span class="fn">now</span>()
+);
+
+<span class="cm">-- Trigger function to capture changes</span>
+<span class="kw">CREATE OR REPLACE FUNCTION</span> <span class="fn">audit_payments</span>() <span class="kw">RETURNS TRIGGER AS</span> $$
+<span class="kw">BEGIN</span>
+  <span class="kw">INSERT INTO</span> <span class="fn">payments_audit</span>(action, row_data)
+  <span class="kw">VALUES</span> (TG_OP, <span class="fn">to_jsonb</span>(NEW));
+  <span class="kw">RETURN NEW</span>;
+<span class="kw">END</span>;
+$$ <span class="kw">LANGUAGE</span> plpgsql;
+
+<span class="kw">CREATE TRIGGER</span> trg_payments_audit
+<span class="kw">AFTER INSERT OR UPDATE OR DELETE ON</span> <span class="fn">payments</span>
+<span class="kw">FOR EACH ROW EXECUTE FUNCTION</span> <span class="fn">audit_payments</span>();</div>
+              <div class="iss-actions">
+                <button class="btn3 btn3-blue btn3-sm"><i class="fas fa-download"></i> Download .sql</button>
+                <button class="btn3 btn3-ghost btn3-sm" onclick="copyFix(this)"><i class="fas fa-copy"></i> Copy</button>
+                <a href="security" class="btn3 btn3-ghost btn3-sm"><i class="fas fa-shield-alt"></i> Security Page</a>
+                <div class="spacer"></div>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--text-muted);" onclick="acceptRisk(this)"><i class="fas fa-flag"></i> Accept Risk</button></div>
+      </div></div>
+
+
+          <!-- ── Issue 5 — High ── -->
+          <div class="iss-item" data-sev="high" data-module="AI Readiness" data-text="missing primary key sessions ai readiness">
+            <div class="iss-row" onclick="toggleIssue(this)">
+              <span class="chip chip-high">High</span>
+              <div>
+                <div class="iss-title">Table <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">sessions</code> has no primary key</div>
+                <div class="iss-meta">
+                  <span class="chip chip-navy" style="font-size:0.62rem;">AI Readiness</span>
+                  <span>Table: sessions</span>
+                  <span style="color:var(--border-2);">·</span>
+                  <span>Today 09:20</span></div>
+    </div>
+              <div class="iss-impact">AI Readiness<br><span style="color:var(--high);font-weight:700;">Blocker</span></div>
+              <div style="text-align:center;"><span class="chip chip-ok iss-fix-badge"><i class="fas fa-code"></i> SQL Fix</span></div>
+              <i class="fas fa-chevron-right iss-chevron"></i></div>
+            <div class="iss-detail">
+              <div class="iss-detail-box" style="background:var(--high-bg);border:1px solid var(--high-border);margin-bottom:12px;">
+                <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--high);margin-bottom:6px;">Risk</div>
+                Tables without a primary key cannot be reliably referenced in foreign keys or joined deterministically. This is a hard blocker for generating accurate Text-to-SQL queries on the <code style="font-family:'JetBrains Mono',monospace;">sessions</code> table and will cause duplicate rows in vector retrieval.</div>
+              <div class="iss-code-lbl"><i class="fas fa-code" style="color:var(--blue);"></i> Auto-Generated SQL Fix</div>
+              <div class="ts-code">
+<span class="cm">-- Add surrogate primary key to sessions</span>
+<span class="kw">ALTER TABLE</span> <span class="fn">sessions</span>
+  <span class="kw">ADD COLUMN</span> id BIGSERIAL <span class="kw">PRIMARY KEY</span>;
+
+<span class="cm">-- Or promote existing unique column to PK if suitable</span>
+<span class="cm">-- ALTER TABLE sessions ADD PRIMARY KEY (session_token);</span></div>
+              <div class="iss-actions">
+                <button class="btn3 btn3-blue btn3-sm"><i class="fas fa-download"></i> Download .sql</button>
+                <button class="btn3 btn3-ghost btn3-sm" onclick="copyFix(this)"><i class="fas fa-copy"></i> Copy</button>
+                <a href="ai-readiness" class="btn3 btn3-ghost btn3-sm"><i class="fas fa-robot"></i> AI Readiness</a>
+                <div class="spacer"></div>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--text-muted);" onclick="acceptRisk(this)"><i class="fas fa-flag"></i> Accept Risk</button></div>
+      </div></div>
+
+
+          <!-- ── Issue 6 — Medium ── -->
+          <div class="iss-item" data-sev="med" data-module="Normalization" data-text="3nf violation products category_name normalization">
+            <div class="iss-row" onclick="toggleIssue(this)">
+              <span class="chip chip-med">Medium</span>
+              <div>
+                <div class="iss-title">3NF violation — <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">products.category_name</code></div>
+                <div class="iss-meta">
+                  <span class="chip chip-navy" style="font-size:0.62rem;">Normalization</span>
+                  <span>Table: products</span>
+                  <span style="color:var(--border-2);">·</span>
+                  <span>Today 09:16</span></div>
+    </div>
+              <div class="iss-impact">Data Quality<br><span style="color:var(--med);font-weight:700;">Medium</span></div>
+              <div style="text-align:center;"><span class="chip chip-ok iss-fix-badge"><i class="fas fa-code"></i> SQL Fix</span></div>
+              <i class="fas fa-chevron-right iss-chevron"></i></div>
+            <div class="iss-detail">
+              <div class="iss-detail-box" style="background:var(--med-bg);border:1px solid var(--med-border);margin-bottom:12px;">
+                <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--med);margin-bottom:6px;">Risk</div>
+                Transitive dependency: <code style="font-family:'JetBrains Mono',monospace;">category_name</code> depends on <code style="font-family:'JetBrains Mono',monospace;">category_id</code>, not on the PK. Causes update anomalies — renaming a category requires updating every product row instead of one categories row.</div>
+              <div class="iss-code-lbl"><i class="fas fa-code" style="color:var(--blue);"></i> Auto-Generated SQL Fix</div>
+              <div class="ts-code">
+<span class="cm">-- Extract category into its own table (3NF)</span>
+<span class="kw">CREATE TABLE</span> <span class="fn">categories</span> (
+  id   SERIAL <span class="kw">PRIMARY KEY</span>,
+  name TEXT <span class="kw">NOT NULL UNIQUE</span>
+);
+
+<span class="kw">INSERT INTO</span> <span class="fn">categories</span>(name)
+  <span class="kw">SELECT DISTINCT</span> category_name <span class="kw">FROM</span> <span class="fn">products</span>;
+
+<span class="kw">ALTER TABLE</span> <span class="fn">products</span>
+  <span class="kw">ADD COLUMN</span> category_id INT <span class="kw">REFERENCES</span> <span class="fn">categories</span>(id);
+
+<span class="kw">UPDATE</span> <span class="fn">products</span> p
+  <span class="kw">SET</span> category_id = c.id
+  <span class="kw">FROM</span> <span class="fn">categories</span> c
+  <span class="kw">WHERE</span> p.category_name = c.name;
+
+<span class="kw">ALTER TABLE</span> <span class="fn">products</span> <span class="kw">DROP COLUMN</span> category_name;</div>
+              <div class="iss-actions">
+                <button class="btn3 btn3-blue btn3-sm"><i class="fas fa-download"></i> Download .sql</button>
+                <button class="btn3 btn3-ghost btn3-sm" onclick="copyFix(this)"><i class="fas fa-copy"></i> Copy</button>
+                <a href="normalization" class="btn3 btn3-ghost btn3-sm"><i class="fas fa-layer-group"></i> Normalization</a>
+                <div class="spacer"></div>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--text-muted);" onclick="acceptRisk(this)"><i class="fas fa-flag"></i> Accept Risk</button></div>
+      </div></div>
+
+
+          <!-- ── Issue 7 — Medium ── -->
+          <div class="iss-item" data-sev="med" data-module="Normalization" data-text="2nf violation user_sessions user_agent normalization">
+            <div class="iss-row" onclick="toggleIssue(this)">
+              <span class="chip chip-med">Medium</span>
+              <div>
+                <div class="iss-title">2NF violation — <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">user_sessions.user_agent</code></div>
+                <div class="iss-meta">
+                  <span class="chip chip-navy" style="font-size:0.62rem;">Normalization</span>
+                  <span>Table: user_sessions</span>
+                  <span style="color:var(--border-2);">·</span>
+                  <span>Today 09:16</span></div>
+    </div>
+              <div class="iss-impact">Data Quality<br><span style="color:var(--med);font-weight:700;">Medium</span></div>
+              <div style="text-align:center;"><span class="chip chip-ok iss-fix-badge"><i class="fas fa-code"></i> SQL Fix</span></div>
+              <i class="fas fa-chevron-right iss-chevron"></i></div>
+            <div class="iss-detail">
+              <div class="iss-detail-box" style="background:var(--med-bg);border:1px solid var(--med-border);margin-bottom:12px;">
+                <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--med);margin-bottom:6px;">Risk</div>
+                <code style="font-family:'JetBrains Mono',monospace;">user_agent</code> is a partial dependency — it depends on <code style="font-family:'JetBrains Mono',monospace;">device_id</code> but not the full composite key of <code style="font-family:'JetBrains Mono',monospace;">user_sessions</code>. Extract into a <code style="font-family:'JetBrains Mono',monospace;">devices</code> lookup table to fix 2NF.</div>
+              <div class="iss-actions">
+                <a href="normalization" class="btn3 btn3-ghost btn3-sm"><i class="fas fa-layer-group"></i> View Simulation</a>
+                <div class="spacer"></div>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--text-muted);" onclick="acceptRisk(this)"><i class="fas fa-flag"></i> Accept Risk</button></div>
+      </div></div>
+
+
+          <!-- ── Issue 8 — Medium ── -->
+          <div class="iss-item" data-sev="med" data-module="Schema Quality" data-text="nullable column not null constraint reports schema">
+            <div class="iss-row" onclick="toggleIssue(this)">
+              <span class="chip chip-med">Medium</span>
+              <div>
+                <div class="iss-title">Nullable <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">reports.generated_at</code> should be NOT NULL</div>
+                <div class="iss-meta">
+                  <span class="chip chip-navy" style="font-size:0.62rem;">Schema Quality</span>
+                  <span>Table: reports</span>
+                  <span style="color:var(--border-2);">·</span>
+                  <span>Today 09:17</span></div>
+    </div>
+              <div class="iss-impact">Schema<br><span style="color:var(--med);font-weight:700;">Medium</span></div>
+              <div style="text-align:center;"><span class="chip chip-ok iss-fix-badge"><i class="fas fa-code"></i> SQL Fix</span></div>
+              <i class="fas fa-chevron-right iss-chevron"></i></div>
+            <div class="iss-detail">
+              <div class="iss-detail-box" style="background:var(--med-bg);border:1px solid var(--med-border);margin-bottom:12px;">
+                <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--med);margin-bottom:6px;">Risk</div>
+                <code style="font-family:'JetBrains Mono',monospace;">generated_at</code> is semantically required for every report but allows NULL. This creates ambiguous records and breaks chronological ordering logic in report-generation queries.</div>
+              <div class="iss-code-lbl"><i class="fas fa-code" style="color:var(--blue);"></i> Auto-Generated SQL Fix</div>
+              <div class="ts-code">
+<span class="cm">-- Backfill NULLs first (use created_at as fallback)</span>
+<span class="kw">UPDATE</span> <span class="fn">reports</span>
+  <span class="kw">SET</span> generated_at = created_at
+  <span class="kw">WHERE</span> generated_at <span class="kw">IS NULL</span>;
+
+<span class="cm">-- Then enforce NOT NULL</span>
+<span class="kw">ALTER TABLE</span> <span class="fn">reports</span>
+  <span class="kw">ALTER COLUMN</span> generated_at <span class="kw">SET NOT NULL</span>,
+  <span class="kw">ALTER COLUMN</span> generated_at <span class="kw">SET DEFAULT</span> <span class="fn">now</span>();</div>
+              <div class="iss-actions">
+                <button class="btn3 btn3-blue btn3-sm"><i class="fas fa-download"></i> Download .sql</button>
+                <button class="btn3 btn3-ghost btn3-sm" onclick="copyFix(this)"><i class="fas fa-copy"></i> Copy</button>
+                <div class="spacer"></div>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--text-muted);" onclick="acceptRisk(this)"><i class="fas fa-flag"></i> Accept Risk</button></div>
+      </div></div>
+
+
+          <!-- ── Issue 9 — Medium ── -->
+          <div class="iss-item" data-sev="med" data-module="Schema Quality" data-text="varchar without length constraint columns schema">
+            <div class="iss-row" onclick="toggleIssue(this)">
+              <span class="chip chip-med">Medium</span>
+              <div>
+                <div class="iss-title">4 columns use unbounded <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">VARCHAR</code> without length</div>
+                <div class="iss-meta">
+                  <span class="chip chip-navy" style="font-size:0.62rem;">Schema Quality</span>
+                  <span>Tables: users, products</span>
+                  <span style="color:var(--border-2);">·</span>
+                  <span>Today 09:17</span></div>
+    </div>
+              <div class="iss-impact">Schema<br><span style="color:var(--med);font-weight:700;">Medium</span></div>
+              <div style="text-align:center;"><span class="chip chip-ok iss-fix-badge"><i class="fas fa-code"></i> SQL Fix</span></div>
+              <i class="fas fa-chevron-right iss-chevron"></i></div>
+            <div class="iss-detail">
+              <div class="iss-detail-box" style="background:var(--med-bg);border:1px solid var(--med-border);margin-bottom:12px;">
+                <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--med);margin-bottom:6px;">Risk</div>
+                Unbounded <code style="font-family:'JetBrains Mono',monospace;">VARCHAR</code> allows arbitrarily large strings, risking storage bloat and breaking API response contracts. Affects: <code style="font-family:'JetBrains Mono',monospace;">users.username</code>, <code style="font-family:'JetBrains Mono',monospace;">users.bio</code>, <code style="font-family:'JetBrains Mono',monospace;">products.name</code>, <code style="font-family:'JetBrains Mono',monospace;">products.sku</code>.</div>
+              <div class="iss-actions">
+                <a href="schema" class="btn3 btn3-ghost btn3-sm"><i class="fas fa-sitemap"></i> Schema Page</a>
+                <div class="spacer"></div>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--text-muted);" onclick="acceptRisk(this)"><i class="fas fa-flag"></i> Accept Risk</button></div>
+      </div></div>
+
+
+          <!-- ── Issue 10 — Low ── -->
+          <div class="iss-item" data-sev="low" data-module="Schema Quality" data-text="missing compound index inventory schema">
+            <div class="iss-row" onclick="toggleIssue(this)">
+              <span class="chip chip-low">Low</span>
+              <div>
+                <div class="iss-title">Missing compound index on <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">inventory(product_id, warehouse_id)</code></div>
+                <div class="iss-meta">
+                  <span class="chip chip-navy" style="font-size:0.62rem;">Schema Quality</span>
+                  <span>Table: inventory</span>
+                  <span style="color:var(--border-2);">·</span>
+                  <span>Today 09:21</span></div>
+    </div>
+              <div class="iss-impact">Performance<br><span style="color:var(--low);font-weight:700;">Low</span></div>
+              <div style="text-align:center;"><span class="chip chip-ok iss-fix-badge"><i class="fas fa-code"></i> SQL Fix</span></div>
+              <i class="fas fa-chevron-right iss-chevron"></i></div>
+            <div class="iss-detail">
+              <div class="iss-detail-box" style="background:var(--bg);border:1px solid var(--border-2);margin-bottom:12px;">
+                <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:6px;">Detail</div>
+                Inventory lookup queries filter on both <code style="font-family:'JetBrains Mono',monospace;">product_id</code> and <code style="font-family:'JetBrains Mono',monospace;">warehouse_id</code> together. A compound index would eliminate a secondary filter pass and reduce I/O.</div>
+              <div class="iss-code-lbl"><i class="fas fa-code" style="color:var(--blue);"></i> Auto-Generated SQL Fix</div>
+              <div class="ts-code">
+<span class="kw">CREATE INDEX CONCURRENTLY</span> idx_inventory_product_warehouse
+  <span class="kw">ON</span> <span class="fn">inventory</span> (product_id, warehouse_id);</div>
+              <div class="iss-actions">
+                <button class="btn3 btn3-blue btn3-sm"><i class="fas fa-download"></i> Download .sql</button>
+                <button class="btn3 btn3-ghost btn3-sm" onclick="copyFix(this)"><i class="fas fa-copy"></i> Copy</button>
+                <div class="spacer"></div>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--text-muted);" onclick="acceptRisk(this)"><i class="fas fa-flag"></i> Accept Risk</button></div>
+      </div></div>
+
+
+          <!-- ── Issue 11 — Low ── -->
+          <div class="iss-item" data-sev="low" data-module="AI Readiness" data-text="no text columns for embedding ai readiness products">
+            <div class="iss-row" onclick="toggleIssue(this)">
+              <span class="chip chip-low">Low</span>
+              <div>
+                <div class="iss-title">No rich text columns detected for embedding on <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">products</code></div>
+                <div class="iss-meta">
+                  <span class="chip chip-navy" style="font-size:0.62rem;">AI Readiness</span>
+                  <span>Table: products</span>
+                  <span style="color:var(--border-2);">·</span>
+                  <span>Today 09:21</span></div>
+    </div>
+              <div class="iss-impact">AI Readiness<br><span style="color:var(--low);font-weight:700;">Low</span></div>
+              <div style="text-align:center;"><span class="chip chip-navy iss-fix-badge" style="font-size:0.64rem;">Suggestion</span></div>
+              <i class="fas fa-chevron-right iss-chevron"></i></div>
+            <div class="iss-detail">
+              <div class="iss-detail-box" style="background:var(--bg);border:1px solid var(--border-2);margin-bottom:12px;">
+                <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:6px;">Suggestion</div>
+                The <code style="font-family:'JetBrains Mono',monospace;">products</code> table has no <code style="font-family:'JetBrains Mono',monospace;">description</code> or long-text column. Adding one would enable semantic vector search over product data, significantly improving RAG and AI catalogue search accuracy.</div>
+              <div class="iss-actions">
+                <a href="ai-readiness" class="btn3 btn3-ghost btn3-sm"><i class="fas fa-robot"></i> AI Readiness</a>
+                <div class="spacer"></div>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--text-muted);" onclick="acceptRisk(this)"><i class="fas fa-flag"></i> Dismiss</button></div>
+      </div></div>
+
+
+          <!-- ── Issue 12 — Low ── -->
+          <div class="iss-item" data-sev="low" data-module="Schema Quality" data-text="unused index analytics_events schema">
+            <div class="iss-row" onclick="toggleIssue(this)">
+              <span class="chip chip-low">Low</span>
+              <div>
+                <div class="iss-title">Unused index on <code style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">analytics_events.session_id</code></div>
+                <div class="iss-meta">
+                  <span class="chip chip-navy" style="font-size:0.62rem;">Schema Quality</span>
+                  <span>Table: analytics_events</span>
+                  <span style="color:var(--border-2);">·</span>
+                  <span>Today 09:22</span></div>
+    </div>
+              <div class="iss-impact">Performance<br><span style="color:var(--low);font-weight:700;">Low</span></div>
+              <div style="text-align:center;"><span class="chip chip-ok iss-fix-badge"><i class="fas fa-code"></i> SQL Fix</span></div>
+              <i class="fas fa-chevron-right iss-chevron"></i></div>
+            <div class="iss-detail">
+              <div class="iss-detail-box" style="background:var(--bg);border:1px solid var(--border-2);margin-bottom:12px;">
+                <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:6px;">Detail</div>
+                Index <code style="font-family:'JetBrains Mono',monospace;">idx_analytics_session</code> has 0 scans in the past 30 days (pg_stat_user_indexes). Dead indexes waste storage and slow down writes. Safe to drop after confirming no ad-hoc queries rely on it.</div>
+              <div class="iss-code-lbl"><i class="fas fa-code" style="color:var(--blue);"></i> Auto-Generated SQL Fix</div>
+              <div class="ts-code">
+<span class="cm">-- Verify no queries use this index first</span>
+<span class="kw">SELECT</span> idx_scan, idx_tup_read, idx_tup_fetch
+<span class="kw">FROM</span> pg_stat_user_indexes
+<span class="kw">WHERE</span> indexrelname = <span class="str">'idx_analytics_session'</span>;
+
+<span class="cm">-- Drop unused index (saves ~180MB write overhead)</span>
+<span class="kw">DROP INDEX CONCURRENTLY</span> idx_analytics_session;</div>
+              <div class="iss-actions">
+                <button class="btn3 btn3-blue btn3-sm"><i class="fas fa-download"></i> Download .sql</button>
+                <button class="btn3 btn3-ghost btn3-sm" onclick="copyFix(this)"><i class="fas fa-copy"></i> Copy</button>
+                <div class="spacer"></div>
+                <button class="btn3 btn3-ghost btn3-sm" style="color:var(--text-muted);" onclick="acceptRisk(this)"><i class="fas fa-flag"></i> Accept Risk</button></div>
+      </div></div>
+    </div><!-- /iss-list -->
+
+        <!-- Empty state (hidden by default) -->
+        <div id="iss-empty" style="display:none;padding:48px 24px;text-align:center;">
+          <i class="fas fa-check-circle" style="font-size:2.5rem;color:var(--ok);margin-bottom:12px;display:block;"></i>
+          <div style="font-size:0.92rem;font-weight:700;color:var(--navy);">No issues match your filter</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">Try changing the severity filter or search term.</div>
+      </div></div>
+<!-- /ts-card --></div><!-- /ts-body -->
+  </main>
+</div>
+
+<script>
+// ── Toggle expand/collapse ──────────────────────────────────────
+function toggleIssue(row) {
+  const item    = row.closest('.iss-item');
+  const detail  = item.querySelector('.iss-detail');
+  const chevron = row.querySelector('.iss-chevron');
+  if (!detail) return;
+  const open = detail.classList.toggle('open');
+  if (chevron) {
+    chevron.style.transform = open ? 'rotate(180deg)' : '';
+    chevron.className = open
+      ? 'fas fa-chevron-down iss-chevron'
+      : 'fas fa-chevron-right iss-chevron';
+  }
+}
+
+// ── Severity filter ─────────────────────────────────────────────
+function filterSev(sev, btn) {
+  // sync tab highlight
+  if (btn) {
+    document.querySelectorAll('.ts-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  applyFilters();
+}
+
+function filterModule(val) { applyFilters(); }
+function filterSearch(val) { applyFilters(); }
+
+function applyFilters() {
+  const activeTab = document.querySelector('.ts-tab.active');
+  const sev       = activeTab ? activeTab.textContent.trim().split(' ')[0].toLowerCase() : 'all';
+  const mod       = document.getElementById('moduleFilter').value.toLowerCase();
+  const q         = document.querySelector('.iss-search-wrap input').value.toLowerCase();
+
+  let visible = 0;
+  document.querySelectorAll('.iss-item').forEach(item => {
+    const iSev  = item.dataset.sev  || '';
+    const iMod  = (item.dataset.module || '').toLowerCase();
+    const iText = (item.dataset.text  || '').toLowerCase()
+                + ' ' + (item.querySelector('.iss-title')?.textContent || '').toLowerCase();
+
+    const matchSev = sev === 'all' || iSev === sev;
+    const matchMod = !mod || iMod === mod;
+    const matchQ   = !q   || iText.includes(q);
+
+    const show = matchSev && matchMod && matchQ;
+    item.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+  document.getElementById('iss-empty').style.display = visible === 0 ? 'block' : 'none';
+}
+
+// ── Copy fix ───────────────────────────────────────────────────
+function copyFix(btn) {
+  const code = btn.closest('.iss-detail').querySelector('.ts-code');
+  if (!code) return;
+  navigator.clipboard.writeText(code.innerText).then(() => {
+    btn.innerHTML = '<i class="fas fa-check"></i> Copied';
+    setTimeout(() => btn.innerHTML = '<i class="fas fa-copy"></i> Copy', 1800);
+  });
+}
+
+// ── Accept risk ────────────────────────────────────────────────
+function acceptRisk(btn) {
+  const item = btn.closest('.iss-item');
+  item.classList.add('resolved');
+  btn.innerHTML = '<i class="fas fa-check"></i> Accepted';
+  btn.disabled = true;
+}
+
+// ── User menu ──────────────────────────────────────────────────
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  document.getElementById('userDropdown').classList.toggle('open');
+}
+document.addEventListener('click', () => {
+  const d = document.getElementById('userDropdown');
+  if (d) d.classList.remove('open');
+});
+</script>
+
+<script>
+/* ── MOBILE SIDEBAR TOGGLE ── */
+function toggleSidebar() {
+  var sb   = document.querySelector('.ts-sidebar');
+  var ov   = document.getElementById('tsOverlay');
+  var btn  = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if (btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.ts-nav-link').forEach(function (link) {
+    link.addEventListener('click', function () {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+</script>
+
+<!-- ── DEMO MODE MODAL ── -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">
+      You're currently exploring ThunderScan in <strong>Demo Mode</strong> with sample data.<br><br>
+      To connect your real database and unlock live scanning, AI-powered insights, and full compliance reporting — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai">
+      <i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+<script>
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDemoModal();
+});
+</script>
+</body>
+</html>
