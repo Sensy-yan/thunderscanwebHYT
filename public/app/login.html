@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Sign In — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    /* Login page extra mobile tweaks */
+    @media (max-width: 480px) {
+      .auth-social-grid { grid-template-columns: 1fr !important; }
+    }
+    @media (max-width: 360px) {
+      .ts-auth-right { padding: 20px 12px !important; padding-top: 28px !important; }
+    }
+
+    /* ── Demo Banner ── */
+    .demo-banner {
+      background: linear-gradient(135deg, #e8f5ef 0%, #d4eddf 100%);
+      border: 1.5px solid #3D8B6B;
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .demo-banner::before {
+      content: '';
+      position: absolute; top: -20px; right: -20px;
+      width: 100px; height: 100px; border-radius: 50%;
+      background: rgba(61,139,107,0.08);
+    }
+    .demo-banner-top {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+    .demo-banner-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 99px;
+      background: #3D8B6B; color: #fff;
+      font-size: 0.65rem; font-weight: 800;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .demo-banner-badge .bdot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: rgba(255,255,255,0.85);
+      animation: bdot-blink 1.4s ease-in-out infinite;
+    }
+    @keyframes bdot-blink {
+      0%,100% { opacity:1; } 50% { opacity:0.3; }
+    }
+    .demo-banner-title {
+      font-size: 0.95rem; font-weight: 800; color: #1a3d2b;
+      line-height: 1.2;
+    }
+    .demo-banner-desc {
+      font-size: 0.8rem; color: #2d6a4a; line-height: 1.65;
+      margin-bottom: 14px;
+    }
+    .demo-banner-cta {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 10px 16px; border-radius: 8px;
+      background: #2D7A55; color: #fff;
+      font-size: 0.84rem; font-weight: 700;
+      border: none; cursor: pointer; text-decoration: none;
+      transition: background 0.15s, transform 0.1s;
+      box-shadow: 0 3px 12px rgba(45,122,85,0.28);
+    }
+    .demo-banner-cta:hover { background: #235f42; transform: translateY(-1px); }
+    .demo-banner-cta:active { transform: translateY(0); }
+    .demo-banner-note {
+      font-size: 0.7rem; color: #4a8c6a; text-align: center; margin-top: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+
+    /* ── Divider with text ── */
+    .auth-divider {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+    }
+    .auth-divider-line { flex: 1; height: 1px; background: var(--border-2); }
+    .auth-divider-txt  { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+  </style>
+</head>
+<body style="background:var(--white);">
+<div class="ts-auth">
+
+  <!-- LEFT PANEL -->
+  <div class="ts-auth-left">
+    <!-- Logo — pinned to top to align with right panel's demo banner -->
+    <div style="position:absolute;top:44px;left:40px;right:40px;z-index:2;">
+      <div style="display:inline-flex;align-items:center;background:#ffffff;border-radius:50px;padding:4px 24px 4px 16px;box-shadow:0 2px 16px rgba(0,0,0,0.18);">
+        <img src="/static/thunderscan-logo-wide.png" alt="Thor ThunderScan"
+             style="height:54px;width:auto;object-fit:contain;"
+             onerror="this.onerror=null;this.src='/static/thunderscan-logo.png'"/></div>
+    </div>
+    <div style="position:relative;z-index:1;max-width:460px;">
+
+      <div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:rgba(255,255,255,0.35);margin-bottom:12px;">Enterprise Platform</div>
+      <h1 style="font-size:2.5rem;font-weight:800;color:#fff;letter-spacing:-0.03em;line-height:1.12;margin-bottom:16px;">
+        Deep database<br/>
+        <span style="background:linear-gradient(135deg,#6AAFD6,#5BAA88);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">intelligence.</span>
+      </h1>
+      <p style="font-size:0.88rem;color:rgba(255,255,255,0.5);line-height:1.75;margin-bottom:40px;max-width:380px;">
+        ThunderScan runs a read-only AI analysis of your database schema, normalization, security posture, and AI readiness — producing structured diagnostics and auto-generated remediation scripts.
+      </p>
+
+      <!-- Feature list -->
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;align-items:flex-start;gap:12px;">
+          <div style="width:34px;height:34px;border-radius:8px;background:rgba(27,108,168,0.25);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">📐</div>
+          <div>
+            <div style="font-size:0.84rem;font-weight:700;color:#fff;">Schema & Normalization Analysis</div>
+            <div style="font-size:0.76rem;color:rgba(255,255,255,0.42);margin-top:2px;">ERD visualization · NF level detection · Violation diagnostics</div>
+      </div></div>
+
+        <div style="display:flex;align-items:flex-start;gap:12px;">
+          <div style="width:34px;height:34px;border-radius:8px;background:rgba(61,139,107,0.2);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">🔒</div>
+          <div>
+            <div style="font-size:0.84rem;font-weight:700;color:#fff;">Security & Compliance Audit</div>
+            <div style="font-size:0.76rem;color:rgba(255,255,255,0.42);margin-top:2px;">GDPR · SOC2 · ISO · HIPAA posture scoring</div>
+      </div></div>
+
+        <div style="display:flex;align-items:flex-start;gap:12px;">
+          <div style="width:34px;height:34px;border-radius:8px;background:rgba(201,151,58,0.2);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">🤖</div>
+          <div>
+            <div style="font-size:0.84rem;font-weight:700;color:#fff;">AI Readiness Evaluation</div>
+            <div style="font-size:0.76rem;color:rgba(255,255,255,0.42);margin-top:2px;">Text-to-SQL · RAG readiness · Embedding candidates</div>
+      </div></div>
+    </div>
+
+      <!-- Trust row -->
+      <div style="display:flex;flex-wrap:nowrap;gap:16px;margin-top:44px;padding-top:32px;border-top:1px solid rgba(255,255,255,0.08);">
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:rgba(255,255,255,0.38);white-space:nowrap;">
+          <i class="fas fa-eye-slash" style="font-size:11px;color:rgba(255,255,255,0.35);"></i> Read-only access</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:rgba(255,255,255,0.38);white-space:nowrap;">
+          <i class="fas fa-lock" style="font-size:11px;color:rgba(255,255,255,0.35);"></i> AES-256 encrypted</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:rgba(255,255,255,0.38);white-space:nowrap;">
+          <i class="fas fa-shield-halved" style="font-size:11px;color:rgba(255,255,255,0.35);"></i> SOC 2 compliant</div>
+      </div></div>
+
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="ts-auth-right">
+    <!-- Mobile-only logo (shown when left panel hidden) -->
+    <div class="ts-auth-mobile-logo" style="display:none;align-items:center;gap:9px;margin-bottom:28px;">
+      <div class="ts-logo-icon" style="width:32px;height:32px;font-size:15px;"><i class="fas fa-bolt"></i></div>
+      <div><div class="ts-logo-name" style="font-size:1rem;">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div></div>
+    <div class="ts-auth-form-box">
+
+      <!-- ── DEMO MODE BANNER ── -->
+      <div class="demo-banner">
+        <div class="demo-banner-top">
+          <div class="demo-banner-badge"><div class="bdot"></div> Demo Mode</div>
+          <div class="demo-banner-title">Try ThunderScan free — no password needed</div></div>
+        <div class="demo-banner-desc">
+          Explore the full platform with <strong>live sample data</strong> — schema analysis, security audit, AI readiness scores, ERD visualizer, and more. No credit card. No setup.
+          <br><br>
+          When you're ready to scan <strong>your own database</strong>, upgrade to a paid plan and go live in minutes.</div>
+        <a href="dashboard" class="demo-banner-cta">
+          <i class="fas fa-bolt" style="font-size:1.1rem;"></i>
+          <span style="display:flex;flex-direction:column;align-items:center;line-height:1.35;">
+            <span>Enter Demo Mode</span>
+            <span style="font-size:0.82rem;font-weight:600;opacity:0.92;">No Login Required</span></span>
+        </a>
+        <div class="demo-banner-note">
+          <i class="fas fa-eye-slash" style="font-size:10px;"></i>
+          Read-only sample data &nbsp;·&nbsp; No account needed &nbsp;·&nbsp; Switch to live anytime</div>
+      </div>
+
+      <!-- ── DIVIDER ── -->
+      <div class="auth-divider">
+        <div class="auth-divider-line"></div>
+        <div class="auth-divider-txt">or sign in to your account</div>
+        <div class="auth-divider-line"></div></div>
+
+      <div style="margin-bottom:24px;">
+        <h2 style="font-size:1.35rem;font-weight:800;color:var(--navy);letter-spacing:-0.02em;margin-bottom:4px;">Welcome back</h2>
+        <p style="font-size:0.82rem;color:var(--text-tertiary);">Sign in to your ThunderScan workspace</p></div>
+
+      <div class="ts-field">
+        <label class="ts-label">Work Email</label>
+        <div class="ts-input-wrap">
+          <i class="fas fa-envelope ts-input-icon"></i>
+          <input class="ts-input" type="email" placeholder="you@company.com" /></div>
+      </div>
+
+      <div class="ts-field">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+          <label class="ts-label" style="margin-bottom:0;">Password</label>
+          <a href="forgot-password" style="font-size:0.76rem;color:var(--blue);font-weight:600;">Forgot password?</a></div>
+        <div class="ts-input-wrap">
+          <i class="fas fa-lock ts-input-icon"></i>
+          <input class="ts-input" type="password" placeholder="••••••••" /></div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:20px;">
+        <input type="checkbox" id="rem" style="accent-color:var(--blue);width:14px;height:14px;">
+        <label for="rem" style="font-size:0.78rem;color:var(--text-secondary);cursor:pointer;">Remember me for 30 days</label></div>
+
+      <a href="dashboard" class="btn3 btn3-blue w-full" style="justify-content:center;padding:10px;font-size:0.9rem;margin-bottom:16px;display:flex;">
+        Sign In &nbsp;<i class="fas fa-arrow-right" style="font-size:11px;margin-top:2px;"></i></a>
+
+      <div class="auth-divider" style="margin-bottom:14px;">
+        <div class="auth-divider-line"></div>
+        <div class="auth-divider-txt">or continue with</div>
+        <div class="auth-divider-line"></div></div>
+
+      <div class="auth-social-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px;">
+        <button class="btn3 btn3-ghost" style="justify-content:center;">
+          <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/google.svg" style="width:14px;height:14px;filter:invert(0.4);" alt="Google"/> Google
+        </button>
+        <button class="btn3 btn3-ghost" style="justify-content:center;">
+          <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/microsoft.svg" style="width:14px;height:14px;filter:invert(0.4);" alt="Microsoft"/> Microsoft
+        </button></div>
+
+      <p style="font-size:0.78rem;color:var(--text-tertiary);text-align:center;">
+        Don't have an account? <a href="signup" style="color:var(--blue);font-weight:700;">Sign up free →</a>
+      </p></div>
+  </div>
+
+</div>
+</body>
+</html>

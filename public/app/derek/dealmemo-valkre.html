@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Valkre Deal Memo — Derek</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    /* ── VARIABLES ── */
+    :root {
+      --bg:#f0f4f8; --bg-2:#e8edf2; --white:#fff; --navy:#0c2340;
+      --border:#e2e8f0; --border-2:#f1f5f9;
+      --text-secondary:#4b5563; --text-tertiary:#9ca3af;
+      --cyan:#06b6d4; --cyan-dark:#0e7490;
+      --green:#10b981; --green-light:#d1fae5;
+      --amber:#f59e0b; --amber-light:#fef3c7;
+      --red:#ef4444; --red-light:#fee2e2;
+      --blue:#3b82f6; --blue-light:#dbeafe;
+      --purple:#8b5cf6; --purple-light:#ede9fe;
+      --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px; --r-full:999px;
+      --t:0.15s ease;
+    }
+    html,body{height:100%;margin:0;padding:0;overflow:hidden;font-family:'Inter',sans-serif;}
+
+    /* ── GATE ── */
+    #gate{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0c2340 0%,#0e4a6e 50%,#0c2340 100%);display:flex;align-items:center;justify-content:center;}
+    .gate-card{background:rgba(255,255,255,0.06);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:44px 40px;width:340px;text-align:center;}
+    .gate-logo{width:54px;height:54px;background:linear-gradient(135deg,#0e7490,#06b6d4);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;box-shadow:0 6px 24px rgba(6,182,212,0.4);}
+    .gate-logo i{font-size:22px;color:#fff;}
+    .gate-gs-logo{display:block;height:64px;width:auto;margin:0 auto 20px;opacity:0.92;}
+    .gate-title{font-size:1.2rem;font-weight:800;color:#fff;margin-bottom:4px;}
+    .gate-sub{font-size:0.78rem;color:rgba(255,255,255,0.55);margin-bottom:28px;}
+    .gate-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);border-radius:var(--r-full);padding:3px 12px;font-size:0.68rem;font-weight:700;color:#fca5a5;margin-bottom:20px;}
+    .gate-input{width:100%;padding:11px 14px;border-radius:var(--r-lg);border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:0.9rem;font-family:'Inter',sans-serif;text-align:center;letter-spacing:3px;outline:none;box-sizing:border-box;}
+    .gate-input::placeholder{color:rgba(255,255,255,0.3);letter-spacing:1px;}
+    .gate-input:focus{border-color:#06b6d4;box-shadow:0 0 0 3px rgba(6,182,212,0.15);}
+    .gate-btn{width:100%;margin-top:12px;padding:11px;border-radius:var(--r-lg);border:none;background:linear-gradient(135deg,#0e7490,#06b6d4);color:#fff;font-size:0.88rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all var(--t);}
+    .gate-btn:hover{opacity:0.88;transform:translateY(-1px);}
+    .gate-err{color:#fca5a5;font-size:0.74rem;margin-top:8px;display:none;}
+    .gate-esapiens{margin-top:20px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08);text-align:center;} .gate-esapiens a{font-size:0.68rem;color:rgba(255,255,255,0.35);font-weight:400;letter-spacing:0.03em;text-decoration:none;transition:color 0.15s;} .gate-esapiens a:hover{color:rgba(255,255,255,0.65);}
+
+    /* ── PAGE SHELL ── */
+    .dash-page{display:flex;height:100vh;overflow:hidden;background:var(--bg);flex-direction:column;}
+    .dash-topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 20px;height:56px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+    .dash-topbar-icon{width:34px;height:34px;background:linear-gradient(135deg,#0e7490,#06b6d4);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .dash-title{font-size:0.96rem;font-weight:700;color:var(--navy);letter-spacing:-0.01em;flex:1;}
+    .dash-back-btn{display:flex;align-items:center;gap:6px;color:#374151;font-size:0.78rem;font-weight:600;text-decoration:none;padding:6px 10px;border-radius:var(--r-md);border:1px solid var(--border);transition:all var(--t);}
+    .dash-back-btn:hover{background:var(--bg-2);color:var(--navy);}
+    .dash-updated{font-size:0.66rem;color:#4b5563;display:flex;align-items:center;gap:4px;}
+    .dash-live-dot{width:6px;height:6px;border-radius:50%;background:#10b981;animation:pulse-green 2s infinite;}
+    @keyframes pulse-green{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,0.4);}50%{box-shadow:0 0 0 4px rgba(16,185,129,0);}}
+    .date-dropdown{position:relative;margin-left:6px;flex-shrink:0;}
+    .date-dd-btn{display:inline-flex;align-items:center;gap:5px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;padding:3px 10px;font-size:0.8rem;font-weight:700;color:#0369a1;letter-spacing:0.01em;cursor:pointer;transition:all var(--t);}
+    .date-dd-btn:hover{background:#e0f2fe;border-color:#7dd3fc;}
+    .date-dd-btn .fa-chevron-down{font-size:8px;opacity:0.7;margin-left:2px;}
+    .date-dd-menu{display:none;position:absolute;top:calc(100%+6px);left:0;background:var(--white);border:1px solid var(--border);border-radius:var(--r-lg);min-width:190px;box-shadow:0 8px 32px rgba(0,0,0,0.12);z-index:999;overflow:hidden;}
+    .date-dd-menu.open{display:block;}
+    .date-dd-menu a{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:0.76rem;font-weight:500;color:var(--text-secondary);text-decoration:none;transition:all var(--t);}
+    .date-dd-menu a:hover{background:var(--bg);color:var(--navy);}
+    .date-dd-menu a.active{color:#0369a1;font-weight:700;background:#f0f9ff;}
+    .topbar-db-dropdown{position:relative;margin-left:8px;}
+    .topbar-db-btn{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--r-md);border:1px solid var(--border);background:var(--bg);font-size:0.76rem;font-weight:600;color:var(--text-secondary);cursor:pointer;transition:all var(--t);}
+    .topbar-db-btn:hover{background:var(--white);border-color:#06b6d4;color:var(--navy);}
+    .topbar-db-menu{display:none;position:absolute;top:calc(100%+6px);right:0;left:auto;background:var(--white);border:1px solid var(--border);border-radius:var(--r-lg);min-width:200px;box-shadow:0 8px 32px rgba(0,0,0,0.12);z-index:999;overflow:hidden;}
+    .topbar-db-menu.open{display:block;}
+    .topbar-db-menu a{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:0.76rem;font-weight:500;color:var(--text-secondary);text-decoration:none;transition:all var(--t);}
+    .topbar-db-menu a:hover{background:var(--bg);color:var(--navy);}
+    .topbar-db-menu a.active{color:#0e7490;font-weight:700;background:rgba(6,182,212,0.06);}
+    .confidence-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:var(--r-full);font-size:0.7rem;font-weight:700;background:rgba(16,185,129,0.1);color:#059669;border:1px solid rgba(16,185,129,0.25);}
+
+    /* ── BODY SPLIT ── */
+    .dash-body-wrap{display:flex;flex:1;min-height:0;overflow:hidden;}
+    .dash-left{flex:2;min-width:0;overflow-y:auto;padding:20px;background:var(--bg);}
+    .dash-left::-webkit-scrollbar{width:4px;}
+    .dash-left::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+    /* ── AI PANEL ── */
+    .ai-panel{flex:1;min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--white);overflow:hidden;}
+    .ai-panel-header{padding:14px 16px;border-bottom:1px solid var(--border-2);display:flex;align-items:center;gap:10px;flex-shrink:0;}
+    .ai-panel-avatar{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#0c4a56,#06b6d4);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(6,182,212,0.3);}
+    .ai-panel-title{font-size:0.88rem;font-weight:700;color:var(--navy);}
+    .ai-panel-sub{font-size:0.65rem;color:var(--text-tertiary);margin-top:1px;}
+    .ai-panel-context-pill{margin-left:auto;display:flex;align-items:center;gap:5px;background:rgba(6,182,212,0.08);border:1px solid rgba(6,182,212,0.25);border-radius:var(--r-full);padding:3px 10px;font-size:0.68rem;font-weight:600;color:#0e7490;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .ai-section-strip{padding:8px 12px;border-bottom:1px solid var(--border-2);display:flex;gap:5px;overflow-x:auto;flex-shrink:0;background:var(--bg);}
+    .ai-section-strip::-webkit-scrollbar{height:0;}
+    .ai-section-chip{display:flex;align-items:center;gap:5px;flex-shrink:0;padding:4px 10px;border-radius:var(--r-full);border:1px solid var(--border);font-size:0.68rem;font-weight:600;color:var(--text-tertiary);cursor:pointer;transition:all var(--t);background:var(--white);white-space:nowrap;font-family:'Inter',sans-serif;}
+    .ai-section-chip:hover{border-color:#06b6d4;color:#0e7490;background:rgba(6,182,212,0.05);}
+    .ai-section-chip.active{background:#06b6d4;color:#fff;border-color:#06b6d4;}
+    .ai-section-chip .chip-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+    .ai-messages{flex:1;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:12px;}
+    .ai-messages::-webkit-scrollbar{width:4px;}
+    .ai-messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+    .ai-idle{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px;gap:12px;}
+    .ai-idle-icon{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#0c4a56,#06b6d4);display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;box-shadow:0 4px 16px rgba(6,182,212,0.35);}
+    .ai-idle h3{font-size:0.94rem;font-weight:700;color:var(--navy);margin:0;}
+    .ai-idle p{font-size:0.77rem;color:var(--text-tertiary);margin:0;line-height:1.6;}
+    .ai-idle-tips{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:4px;}
+    .ai-idle-tip{display:flex;align-items:center;gap:8px;padding:9px 11px;background:var(--bg);border:1px solid var(--border-2);border-radius:var(--r-lg);cursor:pointer;transition:all var(--t);text-align:left;}
+    .ai-idle-tip:hover{border-color:#06b6d4;background:rgba(6,182,212,0.04);}
+    .ai-idle-tip-icon{font-size:14px;flex-shrink:0;}
+    .ai-idle-tip-text{font-size:0.76rem;color:var(--text-secondary);font-weight:500;line-height:1.45;}
+    .ai-msg{display:flex;gap:8px;}
+    .ai-msg.user{flex-direction:row-reverse;}
+    .ai-msg-avatar{width:28px;height:28px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;}
+    .ai-msg-avatar.bot{background:linear-gradient(135deg,#0c4a56,#06b6d4);color:#fff;}
+    .ai-msg-avatar.usr{background:var(--navy);color:#fff;}
+    .ai-msg-bubble{max-width:82%;padding:9px 12px;border-radius:12px;font-size:0.78rem;line-height:1.6;color:var(--navy);}
+    .ai-msg.user .ai-msg-bubble{background:linear-gradient(135deg,#0c4a56,#0e7490);color:#fff;border-radius:12px 2px 12px 12px;}
+    .ai-msg.bot .ai-msg-bubble{background:var(--bg);border:1px solid var(--border-2);border-radius:2px 12px 12px 12px;}
+    .ai-msg-bubble h4{font-size:0.76rem;font-weight:700;color:var(--navy);margin:0 0 6px;}
+    .ai-msg-bubble ul{margin:4px 0;padding-left:16px;}
+    .ai-msg-bubble li{margin-bottom:3px;}
+    .ai-msg-bubble strong{color:#0e7490;}
+    .ai-input-area{padding:12px;border-top:1px solid var(--border-2);flex-shrink:0;}
+    .ai-input-row{display:flex;gap:8px;align-items:flex-end;}
+    .ai-textarea{flex:1;resize:none;border:1px solid var(--border);border-radius:var(--r-lg);padding:9px 12px;font-size:0.78rem;font-family:'Inter',sans-serif;color:var(--navy);outline:none;background:var(--bg);min-height:64px;max-height:120px;line-height:1.5;}
+    .ai-textarea:focus{border-color:#06b6d4;background:var(--white);box-shadow:0 0 0 3px rgba(6,182,212,0.1);}
+    .ai-send-btn{width:34px;height:34px;border-radius:var(--r-md);border:none;background:linear-gradient(135deg,#0e7490,#06b6d4);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all var(--t);}
+    .ai-send-btn:hover{opacity:0.85;transform:translateY(-1px);}
+
+    /* ── APPLY TO DASHBOARD CARD ── */
+    .ai-update-card{background:linear-gradient(135deg,rgba(16,185,129,0.06),rgba(6,182,212,0.06));border:1px solid rgba(16,185,129,0.25);border-radius:var(--r-lg);padding:10px 12px;margin-top:8px;}
+    .ai-update-card-title{font-size:0.72rem;font-weight:700;color:#059669;margin-bottom:6px;display:flex;align-items:center;gap:5px;}
+    .ai-update-card-desc{font-size:0.72rem;color:var(--text-secondary);margin-bottom:8px;line-height:1.5;}
+    .ai-apply-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:var(--r-full);border:1px solid rgba(16,185,129,0.4);background:rgba(16,185,129,0.1);color:#059669;font-size:0.72rem;font-weight:700;cursor:pointer;transition:all var(--t);font-family:'Inter',sans-serif;}
+    .ai-apply-btn:hover{background:rgba(16,185,129,0.2);}
+    .ai-apply-btn.applied{background:var(--green);color:#fff;border-color:var(--green);}
+
+    /* ── DEAL MEMO SECTIONS ── */
+    .section{background:var(--white);border-radius:var(--r-xl);border:1px solid var(--border);padding:20px;margin-bottom:16px;}
+    .section-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+    .section-icon{width:32px;height:32px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+    .section-title{font-size:0.94rem;font-weight:700;color:var(--navy);}
+    .section-sub{font-size:0.72rem;color:var(--text-tertiary);margin-left:auto;}
+
+    /* ── DEAL HEADER ── */
+    .deal-header-card{background:linear-gradient(135deg,#0c2340 0%,#0e4a6e 60%,#0e7490 100%);border-radius:var(--r-xl);padding:24px;margin-bottom:16px;color:#fff;position:relative;overflow:hidden;}
+    .deal-header-card::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:rgba(6,182,212,0.08);border-radius:50%;}
+    .deal-header-card::after{content:'';position:absolute;bottom:-30px;right:60px;width:140px;height:140px;background:rgba(255,255,255,0.03);border-radius:50%;}
+    .deal-company-row{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
+    .deal-company-logo{width:48px;height:48px;background:rgba(255,255,255,0.12);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;border:1px solid rgba(255,255,255,0.15);}
+    .deal-company-name{font-size:1.4rem;font-weight:800;letter-spacing:-0.02em;}
+    .deal-company-tagline{font-size:0.78rem;color:rgba(255,255,255,0.65);margin-top:2px;}
+    .deal-status-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+    .deal-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:var(--r-full);font-size:0.7rem;font-weight:700;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);}
+    .deal-pill.green{background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.4);color:#6ee7b7;}
+    .deal-pill.cyan{background:rgba(6,182,212,0.2);border-color:rgba(6,182,212,0.4);color:#67e8f9;}
+    .deal-pill.amber{background:rgba(245,158,11,0.2);border-color:rgba(245,158,11,0.4);color:#fcd34d;}
+    .deal-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+    .deal-kpi{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:var(--r-lg);padding:12px 14px;}
+    .deal-kpi-label{font-size:0.67rem;color:rgba(255,255,255,0.55);font-weight:600;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;}
+    .deal-kpi-value{font-size:1.1rem;font-weight:700;color:#fff;letter-spacing:-0.01em;}
+    .deal-kpi-change{font-size:0.70rem;margin-top:2px;}
+    .deal-kpi-change.up{color:#6ee7b7;}
+    .deal-kpi-change.neutral{color:rgba(255,255,255,0.4);}
+    .deal-kpi-change.down{color:#fca5a5;}
+
+    /* ── KPI GRID ── */
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+    .kpi-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:16px;display:flex;flex-direction:column;gap:4px;}
+    .kpi-card-label{font-size:0.71rem;color:var(--text-tertiary);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;}
+    .kpi-card-value{font-size:1.14rem;font-weight:800;color:var(--navy);letter-spacing:-0.01em;}
+    .kpi-card-sub{font-size:0.7rem;color:var(--text-secondary);}
+    .kpi-card-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--r-full);font-size:0.70rem;font-weight:700;margin-top:2px;}
+    .badge-green{background:var(--green-light);color:#059669;}
+    .badge-amber{background:var(--amber-light);color:#b45309;}
+    .badge-red{background:var(--red-light);color:#dc2626;}
+    .badge-blue{background:var(--blue-light);color:#1d4ed8;}
+    .badge-purple{background:var(--purple-light);color:#6d28d9;}
+
+    /* ── TABLES ── */
+    .data-table{width:100%;border-collapse:collapse;font-size:0.84rem;}
+    .data-table th{text-align:left;padding:8px 10px;font-size:0.75rem;font-weight:600;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;border-bottom:2px solid var(--border);white-space:nowrap;}
+    .data-table th.right{text-align:right;}
+    .data-table td{padding:8px 10px;border-bottom:1px solid var(--border-2);color:var(--navy);vertical-align:middle;}
+    .data-table td.right{text-align:right;font-family:'JetBrains Mono',monospace;font-size:0.82rem;}
+    .data-table td.mono{font-family:'JetBrains Mono',monospace;font-size:0.82rem;}
+    .data-table tr:last-child td{border-bottom:none;}
+    .data-table tr:hover td{background:var(--bg);}
+    .data-table .total-row td{font-weight:700;border-top:2px solid var(--border);}
+    .data-table .highlight-row td{background:rgba(6,182,212,0.04);}
+    .status-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--r-full);font-size:0.69rem;font-weight:600;}
+    .status-expanding{background:var(--green-light);color:#059669;}
+    .status-stable{background:var(--blue-light);color:#1d4ed8;}
+    .status-contracting{background:var(--amber-light);color:#b45309;}
+
+    /* ── SECTION GRID 2-COL ── */
+    .section-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+    .section-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+
+    /* ── SCENARIO BAR ── */
+    .scenario-bar{display:flex;gap:10px;margin-bottom:12px;}
+    .scenario-btn{padding:5px 14px;border-radius:var(--r-full);font-size:0.72rem;font-weight:700;border:1px solid var(--border);background:var(--bg);color:var(--text-secondary);cursor:pointer;transition:all var(--t);}
+    .scenario-btn.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+    .scenario-btn.up.active{background:#059669;border-color:#059669;}
+    .scenario-btn.down.active{background:#dc2626;border-color:#dc2626;}
+
+    /* ── THESIS BULLETS ── */
+    .thesis-list{display:flex;flex-direction:column;gap:8px;}
+    .thesis-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:var(--r-lg);border:1px solid var(--border-2);background:var(--bg);}
+    .thesis-icon{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;}
+    .thesis-text{font-size:0.79rem;color:var(--text-secondary);line-height:1.6;}
+    .thesis-text strong{color:var(--navy);}
+    .risk-list{display:flex;flex-direction:column;gap:8px;}
+    .risk-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:var(--r-lg);}
+    .risk-item.high{border:1px solid rgba(239,68,68,0.2);background:rgba(239,68,68,0.03);}
+    .risk-item.medium{border:1px solid rgba(245,158,11,0.2);background:rgba(245,158,11,0.03);}
+    .risk-item.low{border:1px solid rgba(16,185,129,0.2);background:rgba(16,185,129,0.03);}
+    .risk-badge{font-size:0.67rem;font-weight:700;padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:1px;}
+    .risk-badge.high{background:var(--red-light);color:#dc2626;}
+    .risk-badge.medium{background:var(--amber-light);color:#b45309;}
+    .risk-badge.low{background:var(--green-light);color:#059669;}
+    .risk-text{font-size:0.79rem;color:var(--text-secondary);line-height:1.55;}
+
+    /* ── DEAL TERMS ── */
+    .terms-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .term-row{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--border-2);}
+    .term-label{font-size:0.66rem;color:var(--text-tertiary);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;}
+    .term-value{font-size:0.84rem;font-weight:700;color:var(--navy);}
+
+    /* ── CHART WRAPPERS ── */
+    .chart-wrap{position:relative;height:200px;}
+    .chart-wrap-sm{position:relative;height:160px;}
+    .chart-wrap-lg{position:relative;height:240px;}
+
+    /* ── HIGHLIGHT FLASH ── */
+    @keyframes flash-section{0%{box-shadow:0 0 0 0 rgba(6,182,212,0.5);}50%{box-shadow:0 0 0 8px rgba(6,182,212,0);}100%{box-shadow:0 0 0 0 rgba(6,182,212,0);}}
+    .section-flash{animation:flash-section 0.8s ease 3;}
+
+    /* ── CUSTOMERS CONCENTRATION ── */
+    .conc-bar-wrap{margin-bottom:6px;}
+    .conc-bar-label{display:flex;justify-content:space-between;font-size:0.72rem;margin-bottom:3px;}
+    .conc-bar-label span:first-child{color:var(--navy);font-weight:600;}
+    .conc-bar-label span:last-child{color:var(--text-secondary);font-family:'JetBrains Mono',monospace;}
+    .conc-bar-track{height:8px;background:var(--bg-2);border-radius:var(--r-full);overflow:hidden;}
+    .conc-bar-fill{height:100%;border-radius:var(--r-full);transition:width 0.8s ease;}
+
+    /* ── RESPONSIVE ── */
+    /* PDF button */
+    .pdf-btn{display:flex;align-items:center;gap:6px;padding:6px 13px;border-radius:var(--r-md);border:1px solid rgba(220,38,38,0.3);background:rgba(220,38,38,0.07);color:#dc2626;font-size:0.74rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all var(--t);white-space:nowrap;}
+    .pdf-btn:hover{background:rgba(220,38,38,0.14);border-color:rgba(220,38,38,0.5);}
+    .pdf-btn.loading{opacity:0.65;cursor:wait;pointer-events:none;}
+    @media(max-width:1100px){.deal-kpis{grid-template-columns:repeat(3,1fr);} .kpi-grid{grid-template-columns:repeat(2,1fr);}}
+    @media(max-width:800px){.dash-body-wrap{flex-direction:column;} .ai-panel{border-left:none;border-top:1px solid var(--border);height:40vh;} .deal-kpis{grid-template-columns:repeat(2,1fr);} .section-grid-2{grid-template-columns:1fr;} .terms-grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════ PASSCODE GATE ═══════════════ -->
+<div id="gate">
+  <div class="gate-card">
+    <a href="https://www.goldensection.com/" target="_blank" rel="noopener">
+      <img src="/app/derek/golden-section-logo.png" alt="Golden Section" class="gate-gs-logo" />
+    </a>
+    <div class="gate-sub">Valkre Solutions — Confidential Deal Memo · Series A</div>
+    <div class="gate-badge"><i class="fas fa-lock" style="font-size:9px"></i> CONFIDENTIAL</div>
+    <input class="gate-input" id="gateInput" type="password" placeholder="Enter passcode" autocomplete="off">
+    <button class="gate-btn" onclick="checkGate()">Access Deal Memo</button>
+    <div class="gate-err" id="gateErr">Incorrect passcode. Please try again.</div>
+    <div class="gate-esapiens"><a href="https://www.esapiens.ai" target="_blank" rel="noopener">Powered by eSapiens.AI</a></div>
+  </div>
+</div>
+
+<!-- ═══════════════ MAIN PAGE ═══════════════ -->
+<div class="dash-page" id="mainPage" style="display:none">
+
+  <!-- TOP BAR -->
+  <div class="dash-topbar">
+    <div class="dash-topbar-icon"><i class="fas fa-file-contract" style="color:#fff;font-size:15px"></i></div>
+    <span class="dash-title">Valkre Solutions — Deal Memo</span>
+    <div class="date-dropdown">
+      <button class="date-dd-btn" onclick="toggleDateMenu()">
+        <i class="fas fa-calendar-alt" style="font-size:10px;opacity:0.75"></i> Jul 11, 2025 <i class="fas fa-chevron-down"></i>
+      </button>
+      <div class="date-dd-menu" id="dateDdMenu">
+        <a href="#" class="active" onclick="return false"><i class="fas fa-calendar-check" style="font-size:11px;color:#0369a1"></i> Jul 11, 2025 — Series A Close</a>
+      </div>
+    </div>
+    <div class="confidence-badge" style="margin-left:auto"><i class="fas fa-check-circle" style="font-size:10px"></i> GS Lead · Series A Closed Jul 2025</div>
+    <button class="pdf-btn" id="pdfBtn" onclick="exportPDF()">
+      <i class="fas fa-file-pdf"></i> Export PDF
+    </button>
+    <div style="width:1px;height:24px;background:#e2e8f0;margin:0 8px;flex-shrink:0;"></div>
+    <!-- Golden Section logo -->
+    <a href="https://www.goldensection.com/" target="_blank" rel="noopener"
+       style="display:flex;align-items:center;margin-right:4px;opacity:0.82;transition:opacity 0.2s;"
+       onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.82'"
+       title="Golden Section — Lead Investor">
+      <img src="/app/derek/golden-section-logo.png" alt="Golden Section"
+           style="height:35px;width:auto;display:block;filter:saturate(0) brightness(0.35);" />
+    </a>
+    <div class="topbar-db-dropdown">
+      <button class="topbar-db-btn" onclick="toggleDbMenu()">
+        <i class="fas fa-file-contract" style="font-size:11px"></i> Deal Memos <i class="fas fa-chevron-down" style="font-size:9px"></i>
+      </button>
+      <div class="topbar-db-menu" id="dbMenu">
+        <a href="/app/derek/dealmemo-valkre" class="active"><i class="fas fa-file-contract" style="font-size:11px;color:#10b981"></i> Valkre Deal Memo</a>
+        <a href="/app/derek/dealmemo-shoreless"><i class="fas fa-microchip" style="font-size:11px;color:#06b6d4"></i> Shoreless Deal Memo</a>
+        <a href="/app/derek/dealmemo-sagacity"><i class="fas fa-golf-ball" style="font-size:11px;color:#0e7490"></i> Sagacity Credit Memo</a>
+        <a href="/app/derek/dealmemo-mobilemind"><i class="fas fa-brain" style="font-size:11px;color:#0e7490"></i> MobileMind Credit Memo</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <div class="dash-body-wrap">
+
+    <!-- ══ LEFT: DEAL MEMO ══ -->
+    <div class="dash-left" id="dashLeft">
+
+      <!-- DEAL HEADER BANNER -->
+      <div class="deal-header-card" id="sec-header">
+        <div class="deal-company-row">
+          <div class="deal-company-logo">V</div>
+          <div>
+            <div class="deal-company-name">Valkre Solutions, Inc.</div>
+            <div class="deal-company-tagline">Category-Defining Key Account Management (KAM) SaaS Platform</div>
+          </div>
+          <div style="margin-left:auto;text-align:right">
+            <div style="font-size:0.7rem;color:rgba(255,255,255,0.5);font-weight:600">INVESTMENT</div>
+            <div style="font-size:1.1rem;font-weight:700;letter-spacing:-0.01em;opacity:0.9">$5M</div>
+            <div style="font-size:0.7rem;color:rgba(255,255,255,0.5)">Series A · 3 Tranches</div>
+          </div>
+        </div>
+        <div class="deal-status-pills">
+          <span class="deal-pill cyan"><i class="fas fa-tag" style="font-size:9px"></i> KAM SaaS</span>
+          <span class="deal-pill green"><i class="fas fa-seedling" style="font-size:9px"></i> Bootstrapped → Funded</span>
+          <span class="deal-pill amber"><i class="fas fa-crown" style="font-size:9px"></i> Gartner #1 KAM Platform</span>
+          <span class="deal-pill" style="background:rgba(139,92,246,0.2);border-color:rgba(139,92,246,0.4);color:#c4b5fd"><i class="fas fa-building" style="font-size:9px"></i> Delaware C-Corp</span>
+          <span class="deal-pill"><i class="fas fa-calendar" style="font-size:9px"></i> Founded 2017 · KAM Pivot 2020</span>
+        </div>
+        <div class="deal-kpis">
+          <div class="deal-kpi">
+            <div class="deal-kpi-label">ARR (2025E)</div>
+            <div class="deal-kpi-value">$3.0M</div>
+            <div class="deal-kpi-change up">↑ 20%+ CAGR / 3yr</div>
+          </div>
+          <div class="deal-kpi">
+            <div class="deal-kpi-label">Net Retention</div>
+            <div class="deal-kpi-value">&gt;100%</div>
+            <div class="deal-kpi-change up">↑ Zero competitive churn</div>
+          </div>
+          <div class="deal-kpi">
+            <div class="deal-kpi-label">Gross Margin</div>
+            <div class="deal-kpi-value">~81%</div>
+            <div class="deal-kpi-change up">↑ SaaS-grade margins</div>
+          </div>
+          <div class="deal-kpi">
+            <div class="deal-kpi-label">Customers</div>
+            <div class="deal-kpi-value">27</div>
+            <div class="deal-kpi-change up">↑ 10,000+ users</div>
+          </div>
+          <div class="deal-kpi">
+            <div class="deal-kpi-label">Pre-Money Val.</div>
+            <div class="deal-kpi-value">$14.3M</div>
+            <div class="deal-kpi-change neutral">4.5x ARR · QOE-based</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI CARDS ROW -->
+      <div class="kpi-grid" id="sec-kpis">
+        <div class="kpi-card">
+          <div class="kpi-card-label">FY25 ARR (Contracted)</div>
+          <div class="kpi-card-value">$2.62M</div>
+          <div class="kpi-card-sub">27 customers · $97K avg ACV</div>
+          <span class="kpi-card-badge badge-green">↑ 29.9% YoY from FY24</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-card-label">Pipeline ACV</div>
+          <div class="kpi-card-value">$6.3M</div>
+          <div class="kpi-card-sub">63 companies · $1.7M by Jan'26</div>
+          <span class="kpi-card-badge badge-blue">300% pipeline increase</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-card-label">GS Ownership Target</div>
+          <div class="kpi-card-value">~35%</div>
+          <div class="kpi-card-sub">Post-money · full $5M deployed</div>
+          <span class="kpi-card-badge badge-purple">1x liq. pref + 8% div.</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-card-label">EBITDA Margin (FY25E)</div>
+          <div class="kpi-card-value">~13%</div>
+          <div class="kpi-card-sub">Profitable at current scale</div>
+          <span class="kpi-card-badge badge-amber">→ 37% by FY30 (Base)</span>
+        </div>
+      </div>
+
+      <!-- REVENUE FORECAST + SCENARIO -->
+      <div class="section" id="sec-revenue">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(6,182,212,0.1)"><i class="fas fa-chart-line" style="color:#0e7490"></i></div>
+          <div class="section-title">Revenue Forecast — Base / Upside / Downside</div>
+          <div class="section-sub">FY25A → FY30E · GAAP ASC 606</div>
+        </div>
+        <div class="scenario-bar">
+          <button class="scenario-btn active" id="btn-base" onclick="switchScenario('base')">Base Case</button>
+          <button class="scenario-btn up" id="btn-up" onclick="switchScenario('up')">Upside</button>
+          <button class="scenario-btn down" id="btn-down" onclick="switchScenario('down')">Downside</button>
+        </div>
+        <div class="chart-wrap-lg"><canvas id="revenueChart"></canvas></div>
+        <table class="data-table" style="margin-top:14px">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th class="right">FY25A</th>
+              <th class="right">FY26E</th>
+              <th class="right">FY27E</th>
+              <th class="right">FY28E</th>
+              <th class="right">FY29E</th>
+              <th class="right">FY30E</th>
+            </tr>
+          </thead>
+          <tbody id="scenarioTable">
+            <!-- populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 2-COL: CUSTOMERS + UNIT ECONOMICS -->
+      <div class="section-grid-2">
+
+        <!-- CUSTOMER TABLE -->
+        <div class="section" id="sec-customers" style="margin-bottom:0">
+          <div class="section-header">
+            <div class="section-icon" style="background:rgba(16,185,129,0.1)"><i class="fas fa-users" style="color:#059669"></i></div>
+            <div class="section-title">Customer Base (FY25)</div>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Vertical</th>
+                <th class="right">FY25 ARR</th>
+                <th class="right">% Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="highlight-row">
+                <td><strong>Pfizer</strong></td>
+                <td><span style="font-size:0.74rem;color:#6d28d9">Pharma</span></td>
+                <td class="right">$550K</td>
+                <td class="right mono">21.0%</td>
+                <td><span class="status-chip status-expanding">↑ Expanding</span></td>
+              </tr>
+              <tr>
+                <td>BeiGene</td>
+                <td><span style="font-size:0.74rem;color:#6d28d9">Pharma</span></td>
+                <td class="right">$200K</td>
+                <td class="right mono">7.6%</td>
+                <td><span class="status-chip status-expanding">↑ Expanding</span></td>
+              </tr>
+              <tr>
+                <td>Boehringer Ingelheim</td>
+                <td><span style="font-size:0.74rem;color:#6d28d9">Pharma</span></td>
+                <td class="right">$300K</td>
+                <td class="right mono">11.4%</td>
+                <td><span class="status-chip status-contracting">↓ Contracting</span></td>
+              </tr>
+              <tr>
+                <td>Forrester</td>
+                <td><span style="font-size:0.74rem;color:#1d4ed8">Technology</span></td>
+                <td class="right">$198K</td>
+                <td class="right mono">7.6%</td>
+                <td><span class="status-chip status-expanding">↑ Expanding</span></td>
+              </tr>
+              <tr>
+                <td>Ecolab</td>
+                <td><span style="font-size:0.74rem;color:#b45309">Industrial</span></td>
+                <td class="right">$183K</td>
+                <td class="right mono">7.0%</td>
+                <td><span class="status-chip status-expanding">↑ Expanding</span></td>
+              </tr>
+              <tr>
+                <td>Lowe's</td>
+                <td><span style="font-size:0.74rem;color:#059669">Retail</span></td>
+                <td class="right">$150K</td>
+                <td class="right mono">5.7%</td>
+                <td><span class="status-chip status-stable">= Stable</span></td>
+              </tr>
+              <tr>
+                <td>Cuna Mutual</td>
+                <td><span style="font-size:0.74rem;color:#1d4ed8">Financial</span></td>
+                <td class="right">$135K</td>
+                <td class="right mono">5.1%</td>
+                <td><span class="status-chip status-stable">= Stable</span></td>
+              </tr>
+              <tr>
+                <td>EMD-Serono</td>
+                <td><span style="font-size:0.74rem;color:#6d28d9">Pharma</span></td>
+                <td class="right">$125K</td>
+                <td class="right mono">4.8%</td>
+                <td><span class="status-chip status-stable">= Stable</span></td>
+              </tr>
+              <tr>
+                <td>UL Solutions</td>
+                <td><span style="font-size:0.74rem;color:#1d4ed8">Technology</span></td>
+                <td class="right">$114K</td>
+                <td class="right mono">4.3%</td>
+                <td><span class="status-chip status-stable">= Stable</span></td>
+              </tr>
+              <tr>
+                <td>Wabash</td>
+                <td><span style="font-size:0.74rem;color:#b45309">Industrial</span></td>
+                <td class="right">$82K</td>
+                <td class="right mono">3.1%</td>
+                <td><span class="status-chip status-expanding">↑ Expanding</span></td>
+              </tr>
+              <tr>
+                <td>+ 17 others</td>
+                <td>—</td>
+                <td class="right">$585K</td>
+                <td class="right mono">22.3%</td>
+                <td>—</td>
+              </tr>
+              <tr class="total-row">
+                <td><strong>TOTAL (27 customers)</strong></td>
+                <td></td>
+                <td class="right"><strong>$2.62M</strong></td>
+                <td class="right mono"><strong>100%</strong></td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- UNIT ECONOMICS + CONCENTRATION -->
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="section" id="sec-uniteco" style="margin-bottom:0">
+            <div class="section-header">
+              <div class="section-icon" style="background:rgba(139,92,246,0.1)"><i class="fas fa-calculator" style="color:#6d28d9"></i></div>
+              <div class="section-title">Unit Economics</div>
+            </div>
+            <table class="data-table">
+              <tbody>
+                <tr><td>Avg ACV / Customer</td><td class="right mono"><strong>$97K</strong></td></tr>
+                <tr><td>Net Revenue Retention</td><td class="right mono"><strong>&gt;100%</strong></td></tr>
+                <tr><td>Gross Margin</td><td class="right mono"><strong>~81%</strong></td></tr>
+                <tr><td>Annual Churn Rate</td><td class="right mono"><strong>~2%</strong></td></tr>
+                <tr><td>NRR (FY26E proj.)</td><td class="right mono"><strong>112%</strong></td></tr>
+                <tr><td>Pipeline / ARR Ratio</td><td class="right mono"><strong>2.4x</strong></td></tr>
+                <tr><td>Rev Mix: Software</td><td class="right mono"><strong>85%</strong></td></tr>
+                <tr><td>Rev Mix: Services</td><td class="right mono"><strong>15%</strong></td></tr>
+                <tr><td>Billing: Annual</td><td class="right mono"><strong>22 / 27</strong></td></tr>
+                <tr><td>Billing: Quarterly</td><td class="right mono"><strong>5 / 27</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="section" id="sec-concentration" style="margin-bottom:0">
+            <div class="section-header">
+              <div class="section-icon" style="background:rgba(245,158,11,0.1)"><i class="fas fa-chart-bar" style="color:#b45309"></i></div>
+              <div class="section-title">Revenue Concentration</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div class="conc-bar-wrap">
+                <div class="conc-bar-label"><span>Pfizer</span><span>$550K · 21.0%</span></div>
+                <div class="conc-bar-track"><div class="conc-bar-fill" style="width:21%;background:linear-gradient(90deg,#7c3aed,#8b5cf6)"></div></div>
+              </div>
+              <div class="conc-bar-wrap">
+                <div class="conc-bar-label"><span>Boehringer</span><span>$300K · 11.4%</span></div>
+                <div class="conc-bar-track"><div class="conc-bar-fill" style="width:11.4%;background:linear-gradient(90deg,#0e7490,#06b6d4)"></div></div>
+              </div>
+              <div class="conc-bar-wrap">
+                <div class="conc-bar-label"><span>BeiGene</span><span>$200K · 7.6%</span></div>
+                <div class="conc-bar-track"><div class="conc-bar-fill" style="width:7.6%;background:linear-gradient(90deg,#059669,#10b981)"></div></div>
+              </div>
+              <div class="conc-bar-wrap">
+                <div class="conc-bar-label"><span>Forrester</span><span>$198K · 7.6%</span></div>
+                <div class="conc-bar-track"><div class="conc-bar-fill" style="width:7.6%;background:linear-gradient(90deg,#1d4ed8,#3b82f6)"></div></div>
+              </div>
+              <div class="conc-bar-wrap">
+                <div class="conc-bar-label"><span>Ecolab</span><span>$183K · 7.0%</span></div>
+                <div class="conc-bar-track"><div class="conc-bar-fill" style="width:7%;background:linear-gradient(90deg,#b45309,#f59e0b)"></div></div>
+              </div>
+              <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:4px;padding:8px 10px;background:var(--amber-light);border-radius:var(--r-md);border:1px solid rgba(245,158,11,0.2)">
+                <strong style="color:#b45309">⚠ Concentration risk:</strong> Top 3 = 40% of ARR. Pfizer potential global expansion is upside + risk. Recommend multi-year lock-in.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VERTICAL MIX CHART + ARR GROWTH -->
+      <div class="section-grid-2" style="margin-top:16px">
+        <div class="section" id="sec-verticals" style="margin-bottom:0">
+          <div class="section-header">
+            <div class="section-icon" style="background:rgba(139,92,246,0.1)"><i class="fas fa-pie-chart" style="color:#6d28d9"></i></div>
+            <div class="section-title">Revenue by Vertical (FY25)</div>
+          </div>
+          <div style="position:relative;height:220px"><canvas id="verticalChart"></canvas></div>
+        </div>
+        <div class="section" id="sec-arr-growth" style="margin-bottom:0">
+          <div class="section-header">
+            <div class="section-icon" style="background:rgba(16,185,129,0.1)"><i class="fas fa-rocket" style="color:#059669"></i></div>
+            <div class="section-title">ARR Growth Trajectory</div>
+          </div>
+          <div class="chart-wrap"><canvas id="arrGrowthChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- INVESTMENT THESIS -->
+      <div class="section" id="sec-thesis" style="margin-top:16px">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(16,185,129,0.1)"><i class="fas fa-lightbulb" style="color:#059669"></i></div>
+          <div class="section-title">Investment Thesis</div>
+        </div>
+        <div class="thesis-list">
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(16,185,129,0.1)"><i class="fas fa-crown" style="color:#059669;font-size:10px"></i></div>
+            <div class="thesis-text"><strong>Category-Defining Platform:</strong> Gartner created the "Account Planning Tool" category in 2023 with Valkre as the most complete solution. No lost competitive RFPs — all churn from business exits, never product failure.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(6,182,212,0.1)"><i class="fas fa-database" style="color:#0e7490;font-size:10px"></i></div>
+            <div class="thesis-text"><strong>Capital Efficiency:</strong> Bootstrapped to $3M ARR with &lt;$5M raised in 8 years. Profitable/breakeven at current scale. Demonstrates extreme capital discipline and product-market fit validation without VC subsidy.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(139,92,246,0.1)"><i class="fas fa-chart-line" style="color:#6d28d9;font-size:10px"></i></div>
+            <div class="thesis-text"><strong>Land & Expand Flywheel:</strong> Multiple customers expanding from 1 BU to multi-BU (Pfizer: 4 US BUs → global; Lowe's: $50K → $150K; BeiGene: $50K → $200K). NRR &gt;100% with 3-year contracts being signed.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(245,158,11,0.1)"><i class="fas fa-robot" style="color:#b45309;font-size:10px"></i></div>
+            <div class="thesis-text"><strong>GenAI Moat in Development:</strong> Proprietary KAM data trapped in Valkre is uniquely valuable for AI insights. Pilots live with Boehringer Ingelheim — turns Valkre into a strategic data platform, not just workflow software.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(59,130,246,0.1)"><i class="fas fa-handshake" style="color:#1d4ed8;font-size:10px"></i></div>
+            <div class="thesis-text"><strong>Strategic Distribution:</strong> ZS Associates (pharma sales consultancy) and SAMA (global KAM association) provide warm introductions into pharma and industrials — channels competitors cannot replicate easily.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(16,185,129,0.1)"><i class="fas fa-globe" style="color:#059669;font-size:10px"></i></div>
+            <div class="thesis-text"><strong>Large, Underserved TAM:</strong> ~1M KAM professionals globally still using PPT/Excel. $1.75B company-based TAM in industrials + pharma alone. Market inflection driven by demographic shift (younger KAMs demand tech) and B2B model evolution.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RISK ASSESSMENT -->
+      <div class="section" id="sec-risks">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(239,68,68,0.1)"><i class="fas fa-shield-alt" style="color:#dc2626"></i></div>
+          <div class="section-title">Risk Assessment</div>
+        </div>
+        <div class="risk-list">
+          <div class="risk-item high">
+            <span class="risk-badge high">HIGH</span>
+            <div class="risk-text"><strong>Customer Concentration:</strong> Pfizer = 21% of ARR. Boehringer = 11.4%. Top 3 customers = ~40% of total ARR. Any single loss would be materially damaging. Mitigated by multi-year contracts and global expansion discussions, but remains key risk.</div>
+          </div>
+          <div class="risk-item high">
+            <span class="risk-badge high">HIGH</span>
+            <div class="risk-text"><strong>Founder-Centric GTM:</strong> Jerry Alderman has been the primary sales driver. Formal sales engine only initiated in late 2023. Pipeline has grown 300% but repeatability of non-founder-led sales is unproven at scale.</div>
+          </div>
+          <div class="risk-item medium">
+            <span class="risk-badge medium">MED</span>
+            <div class="risk-text"><strong>Vertical Concentration:</strong> Pharma (~50%) and Industrials (~35%) dominate the book. Downturn in either sector (pharma M&A consolidation, industrial capex cuts) could cascade across customer base simultaneously.</div>
+          </div>
+          <div class="risk-item medium">
+            <span class="risk-badge medium">MED</span>
+            <div class="risk-text"><strong>Team Capacity:</strong> 14 employees serving 27 enterprise customers with complex implementations. Scaling from $3M to $10M ARR requires significant hiring in CS, engineering, and sales — execution risk in a competitive talent market.</div>
+          </div>
+          <div class="risk-item low">
+            <span class="risk-badge low">LOW</span>
+            <div class="risk-text"><strong>Competitive Displacement:</strong> Salesforce, Microsoft, or Veeva could build native KAM modules. However, zero competitive RFP losses to date, Gartner validation, and deep process tuning create a meaningful defensive moat.</div>
+          </div>
+          <div class="risk-item low">
+            <span class="risk-badge low">LOW</span>
+            <div class="risk-text"><strong>High ACV / Long Sales Cycle:</strong> $97K average ACV with enterprise procurement processes. Could limit velocity of new logo growth. Partially mitigated by strong referral channel and SAMA/ZS network effect.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEAL TERMS + P&L BRIDGE -->
+      <div class="section-grid-2">
+        <div class="section" id="sec-terms" style="margin-bottom:0">
+          <div class="section-header">
+            <div class="section-icon" style="background:rgba(6,182,212,0.1)"><i class="fas fa-file-signature" style="color:#0e7490"></i></div>
+            <div class="section-title">Deal Terms (Signed Jul 2025)</div>
+          </div>
+          <div class="terms-grid">
+            <div class="term-row">
+              <div class="term-label">Investment Amount</div>
+              <div class="term-value">$5,000,000</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Security Type</div>
+              <div class="term-value">Series A Preferred</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Lead Investor</div>
+              <div class="term-value">Golden Section</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Structure</div>
+              <div class="term-value">3 Equal Tranches</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Pre-Money Valuation</div>
+              <div class="term-value">$14.3M (4.5x ARR)</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">GS Ownership (Post)</div>
+              <div class="term-value">~35%</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Liquidation Preference</div>
+              <div class="term-value">1x + Accrued Divs</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Dividend</div>
+              <div class="term-value">8% Cumulative</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Dividend Compounding</div>
+              <div class="term-value">1-Year</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Board Seats</div>
+              <div class="term-value">5 (2 GS, 2 Founders, 1 Ind.)</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Exit Multiple</div>
+              <div class="term-value">8x Revenue</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Closing Date</div>
+              <div class="term-value">90 Days from Execution</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section" id="sec-plbridge" style="margin-bottom:0">
+          <div class="section-header">
+            <div class="section-icon" style="background:rgba(245,158,11,0.1)"><i class="fas fa-balance-scale" style="color:#b45309"></i></div>
+            <div class="section-title">P&L Bridge: Cash vs GAAP</div>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th class="right">FY25A</th>
+                <th class="right">FY26E</th>
+                <th class="right">FY27E</th>
+                <th class="right">FY28E</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Cash Collections</td><td class="right mono">$2.68M</td><td class="right mono">$3.64M</td><td class="right mono">$5.00M</td><td class="right mono">$6.15M</td></tr>
+              <tr><td>GAAP Revenue</td><td class="right mono">$2.66M</td><td class="right mono">$3.53M</td><td class="right mono">$4.93M</td><td class="right mono">$6.08M</td></tr>
+              <tr><td>Gross Profit</td><td class="right mono">$2.15M</td><td class="right mono">$2.75M</td><td class="right mono">$3.84M</td><td class="right mono">$4.74M</td></tr>
+              <tr><td>Gross Margin %</td><td class="right mono">81%</td><td class="right mono">78%</td><td class="right mono">78%</td><td class="right mono">78%</td></tr>
+              <tr class="total-row"><td>EBITDA</td><td class="right mono">$346K</td><td class="right mono">$458K</td><td class="right mono">$1.08M</td><td class="right mono">$1.76M</td></tr>
+              <tr><td>EBITDA Margin</td><td class="right mono">13%</td><td class="right mono">13%</td><td class="right mono">22%</td><td class="right mono">29%</td></tr>
+              <tr><td>Deferred Revenue Bal.</td><td class="right mono">$1.60M</td><td class="right mono">$1.72M</td><td class="right mono">$1.79M</td><td class="right mono">$1.86M</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:10px;padding:8px 10px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--border-2)">
+            <div style="font-size:0.7rem;color:var(--text-secondary);line-height:1.6">
+              <strong style="color:var(--navy)">Key note:</strong> Annual billers create Q1 cash bulge vs ratable GAAP recognition. Deferred revenue balance of ~$1.6M provides visibility. 78% gross margin reflects SaaS hosting + light implementation.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXIT ANALYSIS -->
+      <div class="section" id="sec-exit" style="margin-top:16px">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(139,92,246,0.1)"><i class="fas fa-flag-checkered" style="color:#6d28d9"></i></div>
+          <div class="section-title">Exit Analysis & Return Scenarios</div>
+          <div class="section-sub">8x revenue exit multiple · GS ~35% ownership · $5M invested</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
+          <div style="background:var(--bg);border-radius:var(--r-xl);border:1px solid var(--border);padding:16px;text-align:center">
+            <div style="font-size:0.68rem;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Base Case Exit (FY28)</div>
+            <div style="font-size:1.3rem;font-weight:900;color:var(--navy)">$48.6M</div>
+            <div style="font-size:0.72rem;color:var(--text-secondary)">EV at 8x $6.1M GAAP rev</div>
+            <div style="font-size:0.72rem;font-weight:700;color:#059669;margin-top:4px">GS proceeds: ~$17M · 3.4x MOIC</div>
+          </div>
+          <div style="background:linear-gradient(135deg,rgba(16,185,129,0.06),rgba(6,182,212,0.06));border-radius:var(--r-xl);border:1px solid rgba(16,185,129,0.2);padding:16px;text-align:center">
+            <div style="font-size:0.68rem;color:#059669;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Upside Exit (FY28)</div>
+            <div style="font-size:1.3rem;font-weight:900;color:var(--navy)">$57.9M</div>
+            <div style="font-size:0.72rem;color:var(--text-secondary)">EV at 8x $7.2M GAAP rev</div>
+            <div style="font-size:0.72rem;font-weight:700;color:#059669;margin-top:4px">GS proceeds: ~$20M · 4.0x MOIC</div>
+          </div>
+          <div style="background:linear-gradient(135deg,rgba(245,158,11,0.05),rgba(239,68,68,0.05));border-radius:var(--r-xl);border:1px solid rgba(245,158,11,0.2);padding:16px;text-align:center">
+            <div style="font-size:0.68rem;color:#b45309;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Downside Exit (FY28)</div>
+            <div style="font-size:1.3rem;font-weight:900;color:var(--navy)">$30.2M</div>
+            <div style="font-size:0.72rem;color:var(--text-secondary)">EV at 8x $3.8M GAAP rev</div>
+            <div style="font-size:0.72rem;font-weight:700;color:#b45309;margin-top:4px">GS proceeds: ~$11M · 2.2x MOIC</div>
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:10px">Potential Strategic Acquirers</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <span class="kpi-card-badge badge-blue" style="padding:5px 12px;font-size:0.72rem">Salesforce (CRM augmentation)</span>
+            <span class="kpi-card-badge badge-blue" style="padding:5px 12px;font-size:0.72rem">Microsoft (Teams + CRM)</span>
+            <span class="kpi-card-badge badge-purple" style="padding:5px 12px;font-size:0.72rem">Veeva Systems (life sciences)</span>
+            <span class="kpi-card-badge badge-purple" style="padding:5px 12px;font-size:0.72rem">IQVIA (pharma SaaS)</span>
+            <span class="kpi-card-badge badge-green" style="padding:5px 12px;font-size:0.72rem">SAP / Oracle (account planning)</span>
+            <span class="kpi-card-badge badge-amber" style="padding:5px 12px;font-size:0.72rem">PE rollup (vertical SaaS)</span>
+            <span class="kpi-card-badge" style="padding:5px 12px;font-size:0.72rem;background:#f1f5f9;color:#374151">ZS Associates (tech-enabled services)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TEAM + MARKET -->
+      <div class="section-grid-2" style="margin-top:0">
+        <div class="section" id="sec-team" style="margin-bottom:0">
+          <div class="section-header">
+            <div class="section-icon" style="background:rgba(59,130,246,0.1)"><i class="fas fa-users-cog" style="color:#1d4ed8"></i></div>
+            <div class="section-title">Founder & Team</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="padding:12px;background:var(--bg);border-radius:var(--r-lg);border:1px solid var(--border-2)">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                <div style="width:34px;height:34px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800">JA</div>
+                <div>
+                  <div style="font-size:0.84rem;font-weight:700;color:var(--navy)">Jerry Alderman</div>
+                  <div style="font-size:0.7rem;color:var(--text-tertiary)">CEO & Co-Founder</div>
+                </div>
+              </div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);line-height:1.6">Deep enterprise relationships in KAM ecosystem. Primary sales driver and thought leader — presenting at SAMA conferences alongside Pfizer. Pivoted company to KAM in 2020 after years of co-creation with large enterprise clients.</div>
+            </div>
+            <div style="padding:12px;background:var(--bg);border-radius:var(--r-lg);border:1px solid var(--border-2)">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                <div style="width:34px;height:34px;background:linear-gradient(135deg,#0e7490,#06b6d4);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800">BK</div>
+                <div>
+                  <div style="font-size:0.84rem;font-weight:700;color:var(--navy)">Brian Kiep</div>
+                  <div style="font-size:0.7rem;color:var(--text-tertiary)">COO & Co-Founder</div>
+                </div>
+              </div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);line-height:1.6">Operational leader managing product, implementation, and customer success. Co-architected the KAM platform with enterprise customer feedback. Manages the 14-person team and enterprise deployment playbook.</div>
+            </div>
+            <div style="padding:10px 12px;background:var(--amber-light);border-radius:var(--r-md);border:1px solid rgba(245,158,11,0.2)">
+              <div style="font-size:0.72rem;color:#92400e;line-height:1.5"><strong>Team: 14 employees.</strong> Lean but capable. Key hire needs: VP Sales, 2 AEs, 2 engineers, 1 CS lead (FY26 plan). GS board seat provides hiring network access.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section" id="sec-market" style="margin-bottom:0">
+          <div class="section-header">
+            <div class="section-icon" style="background:rgba(16,185,129,0.1)"><i class="fas fa-globe-americas" style="color:#059669"></i></div>
+            <div class="section-title">Market Context</div>
+          </div>
+          <table class="data-table">
+            <tbody>
+              <tr><td style="font-weight:600">TAM (Industrials)</td><td class="right mono">~$1.5B</td></tr>
+              <tr><td style="font-weight:600">TAM (Pharma / HC)</td><td class="right mono">~$250M</td></tr>
+              <tr><td style="font-weight:600">Total Addressable Market</td><td class="right mono">~$1.75B</td></tr>
+              <tr><td>KAM Programs (Industrial)</td><td class="right mono">12,000+</td></tr>
+              <tr><td>KAM Professionals (Global)</td><td class="right mono">&gt;1,000,000</td></tr>
+              <tr><td>Still Using PPT/Excel</td><td class="right mono">&gt;90%</td></tr>
+              <tr><td>Gartner Category</td><td class="right mono">Account Planning Tool</td></tr>
+              <tr><td>Valkre Gartner Rank</td><td class="right mono">#1 Most Complete</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:10px;padding:10px 12px;background:rgba(16,185,129,0.05);border-radius:var(--r-md);border:1px solid rgba(16,185,129,0.2)">
+            <div style="font-size:0.72rem;color:var(--text-secondary);line-height:1.6">
+              <strong style="color:#059669">Market timing:</strong> CRM was defined in the 1990s for transactional selling. KAM requires team-based, relationship-focused, multi-stakeholder coordination. GenAI is creating the next forcing function — Valkre's structured data is uniquely positioned to unlock AI value.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECOMMENDATION -->
+      <div style="background:linear-gradient(135deg,#0c2340,#0e4a6e);border-radius:var(--r-xl);padding:20px;margin-top:16px;color:#fff" id="sec-rec">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+          <div style="width:32px;height:32px;background:rgba(16,185,129,0.2);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center">
+            <i class="fas fa-check-double" style="color:#6ee7b7;font-size:13px"></i>
+          </div>
+          <div style="font-size:0.96rem;font-weight:800">GP Recommendation: <span style="color:#6ee7b7">INVEST — Lead $5M Series A</span></div>
+        </div>
+        <p style="font-size:0.8rem;color:rgba(255,255,255,0.75);line-height:1.7;margin:0 0 14px">
+          Valkre represents a rare combination of <strong style="color:#fff">category leadership, capital efficiency, exceptional customer retention, and strong unit economics</strong> in an emerging, large market. The transition from PPT/Excel to purpose-built KAM software is inevitable — Valkre is the Gartner-validated leader with no competitive churn, 100%+ NRR, and blue-chip enterprise logos. At 4.5x ARR with 3-tranche structure, the entry valuation is reasonable. The $5M capital infusion funds a repeatable sales engine to drive $3M → $10M+ ARR over 2-3 years.
+        </p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+          <div style="background:rgba(255,255,255,0.07);border-radius:var(--r-lg);padding:12px">
+            <div style="font-size:0.65rem;color:rgba(255,255,255,0.45);margin-bottom:4px;font-weight:600;text-transform:uppercase">Use of Funds</div>
+            <div style="font-size:0.75rem;color:rgba(255,255,255,0.8);line-height:1.6">• 2 AEs + 1 VP Sales<br>• 2 engineers (AI roadmap)<br>• Marketing investment<br>• CS & implementation</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.07);border-radius:var(--r-lg);padding:12px">
+            <div style="font-size:0.65rem;color:rgba(255,255,255,0.45);margin-bottom:4px;font-weight:600;text-transform:uppercase">Key Milestones</div>
+            <div style="font-size:0.75rem;color:rgba(255,255,255,0.8);line-height:1.6">• $1.7M new ARR by Jan'26<br>• SOC 2 maintained<br>• Pfizer global expansion<br>• AI feature launch FY26</div>
+          </div>
+          <div style="background:rgba(16,185,129,0.12);border-radius:var(--r-lg);padding:12px;border:1px solid rgba(16,185,129,0.2)">
+            <div style="font-size:0.65rem;color:#6ee7b7;margin-bottom:4px;font-weight:600;text-transform:uppercase">GS Value-Add</div>
+            <div style="font-size:0.75rem;color:rgba(255,255,255,0.8);line-height:1.6">• Board seat + operator network<br>• B2B SaaS GTM playbooks<br>• Enterprise customer intros<br>• M&A / exit advisory</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:24px"></div>
+    </div><!-- /dash-left -->
+
+    <!-- ══ RIGHT: AI CHAT PANEL ══ -->
+    <div class="ai-panel" id="aiPanel">
+      <div class="ai-panel-header">
+        <div class="ai-panel-avatar"><i class="fas fa-robot" style="color:#fff;font-size:14px"></i></div>
+        <div>
+          <div class="ai-panel-title">Derek AI</div>
+          <div class="ai-panel-sub">Valkre Deal Intelligence</div>
+        </div>
+        <div class="ai-panel-context-pill" id="contextPill">
+          <i class="fas fa-circle" style="font-size:6px;color:#06b6d4"></i> Valkre · Series A
+        </div>
+      </div>
+
+      <!-- SECTION CHIPS -->
+      <div class="ai-section-strip">
+        <button class="ai-section-chip" onclick="quickAsk('overview')"><span class="chip-dot" style="background:#06b6d4"></span>Overview</button>
+        <button class="ai-section-chip" onclick="quickAsk('thesis')"><span class="chip-dot" style="background:#10b981"></span>Thesis</button>
+        <button class="ai-section-chip" onclick="quickAsk('financials')"><span class="chip-dot" style="background:#f59e0b"></span>Financials</button>
+        <button class="ai-section-chip" onclick="quickAsk('risks')"><span class="chip-dot" style="background:#ef4444"></span>Risks</button>
+        <button class="ai-section-chip" onclick="quickAsk('customers')"><span class="chip-dot" style="background:#8b5cf6"></span>Customers</button>
+        <button class="ai-section-chip" onclick="quickAsk('exit')"><span class="chip-dot" style="background:#3b82f6"></span>Exit</button>
+      </div>
+
+      <!-- MESSAGES -->
+      <div class="ai-messages" id="aiMessages">
+        <div class="ai-idle" id="aiIdle">
+          <div class="ai-idle-icon"><i class="fas fa-robot"></i></div>
+          <h3>Ask me about Valkre</h3>
+          <p>I have full access to the deal memo, financial models, customer data, and term sheet.</p>
+          <div class="ai-idle-tips">
+            <div class="ai-idle-tip" onclick="sendTip(this)">
+              <span class="ai-idle-tip-icon">💰</span>
+              <span class="ai-idle-tip-text">What's the revenue forecast for Base vs Upside?</span>
+            </div>
+            <div class="ai-idle-tip" onclick="sendTip(this)">
+              <span class="ai-idle-tip-icon">👥</span>
+              <span class="ai-idle-tip-text">Which customers are highest concentration risk?</span>
+            </div>
+            <div class="ai-idle-tip" onclick="sendTip(this)">
+              <span class="ai-idle-tip-icon">📋</span>
+              <span class="ai-idle-tip-text">Summarize the deal terms and GS economics</span>
+            </div>
+            <div class="ai-idle-tip" onclick="sendTip(this)">
+              <span class="ai-idle-tip-icon">🚪</span>
+              <span class="ai-idle-tip-text">What are the most likely exit paths?</span>
+            </div>
+            <div class="ai-idle-tip" onclick="sendTip(this)">
+              <span class="ai-idle-tip-icon">⚠️</span>
+              <span class="ai-idle-tip-text">What are the top 3 risks for this investment?</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INPUT -->
+      <div class="ai-input-area">
+        <div class="ai-input-row">
+          <textarea class="ai-textarea" id="aiInput" placeholder="Ask about Valkre deal…" rows="3" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="ai-send-btn" onclick="sendMessage()"><i class="fas fa-paper-plane" style="font-size:12px"></i></button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /dash-body-wrap -->
+</div><!-- /dash-page -->
+
+<script>
+// ══════════════════════════════════════
+// PASSCODE GATE
+// ══════════════════════════════════════
+const PASSCODE = '77002';
+
+function unlockGate() {
+  document.getElementById('gate').style.display = 'none';
+  document.getElementById('mainPage').style.display = 'flex';
+  sessionStorage.setItem('derek_unlocked', '1');
+  setTimeout(initCharts, 100);
+}
+function checkGate() {
+  const v = document.getElementById('gateInput').value.trim();
+  if (v === PASSCODE) {
+    unlockGate();
+  } else {
+    const err = document.getElementById('gateErr');
+    err.style.display = 'block';
+    document.getElementById('gateInput').style.borderColor = '#ef4444';
+    setTimeout(() => { err.style.display = 'none'; document.getElementById('gateInput').style.borderColor = ''; }, 3000);
+  }
+}
+document.getElementById('gateInput').addEventListener('keydown', e => { if (e.key === 'Enter') checkGate(); });
+if (sessionStorage.getItem('derek_unlocked') === '1') unlockGate();
+
+// ══════════════════════════════════════
+// DROPDOWN
+// ══════════════════════════════════════
+function toggleDbMenu() {
+  document.getElementById('dbMenu').classList.toggle('open');
+  document.getElementById('dateDdMenu').classList.remove('open');
+}
+function toggleDateMenu() {
+  document.getElementById('dateDdMenu').classList.toggle('open');
+  document.getElementById('dbMenu').classList.remove('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.topbar-db-dropdown')) {
+    document.getElementById('dbMenu').classList.remove('open');
+  }
+  if (!e.target.closest('.date-dropdown')) {
+    document.getElementById('dateDdMenu').classList.remove('open');
+  }
+});
+
+// ══════════════════════════════════════
+// SCENARIO DATA
+// ══════════════════════════════════════
+const SCENARIOS = {
+  base: {
+    revenue: [2.66, 3.53, 4.93, 6.08, 7.10, 8.06],
+    cash:    [2.68, 3.64, 5.00, 6.15, 7.17, 8.11],
+    ebitda:  [0.35, 0.46, 1.08, 1.76, 2.34, 2.98],
+    ebitdaPct:[13, 13, 22, 29, 33, 37],
+    customers:[27, 41, 48, 54, 58, 61],
+    arr:     [2.93, 3.88, 5.42, 6.68, 7.81, 8.86]
+  },
+  up: {
+    revenue: [2.66, 4.79, 6.05, 7.24, 8.23, 9.08],
+    cash:    [2.68, 4.95, 6.25, 7.50, 8.53, 9.40],
+    ebitda:  [0.35, 0.72, 1.45, 2.25, 3.10, 3.85],
+    ebitdaPct:[13, 15, 24, 31, 38, 42],
+    customers:[27, 43, 55, 65, 73, 80],
+    arr:     [2.93, 5.15, 6.58, 8.05, 9.42, 10.45]
+  },
+  down: {
+    revenue: [2.66, 3.74, 3.81, 3.77, 3.70, 3.60],
+    cash:    [2.68, 3.85, 3.92, 3.88, 3.80, 3.71],
+    ebitda:  [0.35, 0.32, 0.30, 0.28, 0.26, 0.25],
+    ebitdaPct:[13, 9, 8, 7, 7, 7],
+    customers:[27, 35, 40, 44, 47, 50],
+    arr:     [2.93, 3.95, 4.05, 4.00, 3.92, 3.82]
+  }
+};
+const YEARS = ['FY25A','FY26E','FY27E','FY28E','FY29E','FY30E'];
+let currentScenario = 'base';
+let revenueChart = null;
+
+function fmt(n) { return n >= 1 ? '$' + n.toFixed(1) + 'M' : '$' + (n * 1000).toFixed(0) + 'K'; }
+function fmtPct(n) { return n + '%'; }
+
+function renderScenarioTable(s) {
+  const d = SCENARIOS[s];
+  const tbody = document.getElementById('scenarioTable');
+  tbody.innerHTML = [
+    { label: 'GAAP Revenue', vals: d.revenue, fn: fmt },
+    { label: 'Cash Collections', vals: d.cash, fn: fmt },
+    { label: 'EBITDA', vals: d.ebitda, fn: fmt },
+    { label: 'EBITDA Margin', vals: d.ebitdaPct, fn: fmtPct },
+    { label: 'Customer Count', vals: d.customers, fn: v => v },
+    { label: 'ARR Run Rate', vals: d.arr, fn: fmt }
+  ].map(r => `<tr ${r.label === 'EBITDA' ? 'class="total-row"' : ''}>
+    <td>${r.label}</td>
+    ${r.vals.map(v => `<td class="right mono">${r.fn(v)}</td>`).join('')}
+  </tr>`).join('');
+}
+
+function switchScenario(s) {
+  currentScenario = s;
+  ['base','up','down'].forEach(x => {
+    const b = document.getElementById('btn-' + x);
+    b.className = 'scenario-btn' + (x === 'up' ? ' up' : x === 'down' ? ' down' : '') + (x === s ? ' active' : '');
+  });
+  renderScenarioTable(s);
+  updateRevenueChart(s);
+}
+
+function updateRevenueChart(s) {
+  const d = SCENARIOS[s];
+  const colors = { base: { rev: '#06b6d4', ebitda: '#10b981' }, up: { rev: '#10b981', ebitda: '#059669' }, down: { rev: '#f59e0b', ebitda: '#dc2626' } };
+  revenueChart.data.datasets[0].data = d.revenue;
+  revenueChart.data.datasets[0].borderColor = colors[s].rev;
+  revenueChart.data.datasets[0].backgroundColor = colors[s].rev + '18';
+  revenueChart.data.datasets[1].data = d.cash;
+  revenueChart.data.datasets[1].borderColor = colors[s].rev + '88';
+  revenueChart.data.datasets[2].data = d.ebitda;
+  revenueChart.data.datasets[2].borderColor = colors[s].ebitda;
+  revenueChart.update();
+}
+
+// ══════════════════════════════════════
+// CHARTS
+// ══════════════════════════════════════
+function initCharts() {
+  renderScenarioTable('base');
+
+  // Revenue Chart
+  const rCtx = document.getElementById('revenueChart').getContext('2d');
+  revenueChart = new Chart(rCtx, {
+    type: 'line',
+    data: {
+      labels: YEARS,
+      datasets: [
+        { label: 'GAAP Revenue', data: SCENARIOS.base.revenue, borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,0.08)', borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: '#06b6d4', tension: 0.3, fill: true },
+        { label: 'Cash Collections', data: SCENARIOS.base.cash, borderColor: 'rgba(6,182,212,0.5)', backgroundColor: 'transparent', borderWidth: 1.5, pointRadius: 3, tension: 0.3, borderDash: [4,3] },
+        { label: 'EBITDA', data: SCENARIOS.base.ebitda, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.06)', borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#10b981', tension: 0.3, fill: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'top', labels: { font: { family: 'Inter', size: 11 }, boxWidth: 12, padding: 12 } }, tooltip: { mode: 'index', intersect: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11 } } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { font: { family: 'JetBrains Mono', size: 10 }, callback: v => '$' + v.toFixed(1) + 'M' } }
+      }
+    }
+  });
+
+  // Vertical Donut
+  const vCtx = document.getElementById('verticalChart').getContext('2d');
+  new Chart(vCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Pharma', 'Industrial', 'Technology', 'Retail', 'Financial'],
+      datasets: [{ data: [50, 30, 11, 5, 4], backgroundColor: ['#7c3aed','#0e7490','#1d4ed8','#059669','#b45309'], borderWidth: 2, borderColor: '#fff', hoverOffset: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '58%',
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { family: 'Inter', size: 11 }, boxWidth: 12, padding: 12 } },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + ctx.raw + '%' } }
+      }
+    }
+  });
+
+  // ARR Growth Chart
+  const aCtx = document.getElementById('arrGrowthChart').getContext('2d');
+  new Chart(aCtx, {
+    type: 'bar',
+    data: {
+      labels: ['FY22','FY23','FY24','FY25A','FY26E (Base)','FY27E (Base)'],
+      datasets: [{
+        label: 'ARR ($M)',
+        data: [0.59, 1.47, 2.02, 2.93, 3.88, 5.42],
+        backgroundColor: ['rgba(100,116,139,0.5)','rgba(100,116,139,0.5)','rgba(100,116,139,0.5)','#06b6d4','rgba(6,182,212,0.6)','rgba(6,182,212,0.4)'],
+        borderRadius: 6, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ARR: $' + ctx.raw + 'M' } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 } } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { font: { family: 'JetBrains Mono', size: 10 }, callback: v => '$' + v + 'M' } }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════
+// AI CHAT
+// ══════════════════════════════════════
+const AI_RESPONSES = {
+  overview: {
+    html: `<h4>Valkre — Deal Overview</h4>
+    <p>Valkre Solutions is the <strong>category-defining SaaS platform</strong> in Key Account Management (KAM) software, bootstrapped to <strong>$3M ARR</strong> with 27 blue-chip enterprise customers including Pfizer, Boehringer Ingelheim, Lowe's, and Ecolab.</p>
+    <ul>
+      <li>Founded 2017, pivoted to KAM in 2020</li>
+      <li>Gartner #1 Most Complete "Account Planning Tool" (2023)</li>
+      <li>Never lost a competitive RFP — zero competitive churn</li>
+      <li>14-person team · profitable at current scale</li>
+      <li>GS leading $5M Series A at $14.3M pre-money (4.5x ARR)</li>
+    </ul>`,
+    update: { section: 'sec-header', label: 'Deal Overview Highlighted', desc: 'Scrolls to deal header banner with key deal stats' }
+  },
+  thesis: {
+    html: `<h4>Investment Thesis (6 Key Pillars)</h4>
+    <ul>
+      <li><strong>Category Leader:</strong> Gartner-validated, zero RFP losses</li>
+      <li><strong>Capital Efficiency:</strong> $3M ARR on &lt;$5M raised in 8 years</li>
+      <li><strong>Land & Expand:</strong> NRR &gt;100%, multi-BU expansions (Pfizer, Lowe's, BeiGene)</li>
+      <li><strong>GenAI Moat:</strong> Proprietary KAM data → AI insights (Boehringer pilot live)</li>
+      <li><strong>Strategic Distribution:</strong> ZS Associates + SAMA = warm channel into pharma/industrials</li>
+      <li><strong>Large TAM:</strong> ~1M KAMs still on PPT/Excel · $1.75B TAM opportunity</li>
+    </ul>`,
+    update: { section: 'sec-thesis', label: 'Investment Thesis Highlighted', desc: 'Highlights the 6-pillar investment thesis section' }
+  },
+  financials: {
+    html: `<h4>Financial Summary</h4>
+    <p><strong>FY25A:</strong> $2.66M GAAP Revenue · $2.62M ARR · 81% gross margin · 13% EBITDA margin</p>
+    <p><strong>Base Case Path:</strong></p>
+    <ul>
+      <li>FY26E: $3.5M revenue · 13 new logos · 112% NRR</li>
+      <li>FY27E: $4.9M revenue · EBITDA margin expands to 22%</li>
+      <li>FY28E: $6.1M revenue · 29% EBITDA margin</li>
+      <li>FY30E: $8.1M revenue · 37% EBITDA margin</li>
+    </ul>
+    <p><strong>Key metric:</strong> Deferred revenue of ~$1.6M provides forward visibility. Annual billers create Q1 cash bulge (cash vs GAAP timing diff).</p>`,
+    update: { section: 'sec-revenue', label: 'Revenue Forecast Highlighted', desc: 'Switches revenue chart to Base Case scenario' }
+  },
+  risks: {
+    html: `<h4>Top Risks</h4>
+    <ul>
+      <li>🔴 <strong>Customer Concentration:</strong> Pfizer = 21%, Boehringer = 11.4% — top 3 = 40% of ARR</li>
+      <li>🔴 <strong>Founder-centric GTM:</strong> Formal sales engine &lt;2 years old; repeatability unproven</li>
+      <li>🟡 <strong>Vertical concentration:</strong> Pharma ~50%, industrials ~35% — correlated downside</li>
+      <li>🟡 <strong>Team capacity:</strong> 14 employees for 27 enterprise accounts; hiring execution risk</li>
+      <li>🟢 <strong>Competitive displacement:</strong> Low — zero RFP losses, Gartner validated moat</li>
+    </ul>
+    <p>Recommend multi-year contract provisions, Pfizer global expansion locked in early, and VP Sales hire within first 90 days.</p>`,
+    update: { section: 'sec-risks', label: 'Risk Assessment Highlighted', desc: 'Highlights the risk assessment section' }
+  },
+  customers: {
+    html: `<h4>Customer Intelligence</h4>
+    <p><strong>27 customers · $2.62M ARR · $97K avg ACV</strong></p>
+    <ul>
+      <li>Pfizer: $550K (21%) — 4 US BUs, planning global expansion</li>
+      <li>Boehringer Ingelheim: $300K (11.4%) — contracting (BU restructuring, not product)</li>
+      <li>BeiGene: $200K (7.6%) — new FY24, expanding rapidly (3x in year 1)</li>
+      <li>Forrester: $198K (7.6%) — new FY24, 11x from initial contract</li>
+      <li>Ecolab: $183K (7.0%) — Jan 2025 new logo, fast ramp</li>
+    </ul>
+    <p><strong>15 expanding · 9 stable · 3 contracting</strong> (contracting = internal BU changes, not churn)</p>`,
+    update: { section: 'sec-customers', label: 'Customer Table Highlighted', desc: 'Highlights the customer base section' }
+  },
+  exit: {
+    html: `<h4>Exit Landscape</h4>
+    <p>Using <strong>8x revenue exit multiple</strong> on GAAP revenue:</p>
+    <ul>
+      <li><strong>Base (FY28):</strong> $48.6M EV → GS ~$17M → 3.4x MOIC</li>
+      <li><strong>Upside (FY28):</strong> $57.9M EV → GS ~$20M → 4.0x MOIC</li>
+      <li><strong>Downside (FY28):</strong> $30.2M EV → GS ~$11M → 2.2x MOIC</li>
+    </ul>
+    <p><strong>Top strategic acquirers:</strong> Salesforce, Microsoft, Veeva Systems, IQVIA, SAP/Oracle, PE rollup. Life sciences SaaS comparables (Veeva) trade at 15-20x revenue — potential for multiple expansion on exit.</p>`,
+    update: { section: 'sec-exit', label: 'Exit Analysis Highlighted', desc: 'Highlights the exit analysis section' }
+  },
+  'revenue forecast': { ref: 'financials' },
+  'base case': { ref: 'financials' },
+  'upside': {
+    html: `<h4>Upside Scenario</h4>
+    <p>In the upside, Valkre wins <strong>16 new logos in FY26</strong> at $100K avg ACV, with NRR expanding to 118%:</p>
+    <ul>
+      <li>FY26E: $4.79M revenue (+36% vs base)</li>
+      <li>FY27E: $6.05M revenue</li>
+      <li>FY28E: $7.24M revenue</li>
+    </ul>
+    <p>Drivers: Pfizer global expansion closes, ZS partnership channel opens pharma pipeline, AI feature launch accelerates expansion revenue.</p>`,
+    update: { section: 'sec-revenue', label: 'Upside Scenario Active', desc: 'Switches forecast chart to Upside scenario' }
+  },
+  'downside': {
+    html: `<h4>Downside Scenario</h4>
+    <p>Downside assumes only <strong>8 new logos in FY26</strong> at $75K avg, with NRR declining to 105%:</p>
+    <ul>
+      <li>FY26E: $3.74M revenue (≈ +5% vs FY25)</li>
+      <li>Revenue growth stalls around $3.8M through FY28</li>
+      <li>EBITDA margin compresses to 7-9%</li>
+    </ul>
+    <p>Still a 2.2x MOIC on $5M investment at 8x exit, supported by 1x liquidation preference + 8% cumulative dividend providing downside protection.</p>`,
+    update: { section: 'sec-revenue', label: 'Downside Scenario Active', desc: 'Switches forecast chart to Downside scenario' }
+  },
+  'deal terms': { ref: 'terms' },
+  'terms': {
+    html: `<h4>Series A Deal Terms (Signed Jul 2025)</h4>
+    <ul>
+      <li><strong>Amount:</strong> $5M in 3 equal tranches over 24 months</li>
+      <li><strong>Pre-money val.:</strong> $14.3M (4.5x run-rate ARR)</li>
+      <li><strong>Post-money ownership:</strong> ~35% for GS + syndicate</li>
+      <li><strong>Security:</strong> Series A Preferred Stock</li>
+      <li><strong>Liq. preference:</strong> 1x invested + accrued dividends</li>
+      <li><strong>Dividend:</strong> 8% cumulative, 1-year compounding</li>
+      <li><strong>Board:</strong> 5 seats (2 GS, 2 founders, 1 independent)</li>
+      <li><strong>Exit model:</strong> 8x revenue multiple used in proforma</li>
+    </ul>`,
+    update: { section: 'sec-terms', label: 'Deal Terms Highlighted', desc: 'Highlights deal terms section' }
+  },
+  'team': {
+    html: `<h4>Founding Team</h4>
+    <p><strong>Jerry Alderman (CEO):</strong> Seasoned enterprise operator. Primary sales driver and KAM thought leader. Co-presenting at SAMA conferences with Pfizer. Deep relationships with pharma and industrial KAM decision-makers.</p>
+    <p><strong>Brian Kiep (COO):</strong> Product and operations co-founder. Manages implementation playbook and 14-person team. Architected the KAM platform through years of customer co-creation.</p>
+    <p><strong>Team of 14:</strong> Key hires needed: VP Sales, 2 Account Executives, 2 engineers, 1 CS lead. GS board presence provides talent network.</p>`,
+    update: { section: 'sec-team', label: 'Team Section Highlighted', desc: 'Highlights the founding team section' }
+  },
+  'market': {
+    html: `<h4>Market Context</h4>
+    <ul>
+      <li><strong>TAM:</strong> ~$1.75B (Industrials $1.5B + Pharma $250M)</li>
+      <li>12,000+ KAM programs in industrials alone</li>
+      <li>&gt;1M KAM professionals globally, &gt;90% still on PPT/Excel</li>
+      <li>Gartner defined "Account Planning Tool" as new category in 2023</li>
+      <li>Market dynamics similar to early CRM adoption (1990s Salesforce)</li>
+    </ul>
+    <p>GenAI creates next inflection: structured KAM data in Valkre becomes uniquely valuable for AI-powered insights. Valkre is positioning as the system of record for enterprise key account strategy.</p>`,
+    update: { section: 'sec-market', label: 'Market Section Highlighted', desc: 'Highlights the market context section' }
+  },
+  'recommendation': {
+    html: `<h4>GP Recommendation</h4>
+    <p><strong>INVEST — Lead $5M Series A</strong></p>
+    <p>Valkre is a rare find: category-defining software, capital-efficient, Gartner-validated, zero competitive churn, 100%+ NRR, blue-chip logos. At 4.5x ARR entry with 3-tranche structure and downside protection (1x liq. pref + 8% dividend), risk/reward is highly favorable.</p>
+    <p><strong>Target outcome:</strong> $3M → $10M+ ARR in 2-3 years, positioning for strategic exit at $80-150M EV to Salesforce, Veeva, Microsoft, or PE.</p>`,
+    update: { section: 'sec-rec', label: 'Recommendation Highlighted', desc: 'Highlights the GP recommendation section' }
+  }
+};
+
+function escAttr(s) { return s.replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function getPanelResponse(text) {
+  const t = text.toLowerCase();
+  for (const [key, val] of Object.entries(AI_RESPONSES)) {
+    if (val.ref) continue;
+    if (t.includes(key)) return val;
+  }
+  // check refs
+  for (const [key, val] of Object.entries(AI_RESPONSES)) {
+    if (val.ref && t.includes(key)) return AI_RESPONSES[val.ref];
+  }
+  return {
+    html: `<h4>Valkre Deal Analysis</h4>
+    <p>I have deep knowledge of the Valkre deal including:</p>
+    <ul>
+      <li>Full financial model (FY25-FY30, 3 scenarios)</li>
+      <li>27 customer contracts with ARR detail</li>
+      <li>Series A term sheet (signed Jul 8, 2025)</li>
+      <li>Investment thesis and risk factors</li>
+      <li>Exit scenarios and MOIC analysis</li>
+    </ul>
+    <p>Try asking about: <em>financials, risks, customers, exit, deal terms, team, market, or thesis.</em></p>`
+  };
+}
+
+function addMessage(role, html) {
+  const idle = document.getElementById('aiIdle');
+  if (idle) idle.remove();
+  const msgs = document.getElementById('aiMessages');
+  const isBot = role === 'bot';
+  const div = document.createElement('div');
+  div.className = 'ai-msg ' + role;
+  div.innerHTML = `
+    <div class="ai-msg-avatar ${role}">${isBot ? '<i class="fas fa-robot" style="font-size:10px"></i>' : '<i class="fas fa-user" style="font-size:10px"></i>'}</div>
+    <div class="ai-msg-bubble">${html}</div>
+  `;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function addUpdateCard(resp) {
+  if (!resp.update) return;
+  const msgs = document.getElementById('aiMessages');
+  const card = document.createElement('div');
+  card.className = 'ai-update-card';
+  card.innerHTML = `
+    <div class="ai-update-card-title"><i class="fas fa-check-circle"></i> ${escAttr(resp.update.label)}</div>
+    <div class="ai-update-card-desc">${escAttr(resp.update.desc)}</div>
+  `;
+  msgs.appendChild(card);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function applyUpdate(sectionId, btn) {
+  const el = document.getElementById(sectionId);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.add('section-flash');
+  // Special: switch scenario if applicable
+  if (sectionId === 'sec-revenue') {
+    // already handled by scenario buttons in chart area
+  }
+  setTimeout(() => el.classList.remove('section-flash'), 2500);
+  btn.innerHTML = '<i class="fas fa-check-circle"></i> Applied!';
+  btn.classList.add('applied');
+  btn.disabled = true;
+}
+
+function sendMessage() {
+  const input = document.getElementById('aiInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  input.style.height = '';
+  addMessage('user', text);
+  setTimeout(() => {
+    const resp = getPanelResponse(text);
+    addMessage('bot', resp.html);
+    if (resp.update) addUpdateCard(resp);
+  }, 400);
+}
+
+function sendTip(el) {
+  const text = el.querySelector('.ai-idle-tip-text').textContent;
+  document.getElementById('aiInput').value = text;
+  sendMessage();
+}
+
+function quickAsk(key) {
+  document.querySelectorAll('.ai-section-chip').forEach(c => c.classList.remove('active'));
+  event.target.closest('.ai-section-chip').classList.add('active');
+  const resp = AI_RESPONSES[key];
+  if (!resp) return;
+  addMessage('user', key.charAt(0).toUpperCase() + key.slice(1));
+  setTimeout(() => {
+    addMessage('bot', resp.html);
+    if (resp.update) addUpdateCard(resp);
+  }, 300);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(Math.max(ta.scrollHeight, 64), 120) + 'px';
+}
+
+/* ─────────────────────────────────────────────
+   PDF EXPORT — full left-panel capture
+───────────────────────────────────────────── */
+/* ─────────────────────────────────────────────
+   PDF EXPORT — Valkre Deal Memo
+   Full capture: Cover Page + TOC + all sections
+───────────────────────────────────────────── */
+async function exportPDF() {
+  const btn = document.getElementById('pdfBtn');
+  btn.classList.add('loading');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating…';
+
+  try {
+    const { jsPDF } = window.jspdf;
+
+    // ── Page metrics (A4 portrait) ──────────────────────────────────────
+    const PAGE_W      = 210;
+    const PAGE_H      = 297;
+    const MARGIN      = 14;
+    const CONTENT_W   = PAGE_W - MARGIN * 2;
+    const HEADER_H    = 20;
+    const FOOTER_H    = 13;
+    const CONTENT_AREA = PAGE_H - HEADER_H - FOOTER_H - 4;
+
+    // Palette
+    const NAVY     = [15, 40, 75];
+    const GREEN_D  = [4, 120, 87];
+    const GREEN_B  = [16, 185, 129];
+    const GREEN_L  = [110, 231, 183];
+    const CYAN_L   = [103, 232, 249];
+    const SLATE    = [148, 163, 184];
+    const GRAY     = [100, 116, 139];
+    const GRAY_L   = [226, 232, 240];
+    const WHITE    = [255, 255, 255];
+    const BG_PAGE  = [245, 248, 251];
+    const TEAL     = [14, 116, 144];
+    const PURPLE   = [99, 102, 241];
+    const AMBER    = [180, 83, 9];
+    const RED_D    = [185, 28, 28];
+
+    const getToday = () => new Date().toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+
+    // ════════════════════════════════════════════════════════════════════
+    // HELPER — standard header + footer on every content page
+    // ════════════════════════════════════════════════════════════════════
+    function drawHeaderFooter(pageNum, totalPages, chapterLabel) {
+      pdf.setFillColor(...NAVY);
+      pdf.rect(0, 0, PAGE_W, HEADER_H, 'F');
+      pdf.setFillColor(...GREEN_B);
+      pdf.rect(0, HEADER_H - 2.5, PAGE_W, 2.5, 'F');
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(9.5);
+      pdf.setTextColor(...WHITE);
+      pdf.text('Valkre Solutions  —  Deal Memo', MARGIN, 8.5);
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(...GREEN_L);
+      pdf.text('Golden Section Ventures  ·  Series A  ·  Closed Jul 11, 2025  ·  CONFIDENTIAL', MARGIN, 14.5);
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(...SLATE);
+      pdf.text(`Page ${pageNum} of ${totalPages}`, PAGE_W - MARGIN, 8.5, { align: 'right' });
+
+      pdf.setFontSize(6);
+      pdf.setTextColor(...GREEN_L);
+      pdf.text(chapterLabel, PAGE_W - MARGIN, 14.5, { align: 'right' });
+
+      const footerY = PAGE_H - FOOTER_H;
+      pdf.setFillColor(241, 245, 249);
+      pdf.rect(0, footerY, PAGE_W, FOOTER_H, 'F');
+      pdf.setDrawColor(...GRAY_L);
+      pdf.setLineWidth(0.25);
+      pdf.line(0, footerY, PAGE_W, footerY);
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6);
+      pdf.setTextColor(...GRAY);
+      pdf.text('Prepared by Golden Section Ventures  ·  Strictly Confidential — Not for Distribution', MARGIN, footerY + 5);
+
+      pdf.setFontSize(6);
+      pdf.setTextColor(79, 70, 229);
+      pdf.text('Powered by eSapiens.AI', PAGE_W - MARGIN, footerY + 5, { align: 'right' });
+
+      pdf.setFontSize(5.5);
+      pdf.setTextColor(156, 163, 175);
+      pdf.text(
+        `Generated ${getToday()}  ·  Sources: Series A Term Sheet, Financial Statements, Cap Table, Customer Data, Valkre Deck`,
+        MARGIN, footerY + 9.5
+      );
+    }
+
+    // ════════════════════════════════════════════════════════════════════
+    // PAGE 1 — COVER PAGE
+    // ════════════════════════════════════════════════════════════════════
+    pdf.setFillColor(...NAVY);
+    pdf.rect(0, 0, PAGE_W, 165, 'F');
+    pdf.setFillColor(...BG_PAGE);
+    pdf.rect(0, 165, PAGE_W, PAGE_H - 165, 'F');
+    pdf.setFillColor(...GREEN_B);
+    pdf.rect(0, 162, PAGE_W, 3, 'F');
+    pdf.setFillColor(...GREEN_B);
+    pdf.rect(0, 0, PAGE_W, 4, 'F');
+
+    // Logo icon — "V" lettermark
+    const cx = PAGE_W / 2, logoY = 42;
+    pdf.setFillColor(...GREEN_B);
+    pdf.circle(cx, logoY, 14, 'F');
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(18);
+    pdf.setTextColor(...WHITE);
+    pdf.text('V', cx, logoY + 6, { align: 'center' });
+
+    // Company name
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(22);
+    pdf.setTextColor(...WHITE);
+    pdf.text('Valkre Solutions, Inc.', cx, 72, { align: 'center' });
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(11);
+    pdf.setTextColor(...GREEN_L);
+    pdf.text('Golden Section Ventures — Deal Memorandum', cx, 81, { align: 'center' });
+
+    pdf.setDrawColor(...GREEN_B);
+    pdf.setLineWidth(0.5);
+    pdf.line(MARGIN + 30, 86, PAGE_W - MARGIN - 30, 86);
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(7.5);
+    pdf.setTextColor(...GREEN_L);
+    pdf.text('INVESTMENT', cx, 94, { align: 'center' });
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(14);
+    pdf.setTextColor(...WHITE);
+    pdf.text('$5,000,000  Series A  ·  3 Tranches', cx, 104, { align: 'center' });
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(9);
+    pdf.setTextColor(186, 230, 253);
+    pdf.text('$14.3M Pre-Money  ·  ~35% GS Ownership  ·  1× Liq. Pref + 8% Div.', cx, 113, { align: 'center' });
+
+    pdf.setFontSize(8);
+    pdf.setTextColor(...SLATE);
+    pdf.text('Closed: July 11, 2025   |   As of: July 11, 2025', cx, 122, { align: 'center' });
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(9);
+    pdf.setTextColor(...WHITE);
+    pdf.text('Lead Investor:  Golden Section Ventures  ·  Houston, TX', cx, 132, { align: 'center' });
+
+    // Tags row
+    const tags = [
+      { txt: 'KAM SaaS',              bg: TEAL },
+      { txt: 'Bootstrapped → Funded', bg: GREEN_D },
+      { txt: 'Gartner #1 KAM',        bg: PURPLE },
+      { txt: 'Delaware C-Corp',        bg: [71, 85, 105] },
+      { txt: 'Founded 2017',           bg: AMBER },
+    ];
+    const tagPadX = 5, tagH = 7, tagGap = 3;
+    const tagWidths = tags.map(t => pdf.getStringUnitWidth(t.txt) * 6.5 / pdf.internal.scaleFactor + tagPadX * 2);
+    const totalTagW = tagWidths.reduce((a, b) => a + b, 0) + tagGap * (tags.length - 1);
+    let tx = (PAGE_W - totalTagW) / 2;
+    const ty = 141;
+    tags.forEach((tag, i) => {
+      const tw = tagWidths[i];
+      pdf.setFillColor(...tag.bg);
+      pdf.roundedRect(tx, ty, tw, tagH, 1.5, 1.5, 'F');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(...WHITE);
+      pdf.text(tag.txt, tx + tw / 2, ty + 4.7, { align: 'center' });
+      tx += tw + tagGap;
+    });
+
+    // KPI boxes on light lower half
+    const kpis = [
+      { label: 'GS Investment',       value: '$5.0M',    sub: 'Series A · 3 Tranches',           color: GREEN_B },
+      { label: 'ARR (2025E)',          value: '$3.0M',    sub: '20%+ CAGR / 3yr',                 color: TEAL },
+      { label: 'GS Ownership Target', value: '~35%',     sub: 'Post-money · full $5M deployed',  color: PURPLE },
+      { label: 'Net Retention',        value: '>100%',    sub: 'Zero competitive churn',           color: GREEN_D },
+      { label: 'Gross Margin',         value: '~81%',     sub: 'SaaS-grade margins',               color: TEAL },
+      { label: 'Pre-Money Val.',       value: '$14.3M',   sub: '4.5× ARR · QOE-based',            color: AMBER },
+    ];
+    const cols = 3;
+    const kpiBoxW = (CONTENT_W - (cols - 1) * 4) / cols;
+    const kpiBoxH = 22;
+    kpis.forEach((k, i) => {
+      const col = i % cols, row = Math.floor(i / cols);
+      const bx = MARGIN + col * (kpiBoxW + 4);
+      const by = 172 + row * (kpiBoxH + 4);
+      pdf.setFillColor(...WHITE);
+      pdf.setDrawColor(...GRAY_L);
+      pdf.setLineWidth(0.3);
+      pdf.roundedRect(bx, by, kpiBoxW, kpiBoxH, 2, 2, 'FD');
+      pdf.setFillColor(...k.color);
+      pdf.roundedRect(bx, by, 2.5, kpiBoxH, 1, 1, 'F');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(6);
+      pdf.setTextColor(...GRAY);
+      pdf.text(k.label.toUpperCase(), bx + 6, by + 5.5);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(11.5);
+      pdf.setTextColor(...NAVY);
+      pdf.text(k.value, bx + 6, by + 13.5);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(5.5);
+      pdf.setTextColor(...GRAY);
+      pdf.text(k.sub, bx + 6, by + 18.5);
+    });
+
+    // Confidential notice
+    pdf.setDrawColor(...RED_D);
+    pdf.setLineWidth(0.25);
+    pdf.roundedRect(MARGIN + 20, 224, CONTENT_W - 40, 8, 2, 2, 'D');
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(7);
+    pdf.setTextColor(...RED_D);
+    pdf.text('CONFIDENTIAL  —  GS INTERNAL USE ONLY  —  NOT FOR DISTRIBUTION', cx, 229.5, { align: 'center' });
+
+    // Bottom footer strip
+    pdf.setFillColor(...NAVY);
+    pdf.rect(0, PAGE_H - 8, PAGE_W, 8, 'F');
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6.5);
+    pdf.setTextColor(...GREEN_L);
+    pdf.text('Powered by eSapiens.AI', MARGIN, PAGE_H - 3.5);
+    pdf.setTextColor(...SLATE);
+    pdf.text(`Generated ${getToday()}`, PAGE_W - MARGIN, PAGE_H - 3.5, { align: 'right' });
+
+    // ════════════════════════════════════════════════════════════════════
+    // PAGE 2 — TABLE OF CONTENTS
+    // ════════════════════════════════════════════════════════════════════
+    pdf.addPage();
+
+    pdf.setFillColor(...NAVY);
+    pdf.rect(0, 0, PAGE_W, 26, 'F');
+    pdf.setFillColor(...GREEN_B);
+    pdf.rect(0, 23.5, PAGE_W, 2.5, 'F');
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(15);
+    pdf.setTextColor(...WHITE);
+    pdf.text('Table of Contents', MARGIN, 12);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7);
+    pdf.setTextColor(...GREEN_L);
+    pdf.text('Valkre Solutions, Inc.  —  Golden Section Ventures Deal Memorandum', MARGIN, 20);
+
+    const chapters = [
+      { num: '01', title: 'Deal Overview & Key Metrics',      sub: 'Company summary, investment size, valuation, GS ownership, ARR' },
+      { num: '02', title: 'Revenue Forecast & Scenarios',     sub: 'Base / Upside / Downside — FY25A → FY30E, GAAP ASC 606' },
+      { num: '03', title: 'Top Customers & ARR Breakdown',    sub: 'Customer list, ACV, contract length, vertical mix, concentration' },
+      { num: '04', title: 'Unit Economics',                   sub: 'CAC, LTV, LTV/CAC ratio, payback period, gross margin analysis' },
+      { num: '05', title: 'Customer Concentration & Churn',   sub: 'Cohort analysis, net revenue retention, churn risk by tier' },
+      { num: '06', title: 'Vertical Mix & ARR Growth',        sub: 'Revenue by vertical, growth trajectory, market penetration' },
+      { num: '07', title: 'Investment Thesis',                sub: 'GS conviction points, competitive moat, strategic rationale' },
+      { num: '08', title: 'Risk Assessment',                  sub: 'HIGH / MEDIUM / LOW risk factors — customer concentration, competition, sales cycle' },
+      { num: '09', title: 'Deal Terms  —  Series A',         sub: 'Tranche structure, liquidation preference, dividend, anti-dilution, board' },
+      { num: '10', title: 'P&L Bridge  —  FY25 → FY27',     sub: 'Revenue to EBITDA walk, headcount plan, profitability inflection' },
+      { num: '11', title: 'Exit Analysis',                    sub: 'Exit scenarios, IRR/MOIC at various revenue multiples, comparables' },
+      { num: '12', title: 'Management Team',                  sub: 'Founders, leadership, equity, background, key-person risk' },
+      { num: '13', title: 'Market & Competition',             sub: 'TAM/SAM/SOM, competitive landscape, Gartner positioning, moat' },
+      { num: '14', title: 'GS Recommendation',               sub: 'Investment decision, conditions, monitoring plan, next steps' },
+    ];
+
+    const chColors = [GREEN_B, TEAL, GREEN_D, PURPLE, AMBER, GREEN_B, TEAL, RED_D, GREEN_D, PURPLE, AMBER, GREEN_B, TEAL, GREEN_D];
+
+    let tocY = 32;
+    const ROW_H = 15.5;
+    chapters.forEach((ch, i) => {
+      const rowBg = i % 2 === 0 ? [249, 250, 251] : [255, 255, 255];
+      pdf.setFillColor(...rowBg);
+      pdf.setDrawColor(...GRAY_L);
+      pdf.setLineWidth(0.15);
+      pdf.rect(MARGIN - 3, tocY - 0.5, CONTENT_W + 6, ROW_H, 'FD');
+
+      pdf.setFillColor(...chColors[i]);
+      pdf.roundedRect(MARGIN, tocY + 2, 10, 9, 1.5, 1.5, 'F');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(...WHITE);
+      pdf.text(ch.num, MARGIN + 5, tocY + 7.5, { align: 'center' });
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8.5);
+      pdf.setTextColor(...NAVY);
+      pdf.text(ch.title, MARGIN + 13.5, tocY + 6.5);
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(...GRAY);
+      pdf.text(ch.sub, MARGIN + 13.5, tocY + 11.5);
+
+      tocY += ROW_H;
+    });
+
+    // TOC footer
+    const footerY2 = PAGE_H - FOOTER_H;
+    pdf.setFillColor(241, 245, 249);
+    pdf.rect(0, footerY2, PAGE_W, FOOTER_H, 'F');
+    pdf.setDrawColor(...GRAY_L);
+    pdf.setLineWidth(0.25);
+    pdf.line(0, footerY2, PAGE_W, footerY2);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6);
+    pdf.setTextColor(...GRAY);
+    pdf.text('Prepared by Golden Section Ventures  ·  Strictly Confidential', MARGIN, footerY2 + 5);
+    pdf.setTextColor(79, 70, 229);
+    pdf.text('Powered by eSapiens.AI', PAGE_W - MARGIN, footerY2 + 5, { align: 'right' });
+
+    // ════════════════════════════════════════════════════════════════════
+    // PAGES 3+ — CAPTURE dashLeft CONTENT via html2canvas
+    // ════════════════════════════════════════════════════════════════════
+    const sectionMeta = [
+      { id: 'sec-header',      chapter: '01 · Deal Overview' },
+      { id: 'sec-kpis',        chapter: '01 · Deal Overview' },
+      { id: 'sec-revenue',     chapter: '02 · Revenue Forecast' },
+      { id: 'sec-customers',   chapter: '03 · Top Customers' },
+      { id: 'sec-uniteco',     chapter: '04 · Unit Economics' },
+      { id: 'sec-concentration', chapter: '05 · Concentration & Churn' },
+      { id: 'sec-verticals',   chapter: '06 · Vertical Mix' },
+      { id: 'sec-arr-growth',  chapter: '06 · ARR Growth' },
+      { id: 'sec-thesis',      chapter: '07 · Investment Thesis' },
+      { id: 'sec-risks',       chapter: '08 · Risk Assessment' },
+      { id: 'sec-terms',       chapter: '09 · Deal Terms' },
+      { id: 'sec-plbridge',    chapter: '10 · P&L Bridge' },
+      { id: 'sec-exit',        chapter: '11 · Exit Analysis' },
+      { id: 'sec-team',        chapter: '12 · Management Team' },
+      { id: 'sec-market',      chapter: '13 · Market & Competition' },
+      { id: 'sec-rec',         chapter: '14 · GS Recommendation' },
+    ];
+
+    const source = document.getElementById('dashLeft');
+    const origOverflow = source.style.overflow;
+    const origHeight   = source.style.height;
+    source.style.overflow = 'visible';
+    source.style.height   = 'auto';
+    await new Promise(r => setTimeout(r, 300));
+
+    const canvas = await html2canvas(source, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#f0f4f8',
+      logging: false,
+      scrollX: 0,
+      scrollY: -window.scrollY,
+      windowWidth: 960,
+      windowHeight: source.scrollHeight,
+      imageTimeout: 15000,
+      onclone: (doc) => {
+        const el = doc.getElementById('dashLeft');
+        if (el) {
+          el.style.overflow = 'visible';
+          el.style.height = 'auto';
+          el.style.maxHeight = 'none';
+          el.style.width = '960px';
+          el.style.flex = 'none';
+        }
+        const aiPanel = doc.getElementById('aiPanel');
+        if (aiPanel) aiPanel.style.display = 'none';
+        const topbar = doc.querySelector('.dash-topbar');
+        if (topbar) topbar.style.display = 'none';
+        const bodyWrap = doc.querySelector('.dash-body-wrap');
+        if (bodyWrap) { bodyWrap.style.overflow = 'visible'; bodyWrap.style.height = 'auto'; }
+      }
+    });
+
+    source.style.overflow = origOverflow;
+    source.style.height   = origHeight;
+
+    const PX_TO_MM      = CONTENT_W / canvas.width;
+    const imgH_mm       = canvas.height * PX_TO_MM;
+    const contentPages  = Math.ceil(imgH_mm / CONTENT_AREA);
+    const totalPdfPages = 2 + contentPages;
+
+    // Map section offsets → chapter labels using offsetTop
+    const sectionOffsets = sectionMeta.map(s => {
+      const el = document.getElementById(s.id);
+      if (!el) return { mmOffset: 0, chapter: s.chapter };
+      let pxOffset = 0;
+      let node = el;
+      while (node && node !== source) {
+        pxOffset += node.offsetTop;
+        node = node.offsetParent;
+      }
+      return { mmOffset: pxOffset * PX_TO_MM, chapter: s.chapter };
+    }).sort((a, b) => a.mmOffset - b.mmOffset);
+
+    function getChapterLabel(pageMmStart) {
+      const mid = pageMmStart + CONTENT_AREA / 2;
+      let label = sectionOffsets[0]?.chapter || '01 · Deal Overview';
+      for (const s of sectionOffsets) {
+        if (s.mmOffset <= mid) label = s.chapter;
+        else break;
+      }
+      return label;
+    }
+
+    for (let page = 0; page < contentPages; page++) {
+      pdf.addPage();
+      const yOffsetMM = page * CONTENT_AREA;
+      drawHeaderFooter(page + 3, totalPdfPages, getChapterLabel(yOffsetMM));
+
+      const srcY  = yOffsetMM / PX_TO_MM;
+      const srcH  = Math.min(CONTENT_AREA / PX_TO_MM, canvas.height - srcY);
+      if (srcH <= 0) continue;
+      const sliceH = srcH * PX_TO_MM;
+
+      const slice = document.createElement('canvas');
+      slice.width  = canvas.width;
+      slice.height = Math.ceil(srcH);
+      slice.getContext('2d').drawImage(canvas, 0, srcY, canvas.width, srcH, 0, 0, canvas.width, srcH);
+
+      pdf.addImage(slice.toDataURL('image/jpeg', 0.95), 'JPEG', MARGIN, HEADER_H + 2, CONTENT_W, sliceH, undefined, 'FAST');
+    }
+
+    // ── Save ──────────────────────────────────────────────────────────────
+    pdf.save(`Valkre_DealMemo_GS_${new Date().toISOString().slice(0, 10)}.pdf`);
+
+  } catch (err) {
+    console.error('PDF export failed:', err);
+    alert('PDF export failed. Please try again.');
+  } finally {
+    btn.classList.remove('loading');
+    btn.innerHTML = '<i class="fas fa-file-pdf"></i> Export PDF';
+  }
+}
+</script>
+</body>
+</html>

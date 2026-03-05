@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Schema Quality — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <script src="sidebar.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+/* SCHEMA mobile */
+.sch-stat-6 { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:16px; }
+.sch-grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:16px; }
+@media(max-width:1024px){
+  .sch-stat-6 { grid-template-columns:repeat(3,1fr); }
+}
+@media(max-width:900px){
+  .sch-stat-6 { grid-template-columns:repeat(3,1fr); }
+  .sch-grid-3 { grid-template-columns:1fr 1fr; }
+}
+@media(max-width:768px){
+  .sch-stat-6 { grid-template-columns:repeat(2,1fr); gap:8px; }
+  .sch-grid-3 { grid-template-columns:1fr; }
+  /* Table scroll */
+  .sch-tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .sch-tbl-wrap .ts-table { min-width:520px; }
+  /* Bottom grid-2 stack */
+  .sch-bottom { grid-template-columns:1fr !important; }
+  /* Canvas make responsive */
+  #integrityDonut { max-width:140px !important; max-height:140px !important; display:block; margin:0 auto 12px; }
+}
+@media(max-width:480px){
+  .sch-stat-6 { grid-template-columns:1fr 1fr; }
+  .sch-grid-3 { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<div class="ts-shell">
+  <!-- MOBILE SIDEBAR OVERLAY -->
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <aside class="ts-sidebar">
+    <div class="ts-logo-block"><a href="dashboard" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;"><div class="ts-logo-icon"><i class="fas fa-bolt"></i></div><div><div class="ts-logo-name">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div></a></div>
+    <nav class="ts-nav" id="mod-nav-ts">
+      <div class="ts-nav-section">Main</div>
+      <a href="dashboard" class="ts-nav-link"><span class="ico"><i class="fas fa-th-large"></i></span> Dashboard</a>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="scan-configure" class="ts-nav-link"><span class="ico"><i class="fas fa-bolt"></i></span> New Scan</a>
+      <a href="reports" class="ts-nav-link"><span class="ico"><i class="fas fa-chart-bar"></i></span> Reports</a>
+      <div class="ts-nav-section">Analysis</div>
+      <a href="erd" class="ts-nav-link"><span class="ico"><i class="fas fa-project-diagram"></i></span> ERD View</a>
+      <a href="normalization" class="ts-nav-link"><span class="ico"><i class="fas fa-layer-group"></i></span> Normalization</a>
+      <a href="schema" class="ts-nav-link active"><span class="ico"><i class="fas fa-sitemap"></i></span> Schema Quality</a>
+      <a href="security" class="ts-nav-link"><span class="ico"><i class="fas fa-shield-alt"></i></span> Security <span class="ts-nav-badge">3</span></a>
+      <a href="ai-readiness" class="ts-nav-link"><span class="ico"><i class="fas fa-robot"></i></span> AI Readiness</a>
+      <div class="ts-nav-section">Tools</div>
+      <a href="issues" class="ts-nav-link"><span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Issues <span class="ts-nav-badge">7</span></a>
+      <a href="history" class="ts-nav-link"><span class="ico"><i class="fas fa-history"></i></span> Scan History</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+    <div class="ts-sidebar-footer"><div class="ts-user-pill"><div class="ts-avatar">IS</div><div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div></div></div>
+  </aside>
+
+  <main class="ts-main">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button><div class="ts-breadcrumb"><a href="dashboard">Dashboard</a><span class="sep"><i class="fas fa-chevron-right"></i></span><strong>Schema Quality & Integrity</strong></div></div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="You are viewing sample data in Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <div class="ts-db-pill"><div class="ts-db-dot"></div> Production DB</div>
+        <div class="ts-icon-btn notif"><i class="fas fa-bell"></i></div>
+        <!-- Module toggle -->
+        <div class="mod-toggle">
+          <a class="mod-btn active-ts" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn" href="thor-talk2db" style="text-decoration:none;">Thor</a>
+        </div>
+      </div></div>
+
+
+    <div class="ts-body">
+      <div class="ts-page-hd">
+        <div>
+          <h1 class="ts-page-title">Schema Quality & Integrity</h1>
+          <p class="ts-page-sub">Referential integrity · Foreign Key coverage · Orphan risk · Composite key analysis · Index efficiency</p></div>
+        <div class="ts-page-hd-r">
+          <a href="erd" class="btn3 btn3-ghost btn3-sm"><i class="fas fa-project-diagram"></i> View ERD</a>
+          <button class="btn3 btn3-blue btn3-sm"><i class="fas fa-file-export"></i> Export</button></div>
+      </div>
+
+      <!-- KPI row -->
+      <div class="sch-stat-6">
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-blue"><i class="fas fa-sitemap"></i></div>
+          <div class="ts-stat-label">Schema Score</div>
+          <div class="ts-stat-val blue">74</div>
+          <div class="ts-stat-meta">/ 100</div></div>
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-red"><i class="fas fa-unlink"></i></div>
+          <div class="ts-stat-label">Missing Foreign Keys</div>
+          <div class="ts-stat-val red">4</div>
+          <div class="ts-stat-meta">Foreign Key constraints</div></div>
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-orange"><i class="fas fa-ghost"></i></div>
+          <div class="ts-stat-label">Orphan Risk</div>
+          <div class="ts-stat-val orange">3.2%</div>
+          <div class="ts-stat-meta">of all rows</div></div>
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-navy"><i class="fas fa-key"></i></div>
+          <div class="ts-stat-label">Composite Keys</div>
+          <div class="ts-stat-val">8</div>
+          <div class="ts-stat-meta">Misuse cases</div></div>
+
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-green"><i class="fas fa-bolt"></i></div>
+          <div class="ts-stat-label">Index Efficiency</div>
+          <div class="ts-stat-val green">82%</div>
+          <div class="ts-stat-meta">Coverage score</div>
+      </div></div>
+
+
+      <!-- Charts row -->
+      <div class="sch-grid-3">
+        <!-- Score breakdown -->
+        <div class="ts-card">
+          <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-gauge ci"></i> Schema Score Breakdown</div></div>
+          <div style="display:flex;justify-content:center;margin-bottom:16px;">
+            <div class="ts-score-ring good" style="width:100px;height:100px;">
+              <div class="ts-score-num">74</div>
+              <div class="ts-score-label">/ 100</div>
+      </div></div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">Primary Key Coverage</span><span class="ts-prog-val">96%</span></div><div class="ts-track"><div class="ts-fill green" style="width:96%;"></div></div></div>
+            <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">Foreign Key Coverage</span><span class="ts-prog-val">78%</span></div><div class="ts-track"><div class="ts-fill blue" style="width:78%;"></div></div></div>
+            <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">Constraint Coverage</span><span class="ts-prog-val">71%</span></div><div class="ts-track"><div class="ts-fill gold" style="width:71%;"></div></div></div>
+            <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">Index Efficiency</span><span class="ts-prog-val">82%</span></div><div class="ts-track"><div class="ts-fill green" style="width:82%;"></div></div></div>
+      </div></div>
+
+
+        <!-- Integrity issues donut -->
+        <div class="ts-card">
+          <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-chart-pie ci"></i> Integrity Issues</div></div>
+          <canvas id="integrityDonut" width="160" height="160" style="display:block;margin:0 auto 12px;"></canvas>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.76rem;"><span style="display:flex;align-items:center;gap:6px;"><div style="width:8px;height:8px;border-radius:2px;background:var(--crit);"></div>Missing Foreign Key</span><strong>4</strong></div>
+            <div style="display:flex;justify-content:space-between;font-size:0.76rem;"><span style="display:flex;align-items:center;gap:6px;"><div style="width:8px;height:8px;border-radius:2px;background:var(--high);"></div>Orphan Rows</span><strong>2</strong></div>
+            <div style="display:flex;justify-content:space-between;font-size:0.76rem;"><span style="display:flex;align-items:center;gap:6px;"><div style="width:8px;height:8px;border-radius:2px;background:var(--med);"></div>Composite Key Misuse</span><strong>8</strong></div>
+            <div style="display:flex;justify-content:space-between;font-size:0.76rem;"><span style="display:flex;align-items:center;gap:6px;"><div style="width:8px;height:8px;border-radius:2px;background:var(--blue);"></div>Missing Constraints</span><strong>14</strong></div>
+      </div></div>
+
+
+        <!-- Index quality bar -->
+        <div class="ts-card">
+          <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-bolt ci"></i> Index Coverage by Table</div></div>
+          <div style="position:relative;height:260px;"><canvas id="indexBar"></canvas></div>
+      </div></div>
+
+
+      <!-- Missing Foreign Key table -->
+      <div class="ts-card mb-16">
+        <div class="ts-card-header">
+          <div class="ts-card-title"><i class="fas fa-unlink ci"></i> Missing Foreign Key Constraints</div>
+          <span class="chip chip-crit">4 missing</span></div>
+        <div class="sch-tbl-wrap"><table class="ts-table" style="table-layout:fixed;width:100%;">
+          <colgroup>
+            <col style="width:16%">
+            <col style="width:13%">
+            <col style="width:30%">
+            <col style="width:14%">
+            <col style="width:17%">
+            <col style="width:10%">
+          </colgroup>
+          <thead><tr><th>Source Table</th><th>Column</th><th>Likely References</th><th>Orphan Risk</th><th>Impact</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="name-cell">inventory</td>
+              <td class="font-mono" style="font-size:0.76rem;">product_id</td>
+              <td style="font-size:0.76rem;color:var(--text-secondary);">products(id) — 99.8% match confidence</td>
+              <td><span class="chip chip-crit">High (0.2%)</span></td>
+              <td style="font-size:0.76rem;">Join failures · Data drift</td>
+              <td><a href="issues" class="btn3 btn3-blue btn3-sm"><i class="fas fa-wrench"></i> Fix</a></td>
+            </tr>
+            <tr>
+              <td class="name-cell">notifications</td>
+              <td class="font-mono" style="font-size:0.76rem;">user_id</td>
+              <td style="font-size:0.76rem;color:var(--text-secondary);">customers(id) — 97.4% match confidence</td>
+              <td><span class="chip chip-high">Medium (0.8%)</span></td>
+              <td style="font-size:0.76rem;">Ghost notifications</td>
+              <td><a href="issues" class="btn3 btn3-blue btn3-sm"><i class="fas fa-wrench"></i> Fix</a></td>
+            </tr>
+            <tr>
+              <td class="name-cell">analytics_events</td>
+              <td class="font-mono" style="font-size:0.76rem;">session_id</td>
+              <td style="font-size:0.76rem;color:var(--text-secondary);">user_sessions(id) — 94.1% match confidence</td>
+              <td><span class="chip chip-med">Low (1.2%)</span></td>
+              <td style="font-size:0.76rem;">Orphaned events</td>
+              <td><a href="issues" class="btn3 btn3-blue btn3-sm"><i class="fas fa-wrench"></i> Fix</a></td>
+            </tr>
+            <tr>
+              <td class="name-cell">audit_log</td>
+              <td class="font-mono" style="font-size:0.76rem;">record_id</td>
+              <td style="font-size:0.76rem;color:var(--text-secondary);">Multiple tables — polymorphic pattern</td>
+              <td><span class="chip chip-low">Low (0.0%)</span></td>
+              <td style="font-size:0.76rem;">Intentional design</td>
+              <td><button class="btn3 btn3-ghost btn3-sm">Accept</button></td>
+            </tr>
+          </tbody>
+        </table></div></div>
+
+      <!-- Orphan rows -->
+      <div class="sch-bottom">
+        <div class="ts-card">
+          <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-ghost ci"></i> Orphaned Row Analysis</div></div>
+          <div class="sch-tbl-wrap"><table class="ts-table" style="table-layout:fixed;width:100%;">
+            <colgroup>
+              <col style="width:32%">
+              <col style="width:22%">
+              <col style="width:22%">
+              <col style="width:24%">
+            </colgroup>
+            <thead><tr><th>Table</th><th>Orphaned Rows</th><th>% of Table</th><th>Foreign Key Column</th></tr></thead>
+            <tbody>
+              <tr><td class="name-cell">order_items</td><td style="font-weight:700;color:var(--crit);">2,341</td><td><span class="chip chip-crit">0.024%</span></td><td class="font-mono" style="font-size:0.72rem;">order_id</td></tr>
+              <tr><td class="name-cell">analytics_events</td><td style="font-weight:700;color:var(--high);">847</td><td><span class="chip chip-high">0.008%</span></td><td class="font-mono" style="font-size:0.72rem;">session_id</td></tr>
+              <tr><td class="name-cell">notifications</td><td style="font-weight:700;color:var(--med);">124</td><td><span class="chip chip-med">0.001%</span></td><td class="font-mono" style="font-size:0.72rem;">user_id</td></tr>
+            </tbody>
+          </table></div>
+      </div></div>
+
+
+    </div>
+  </main>
+</div>
+<script>
+new Chart(document.getElementById('integrityDonut').getContext('2d'),{
+  type:'doughnut',
+  data:{labels:['Missing Foreign Key','Orphan Rows','Key Misuse','No Constraints'],datasets:[{data:[4,2,8,14],backgroundColor:['#C41E3A','#D4600A','#B07D00','#1B6CA8'],borderWidth:2,borderColor:'#fff'}]},
+  options:{responsive:false,cutout:'70%',plugins:{legend:{display:false}}}
+});
+new Chart(document.getElementById('indexBar').getContext('2d'),{
+  type:'bar',
+  data:{
+    labels:['orders','customers','products','order_items','inventory','sessions'],
+    datasets:[
+      {label:'Indexed',data:[7,6,5,4,3,4],backgroundColor:'rgba(27,108,168,0.7)'},
+      {label:'Unindexed',data:[2,1,2,3,4,2],backgroundColor:'rgba(196,30,58,0.15)'}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:10,font:{size:11}}}},
+    scales:{x:{stacked:true,grid:{display:false},ticks:{font:{size:10}}},y:{stacked:true,grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:11}}}}}
+});
+</script>
+
+<script>
+/* ── MOBILE SIDEBAR TOGGLE ── */
+function toggleSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if(btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+// Close sidebar on nav-link click (mobile)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.ts-nav-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+</script>
+
+<!-- ── DEMO MODE MODAL ── -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">
+      You're currently exploring ThunderScan in <strong>Demo Mode</strong> with sample data.<br><br>
+      To connect your real database and unlock live scanning, AI-powered insights, and full compliance reporting — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai">
+      <i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+<script>
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDemoModal();
+});
+// ── User dropdown ──
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('userDropdown');
+  dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+}
+document.addEventListener('click', () => {
+  const dd = document.getElementById('userDropdown');
+  if (dd) dd.style.display = 'none';
+});
+</script>
+</body>
+</html>

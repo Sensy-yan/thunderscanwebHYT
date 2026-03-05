@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Database Health Report — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Merriweather:wght@300;400;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <script src="sidebar.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+/* ══════════════════════════════════════════════════════
+   REPORT — THESIS STYLE
+   Light background · Serif headings · Left sticky TOC
+   Matches /thesis/AI-Native-B2B-Application-Development
+   ══════════════════════════════════════════════════════ */
+
+/* ── Base overrides for report page ── */
+.rpt-body-wrap {
+  background: #f7fafc;
+  min-height: 100vh;
+}
+/* Make the whole ts-body background match */
+.ts-body.rpt-body-wrap {
+  background: #f7fafc !important;
+  padding: 0 !important;   /* let rpt-layout handle its own padding */
+}
+
+/* ── Toolbar — match thesis nav style ── */
+.rpt-toolbar {
+  position: sticky; top: var(--topnav-h); z-index: 48;
+  background: #f0f6fb;
+  border-bottom: 1px solid #dce8f5;
+  padding: 10px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: 0 1px 6px rgba(2,32,62,0.05);
+}
+.rpt-toolbar-l { display:flex; align-items:center; gap:10px; flex:1; min-width:0; overflow:hidden; }
+.rpt-toolbar-meta { font-size:0.73rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; max-width:480px; }
+.rpt-toolbar-r { display:flex; gap:8px; flex-shrink:0; }
+
+/* ── Two-column layout: left TOC + right content ── */
+.rpt-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 0;
+  width: 100%;
+  margin: 0;
+  padding: 36px 28px 80px 0;
+  align-items: start;
+}
+/* Wide screens: give TOC a bit more breathing room */
+@media (min-width: 1400px) {
+  .rpt-layout {
+    grid-template-columns: 280px 1fr;
+    padding: 40px 40px 80px 0;
+  }
+}
+
+/* ── Left sticky TOC — thesis style ── */
+.rpt-toc-panel {
+  position: sticky;
+  top: calc(var(--topnav-h) + 60px);
+  background: #f7fafc;
+  border-radius: 8px;
+  padding: 2rem;
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+}
+.rpt-toc-header {
+  font-family: 'Merriweather', serif;
+  font-size: 1.1rem; font-weight: 700;
+  color: #1a202c;
+  margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 8px;
+}
+.rpt-toc-a {
+  display: block;
+  font-size: 0.88rem; color: #4a5568;
+  padding: 0.5rem 0;
+  text-decoration: none;
+  border-bottom: 1px solid #e2e8f0;
+  line-height: 1.45;
+  transition: color 0.15s;
+}
+.rpt-toc-a:last-child { border-bottom: none; }
+.rpt-toc-a:hover { color: #1B6CA8; }
+.rpt-toc-a.active { color: #1B6CA8; font-weight: 600; }
+.rpt-toc-a.toc-ch { font-weight: 600; color: #2d3748; }
+.rpt-toc-a.toc-sub { padding-left: 14px; font-size: 0.82rem; color: #718096; }
+.rpt-toc-divider { height: 0; margin: 0; border: none; }
+
+/* ── Main content column ── */
+.rpt-content {
+  padding-left: 36px;
+  min-width: 0;
+  /* Thesis body style */
+  font-family: 'Inter', sans-serif;
+  line-height: 1.8;
+  color: #1a202c;
+}
+
+/* ── Cover / hero — thesis article-branded-header style ── */
+.rpt-cover {
+  background: linear-gradient(135deg, #0d1b2a 0%, #1b3a5c 55%, #2e6b9e 100%);
+  border-radius: 14px;
+  padding: 52px 52px 44px;
+  margin-bottom: 3rem;
+  color: #fff;
+  position: relative; overflow: hidden;
+}
+.rpt-cover::before {
+  content:''; position:absolute; top:-80px; right:-60px;
+  width:360px; height:360px; border-radius:50%;
+  background: rgba(255,255,255,0.035);
+}
+.rpt-cover::after {
+  content:''; position:absolute; bottom:-60px; left:20px;
+  width:240px; height:240px; border-radius:50%;
+  background: rgba(255,255,255,0.025);
+}
+.rpt-cover-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 0.68rem; font-weight: 800; letter-spacing: 0.14em;
+  text-transform: uppercase; color: rgba(255,255,255,0.55);
+  margin-bottom: 20px;
+}
+.rpt-cover-title {
+  font-family: 'Merriweather', serif;
+  font-size: 2.6rem; font-weight: 900; line-height: 1.15;
+  margin-bottom: 10px; color: #fff; white-space: nowrap;
+}
+.rpt-cover-sub {
+  font-size: 1rem; color: rgba(255,255,255,0.68);
+  margin-bottom: 32px; font-weight: 300; line-height: 1.65;
+}
+.rpt-cover-badges { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:32px; }
+.rpt-cover-badge {
+  padding: 4px 14px; border-radius: 99px;
+  font-size: 0.7rem; font-weight: 700;
+  border: 1px solid rgba(255,255,255,0.2);
+  color: rgba(255,255,255,0.85);
+  background: rgba(255,255,255,0.09);
+}
+.rpt-cover-meta {
+  display: flex; gap: 28px; flex-wrap: wrap;
+  padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.14);
+}
+.rpt-cover-meta-item .lbl {
+  font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em;
+  color: rgba(255,255,255,0.42); margin-bottom: 3px;
+}
+.rpt-cover-meta-item .val { font-size: 0.85rem; font-weight: 600; color: #fff; }
+
+/* ── Chapter heading — thesis style ── */
+.rpt-chapter { scroll-margin-top: 100px; margin-bottom: 3rem; }
+.rpt-ch-hd {
+  display: block;
+  background: none;
+  border-radius: 0;
+  padding: 0;
+  margin-bottom: 1.5rem;
+  border-bottom: 2px solid #e2e8f0;
+  padding-bottom: 1rem;
+}
+.rpt-ch-num {
+  /* shown inline in title */
+  display: inline;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.9rem; font-weight: 700;
+  color: #1B6CA8;
+  background: none;
+  width: auto; height: auto;
+  border-radius: 0;
+  margin-right: 4px;
+}
+.rpt-ch-title {
+  font-family: 'Merriweather', serif;
+  font-size: 1.85rem; font-weight: 700;
+  color: #1a202c;
+  display: block;
+  margin-bottom: 0.4rem;
+  line-height: 1.25;
+}
+.rpt-ch-desc {
+  font-size: 0.85rem; color: #718096;
+  margin-top: 0;
+  font-family: 'Inter', sans-serif;
+  line-height: 1.5;
+}
+
+/* ── Section card — thesis subsection style ── */
+.rpt-section {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  margin-bottom: 2rem;
+  overflow: hidden;
+}
+.rpt-sec-hd {
+  padding: 14px 22px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex; align-items: center; gap: 10px;
+  background: #f7fafc;
+}
+.rpt-sec-hd .sec-ico { font-size: 1rem; color: #1B6CA8; }
+.rpt-sec-hd .sec-title {
+  font-family: 'Merriweather', serif;
+  font-size: 0.95rem; font-weight: 700; color: #2d3748;
+}
+.rpt-sec-body { padding: 22px 24px; }
+
+/* ── Score cells — metric card thesis style ── */
+.rpt-score-grid {
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 14px;
+  margin-bottom: 1.5rem;
+}
+.rpt-score-cell {
+  text-align: center; padding: 1.5rem 10px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+.rpt-score-cell .sc-val {
+  font-family: 'Merriweather', serif;
+  font-size: 2.2rem; font-weight: 800; line-height: 1; margin-bottom: 5px;
+}
+.rpt-score-cell .sc-lbl {
+  font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #718096;
+  font-family: 'Inter', sans-serif;
+}
+.rpt-score-cell .sc-note { font-size: 0.72rem; color: #718096; margin-top: 4px; }
+.sc-green { color: #1e7d4f; }
+.sc-gold  { color: #b07d00; }
+.sc-orange{ color: #c05500; }
+.sc-red   { color: #c41e3a; }
+.sc-blue  { color: #1B6CA8; }
+.sc-navy  { color: #02203E; }
+
+/* ── Highlight / AI callout box — thesis highlight-box style ── */
+.rpt-ai-block {
+  padding: 1.5rem;
+  border-left: 4px solid #1B6CA8;
+  background: #f7fafc;
+  border-radius: 0 6px 6px 0;
+  margin-bottom: 1rem;
+}
+.rpt-ai-block .ai-lbl {
+  font-size: 0.75rem; font-weight: 700; color: #1B6CA8;
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;
+  font-family: 'Inter', sans-serif;
+}
+.rpt-ai-block .ai-text { font-size: 0.9rem; color: #2d3748; line-height: 1.7; }
+
+/* ── Finding rows ── */
+.rpt-finding {
+  display: grid; grid-template-columns: auto 1fr auto;
+  gap: 14px; align-items: start;
+  padding: 1rem 1.25rem;
+  border-radius: 6px;
+  margin-bottom: 1rem;
+  border: 1px solid;
+}
+.rpt-finding.crit { background: #fef2f2; border-color: #fecaca; }
+.rpt-finding.high { background: #fff7ed; border-color: #fed7aa; }
+.rpt-finding.med  { background: #fffbeb; border-color: #fde68a; }
+.rpt-finding.low  { background: #f0fdf4; border-color: #bbf7d0; }
+.rpt-finding .f-icon { font-size: 1.1rem; margin-top: 2px; }
+.rpt-finding .f-title {
+  font-family: 'Merriweather', serif;
+  font-size: 0.9rem; font-weight: 700; color: #1a202c; margin-bottom: 5px;
+}
+.rpt-finding .f-desc { font-size: 0.85rem; color: #4a5568; line-height: 1.65; }
+.rpt-finding .f-tag { font-size: 0.73rem; color: #94a3b8; margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
+
+/* ── Compliance cards ── */
+.compliance-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+.comp-card {
+  border-radius: 6px; padding: 1.5rem 1rem; text-align: center;
+  border: 2px solid #e2e8f0; background: #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  transition: all 0.3s;
+}
+.comp-card:hover { border-color: #1B6CA8; box-shadow: 0 4px 12px rgba(27,108,168,0.08); }
+.comp-card .comp-name {
+  font-family: 'Merriweather', serif;
+  font-size: 0.9rem; font-weight: 700; color: #1a202c; margin-bottom: 8px;
+}
+.comp-card .comp-score { font-size: 1.9rem; font-weight: 800; margin-bottom: 3px; }
+.comp-card .comp-bar { height: 5px; border-radius: 99px; background: #e2e8f0; margin: 8px 0; }
+.comp-card .comp-fill { height: 5px; border-radius: 99px; }
+.comp-card .comp-status { font-size: 0.72rem; color: #718096; }
+
+/* ── Tables in report ── */
+.rpt-tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rpt-table {
+  width: 100%; border-collapse: collapse; font-size: 0.8rem;
+  min-width: 420px;
+}
+.rpt-table th {
+  background: #02203E; color: #fff;
+  padding: 9px 14px; text-align: left;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.71rem; font-weight: 600; letter-spacing: 0.04em;
+}
+.rpt-table th:first-child { border-radius: 0; }
+.rpt-table td {
+  padding: 10px 14px; border-bottom: 1px solid #eef2f8;
+  color: #475569; vertical-align: top;
+}
+.rpt-table tr:last-child td { border-bottom: none; }
+.rpt-table tr:hover td { background: #f8fafd; }
+.rpt-table td strong { color: #02203E; font-weight: 600; }
+
+/* ── Code blocks ── */
+.rpt-code {
+  background: #0d1b2a; border-radius: 10px;
+  padding: 16px 18px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem; line-height: 1.75; color: #8fa8c8;
+  overflow-x: auto;
+  margin: 0;
+}
+.rpt-code .kw { color: #6aafd6; }
+.rpt-code .fn { color: #4d9a6a; }
+.rpt-code .cm { color: #4a7daa; font-style: italic; }
+.rpt-code .err { color: #e8a57a; text-decoration: underline wavy #e8a57a; }
+.rpt-code .str { color: #a8d8a8; }
+
+/* ── Roadmap items — thesis industry-card style ── */
+.roadmap-item {
+  display: flex; align-items: flex-start; gap: 18px;
+  padding: 1.25rem 1.5rem; border-radius: 6px;
+  border: 2px solid #e2e8f0; background: #fff;
+  margin-bottom: 1rem;
+  transition: all 0.3s;
+}
+.roadmap-item:hover { border-color: #1B6CA8; box-shadow: 0 6px 18px rgba(27,108,168,0.08); }
+.roadmap-num {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+  background: #02203E; color: #fff;
+  font-size: 0.8rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 2px;
+}
+.roadmap-item .ri-title {
+  font-family: 'Merriweather', serif;
+  font-size: 0.95rem; font-weight: 700; color: #1a202c; margin-bottom: 5px;
+}
+.roadmap-item .ri-desc { font-size: 0.88rem; color: #4a5568; line-height: 1.7; }
+.roadmap-item .ri-meta { font-size: 0.75rem; color: #94a3b8; margin-top: 8px; display:flex; gap:16px; flex-wrap:wrap; }
+.roadmap-item .ri-meta i { color: #1B6CA8; }
+
+/* ── 2-col flex/grid helper ── */
+.rpt-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+/* ── Divider ── */
+.rpt-divider { height: 1px; background: #eef2f8; margin: 24px 0; }
+
+/* ── NF pill (reuse from normalization) ── */
+.nf-pill { display:inline-block; font-size:0.68rem; font-weight:800; padding:2px 9px; border-radius:5px; letter-spacing:0.04em; }
+.nf-1  { background:#fef2f2; color:#c41e3a; border:1px solid #fecaca; }
+.nf-2  { background:#fff7ed; color:#c05500; border:1px solid #fed7aa; }
+.nf-3  { background:#fffbeb; color:#b07d00; border:1px solid #fde68a; }
+.nf-bc { background:#f0f6fb; color:#1B6CA8; border:1px solid #bdd8f0; }
+.nf-4  { background:#f0fdf4; color:#1e7d4f; border:1px solid #bbf7d0; }
+
+/* ── Summary banner ── */
+.rpt-summary-banner {
+  padding: 2rem 2.2rem;
+  background: linear-gradient(135deg, #0d1b2a 0%, #1b3a5c 55%, #2e6b9e 100%);
+  border-radius: 8px; color: #fff; margin-top: 2rem;
+}
+.rpt-summary-grid {
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 24px; margin-bottom: 1.2rem;
+}
+.rpt-summary-stat .s-val {
+  font-family: 'Merriweather', serif;
+  font-size: 2.2rem; font-weight: 800;
+}
+.rpt-summary-stat .s-lbl {
+  font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em;
+  color: rgba(255,255,255,0.55); margin-top: 3px;
+  font-family: 'Inter', sans-serif;
+}
+
+/* ══════════════════════════════════════
+   RESPONSIVE BREAKPOINTS
+   ══════════════════════════════════════ */
+
+/* ── 1280px: tighten TOC, reduce padding ── */
+@media (max-width: 1280px) {
+  .rpt-layout { grid-template-columns: 210px 1fr; padding: 28px 22px 60px; gap: 0; }
+  .rpt-toc-panel { padding: 1.25rem 1rem; }
+  .rpt-content { padding-left: 28px; }
+  .rpt-toolbar { padding: 9px 20px; }
+}
+
+/* ── 1024px: narrow TOC, smaller cover title ── */
+@media (max-width: 1024px) {
+  .rpt-layout { grid-template-columns: 190px 1fr; padding: 24px 18px 56px; }
+  .rpt-toc-panel { padding: 1rem 0.85rem; }
+  .rpt-content { padding-left: 22px; }
+  .rpt-cover { padding: 36px 36px 32px; }
+  .rpt-cover-title { font-size: 2.1rem; }
+  .rpt-toolbar { padding: 9px 16px; }
+  .rpt-toolbar-meta { display: none; }  /* hide meta on mid screens to prevent overflow */
+  .rpt-score-grid { grid-template-columns: repeat(2,1fr) !important; }
+}
+
+/* ── 860px: hide TOC panel, show mobile TOC ── */
+@media (max-width: 860px) {
+  .rpt-layout { grid-template-columns: 1fr; padding: 16px 16px 60px; }
+  .rpt-toc-panel { display: none; }
+  .rpt-content { padding-left: 0; }
+  .rpt-mob-toc { display: flex; }
+  .rpt-cover { padding: 28px 24px 22px; border-radius: 10px; }
+  .rpt-cover-title { font-size: 1.75rem; }
+  .rpt-cover-sub { font-size: 0.88rem; }
+  .rpt-cover-meta { gap: 16px; }
+  .rpt-ch-title { font-size: 1.5rem; }
+  .rpt-toolbar { padding: 8px 14px; flex-wrap: wrap; gap: 8px; }
+  .rpt-toolbar-l { width: 100%; }
+  .rpt-toolbar-r { width: 100%; }
+  .rpt-toolbar-r .btn3 { flex: 1; justify-content: center; }
+  .compliance-grid { grid-template-columns: repeat(2,1fr) !important; }
+  .rpt-summary-grid { grid-template-columns: repeat(2,1fr) !important; }
+  /* inline 2-col grids collapse to column */
+  .rpt-2col { grid-template-columns: 1fr !important; }
+  /* 5-col and 3-col grids collapse */
+  .rpt-grid-5 { grid-template-columns: repeat(3,1fr) !important; }
+  .rpt-grid-3 { grid-template-columns: repeat(2,1fr) !important; }
+}
+
+/* ── 580px: single column everything ── */
+@media (max-width: 580px) {
+  .rpt-layout { padding: 12px 12px 60px; }
+  .rpt-cover { padding: 22px 18px 18px; }
+  .rpt-cover-title { font-size: 1.45rem; }
+  .rpt-ch-title { font-size: 1.2rem; }
+  .rpt-score-grid { grid-template-columns: 1fr 1fr !important; }
+  .rpt-summary-grid { grid-template-columns: 1fr 1fr !important; }
+  .compliance-grid { grid-template-columns: 1fr 1fr !important; }
+  .rpt-grid-5 { grid-template-columns: repeat(2,1fr) !important; }
+  .rpt-grid-3 { grid-template-columns: 1fr !important; }
+  .rpt-cover-meta { flex-direction: column; gap: 10px; }
+  .rpt-finding { grid-template-columns: auto 1fr; }
+  .rpt-finding > span:last-child { display: none; }
+  .roadmap-item .ri-meta { flex-wrap: wrap; gap: 10px; }
+}
+
+/* Hidden on screens > 860px */
+@media (min-width: 861px) {
+  .rpt-mob-toc { display: none !important; }
+}
+
+/* ══════════════════════
+   PRINT / PDF STYLES
+   Beautiful chapter-book
+   ══════════════════════ */
+@media print {
+  /* Page setup */
+  @page {
+    size: A4;
+    margin: 20mm 18mm 22mm 18mm;
+  }
+  @page :first {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+  @page :left {
+    margin-left: 22mm;
+    margin-right: 16mm;
+  }
+  @page :right {
+    margin-left: 16mm;
+    margin-right: 22mm;
+  }
+
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+  /* Hide shell chrome */
+  .ts-sidebar, .ts-topbar, .ts-sidebar-overlay,
+  .rpt-toolbar, .rpt-toc-panel, .rpt-mob-toc,
+  .ts-page-hd, .no-print { display: none !important; }
+
+  /* Reset layout */
+  html, body { background: #fff !important; font-size: 10.5pt; }
+  .ts-shell { display: block !important; }
+  .ts-main { margin-left: 0 !important; padding: 0 !important; display: block !important; }
+  .ts-body { padding: 0 !important; background: #fff !important; }
+  .rpt-body-wrap { background: #fff !important; }
+
+  /* Override the 2-col layout → single column */
+  .rpt-layout {
+    display: block !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .rpt-content { padding-left: 0 !important; }
+
+  /* ── COVER PAGE ── */
+  .rpt-cover {
+    border-radius: 0 !important;
+    min-height: 240mm;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column;
+    justify-content: flex-end;
+    page-break-after: always;
+    break-after: page;
+    background: #02203E !important;
+    position: relative;
+  }
+  .rpt-cover-inner {
+    padding: 48pt 44pt 40pt;
+  }
+  .rpt-cover-eyebrow { color: rgba(255,255,255,0.5) !important; }
+  .rpt-cover-title { font-size: 28pt !important; color: #fff !important; }
+  .rpt-cover-sub { font-size: 11pt !important; color: rgba(255,255,255,0.7) !important; }
+  .rpt-cover-meta { border-top-color: rgba(255,255,255,0.18) !important; }
+  .rpt-cover .val { color: #fff !important; }
+
+  /* ── PRINT TOC PAGE ── */
+  .rpt-toc-print {
+    display: block !important;
+    page-break-after: always;
+    break-after: page;
+    padding: 32pt 0;
+  }
+  .rpt-toc-print h2 {
+    font-family: 'Merriweather', Georgia, serif;
+    font-size: 22pt; color: #02203E;
+    margin-bottom: 24pt;
+    padding-bottom: 8pt;
+    border-bottom: 2pt solid #02203E;
+  }
+  .toc-entry {
+    display: flex; justify-content: space-between;
+    padding: 6pt 0; border-bottom: 0.5pt dotted #c8d8e8;
+    font-size: 10pt; font-family: 'Inter', Arial, sans-serif;
+  }
+  .toc-entry.toc-ch-entry { font-weight: 700; color: #02203E; margin-top: 4pt; }
+  .toc-entry.toc-sub-entry { padding-left: 16pt; color: #475569; font-size: 9.5pt; }
+  .toc-pg { color: #94a3b8; font-size: 9pt; }
+
+  /* ── Each chapter starts on a new page ── */
+  .rpt-chapter {
+    page-break-before: always;
+    break-before: page;
+  }
+
+  /* ── Chapter heading ── */
+  .rpt-ch-hd {
+    border-bottom: 2pt solid #dde5f0 !important;
+    padding-bottom: 8pt !important;
+    margin-bottom: 14pt !important;
+    background: none !important;
+  }
+  .rpt-ch-title {
+    font-family: 'Merriweather', Georgia, serif !important;
+    font-size: 16pt !important;
+    color: #02203E !important;
+    font-weight: 700 !important;
+  }
+  .rpt-ch-num {
+    font-size: 9pt !important;
+    color: #1B6CA8 !important;
+    display: inline !important;
+    background: none !important;
+    width: auto !important; height: auto !important;
+  }
+  .rpt-ch-desc { color: #718096 !important; font-size: 9pt !important; }
+
+  /* ── Section cards ── */
+  .rpt-section {
+    break-inside: avoid;
+    border: 0.75pt solid #e2e8f0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin-bottom: 14pt !important;
+  }
+  .rpt-sec-hd {
+    background: #f7fafc !important;
+    border-bottom: 0.5pt solid #e2e8f0 !important;
+    padding: 8pt 14pt !important;
+  }
+  .rpt-sec-hd .sec-title {
+    font-size: 10pt !important;
+    color: #2d3748 !important;
+  }
+  .rpt-sec-body { padding: 12pt 16pt !important; }
+
+  /* ── Typography ── */
+  .rpt-ch-title { font-size: 14pt !important; }
+  p, li { font-size: 10pt !important; line-height: 1.7 !important; }
+
+  /* ── Score cells ── */
+  .rpt-score-grid { grid-template-columns: repeat(4,1fr) !important; margin-bottom: 12pt !important; }
+  .rpt-score-cell {
+    border: 0.5pt solid #dce8f5 !important;
+    background: #f8fafd !important;
+    border-radius: 4pt !important;
+    padding: 10pt 8pt !important;
+    break-inside: avoid;
+  }
+  .rpt-score-cell .sc-val { font-size: 18pt !important; }
+
+  /* ── Compliance ── */
+  .compliance-grid { grid-template-columns: repeat(4,1fr) !important; }
+  .comp-card { border-radius: 4pt !important; break-inside: avoid; }
+
+  /* ── Summary ── */
+  .rpt-summary-banner {
+    background: #02203E !important;
+    border-radius: 4pt !important;
+    break-inside: avoid;
+  }
+  .rpt-summary-grid { grid-template-columns: repeat(4,1fr) !important; }
+
+  /* ── Findings ── */
+  .rpt-finding { break-inside: avoid; border-radius: 4pt !important; }
+  .rpt-finding.crit { background: #fef2f2 !important; border-color: #fecaca !important; }
+  .rpt-finding.high { background: #fff7ed !important; border-color: #fed7aa !important; }
+  .rpt-finding.med  { background: #fffbeb !important; border-color: #fde68a !important; }
+
+  /* ── Roadmap ── */
+  .roadmap-item { break-inside: avoid; border-radius: 4pt !important; }
+
+  /* ── Tables ── */
+  .rpt-tbl-wrap { overflow: visible !important; }
+  .rpt-table { min-width: unset !important; font-size: 8.5pt !important; break-inside: avoid; }
+  .rpt-table th { background: #02203E !important; color: #fff !important; padding: 5pt 8pt !important; font-size: 8pt !important; }
+  .rpt-table td { padding: 5pt 8pt !important; border-bottom: 0.5pt solid #eef2f8 !important; font-size: 8.5pt !important; }
+  .rpt-table tr:nth-child(even) td { background: #f8fafd !important; }
+
+  /* ── AI callout ── */
+  .rpt-ai-block { background: #f0f6fb !important; break-inside: avoid; border-radius: 0 4pt 4pt 0 !important; }
+
+  /* ── Code blocks ── */
+  .rpt-code {
+    background: #0d1b2a !important;
+    font-size: 7.5pt !important;
+    break-inside: avoid;
+    white-space: pre-wrap !important;
+    word-break: break-all !important;
+    border-radius: 4pt !important;
+    padding: 10pt 12pt !important;
+  }
+
+  /* ── Inline grids keep their columns in print ── */
+  .rpt-2col { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 16pt !important; }
+  .rpt-grid-5 { grid-template-columns: repeat(5,1fr) !important; }
+  .rpt-grid-3 { grid-template-columns: repeat(3,1fr) !important; }
+  .rpt-grid-2 { grid-template-columns: repeat(2,1fr) !important; }
+
+  /* ── Running footer ── */
+  body::after {
+    content: "ThunderScan — Database Health Report · portfolio_analytics · Confidential";
+    position: fixed;
+    bottom: 8mm;
+    left: 0; right: 0;
+    text-align: center;
+    font-size: 7.5pt; color: #94a3b8;
+    border-top: 0.5pt solid #dde5f0;
+    padding-top: 3pt;
+    font-family: 'Inter', Arial, sans-serif;
+  }
+}
+
+/* Hidden on screen, shown in print */
+.rpt-toc-print { display: none; }
+
+/* ── Thesis-style key-point callout ── */
+.rpt-key-point {
+  background: #edf2f7;
+  padding: 1.2rem 1.5rem;
+  border-radius: 6px;
+  margin: 1rem 0;
+}
+
+/* ── Mobile TOC \u2014 thesis style ── */
+.rpt-mob-toc {
+  margin-bottom: 1.5rem; flex-direction: column;
+  background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+  overflow: hidden;
+}
+.rpt-mob-toc-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; background: #f7fafc; cursor: pointer;
+  font-size: 0.9rem; font-weight: 700; color: #2d3748; border: none; width: 100%;
+  font-family: 'Merriweather', serif;
+}
+.rpt-mob-toc-links { display: none; flex-direction: column; padding: 6px 0 10px; }
+.rpt-mob-toc-links.open { display: flex; }
+.rpt-mob-toc-links .rpt-toc-a { padding: 6px 18px; }
+</style>
+</head>
+<body>
+<div class="ts-shell">
+  <!-- MOBILE SIDEBAR OVERLAY -->
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="ts-sidebar">
+    <!-- Logo -->
+    <div class="ts-logo-block">
+      <a href="dashboard" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;"><div class="ts-logo-icon"><i class="fas fa-bolt"></i></div>
+      <div><div class="ts-logo-name">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div></a></div>
+    <!-- ══ THUNDERSCAN NAV ══ -->
+    <nav class="ts-nav" id="mod-nav-ts">
+      <div class="ts-nav-section">Main</div>
+      <a href="dashboard" class="ts-nav-link"><span class="ico"><i class="fas fa-th-large"></i></span> Dashboard</a>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="scan-configure" class="ts-nav-link"><span class="ico"><i class="fas fa-bolt"></i></span> New Scan</a>
+      <a href="reports" class="ts-nav-link"><span class="ico"><i class="fas fa-chart-bar"></i></span> Reports</a>
+      <div class="ts-nav-section">Analysis</div>
+      <a href="erd" class="ts-nav-link"><span class="ico"><i class="fas fa-project-diagram"></i></span> ERD View</a>
+      <a href="normalization" class="ts-nav-link"><span class="ico"><i class="fas fa-layer-group"></i></span> Normalization</a>
+      <a href="schema" class="ts-nav-link"><span class="ico"><i class="fas fa-sitemap"></i></span> Schema Quality</a>
+      <a href="security" class="ts-nav-link"><span class="ico"><i class="fas fa-shield-alt"></i></span> Security <span class="ts-nav-badge">3</span></a>
+      <a href="ai-readiness" class="ts-nav-link"><span class="ico"><i class="fas fa-robot"></i></span> AI Readiness</a>
+      <div class="ts-nav-section">AI Assistant</div>
+      <a href="ai-assistant" class="ts-nav-link" style="background:linear-gradient(135deg,rgba(27,108,168,0.12),rgba(45,140,196,0.08));border:1px solid rgba(27,108,168,0.18);"><span class="ico"><i class="fas fa-robot"></i></span> Ask AI <span class="ts-nav-badge blue">New</span></a>
+      <div class="ts-nav-section">Tools</div>
+      <a href="issues" class="ts-nav-link"><span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Issues <span class="ts-nav-badge">7</span></a>
+      <a href="history" class="ts-nav-link"><span class="ico"><i class="fas fa-history"></i></span> Scan History</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+
+    <div class="ts-sidebar-footer">
+      <!-- User popup (opens upward) -->
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div></div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="history" class="ts-user-pop-item"><i class="fas fa-history"></i> Scan History</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a></div>
+      <!-- User pill trigger -->
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i></div>
+    </div>
+  </aside>
+
+  <main class="ts-main">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="ts-breadcrumb"><a href="dashboard">Dashboard</a><span class="sep"><i class="fas fa-chevron-right"></i></span><strong>Database Health Report</strong></div></div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="You are viewing sample data in Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <div class="ts-db-pill"><div class="ts-db-dot"></div> Production DB</div>
+        <div class="ts-icon-btn notif"><i class="fas fa-bell"></i></div>
+        <!-- Module toggle -->
+        <div class="mod-toggle">
+          <a class="mod-btn active-ts" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn" href="thor-talk2db" style="text-decoration:none;">Thor</a>
+        </div>
+      </div></div>
+
+
+    <!-- ── STICKY TOOLBAR ── -->
+    <div class="rpt-toolbar">
+      <div class="rpt-toolbar-l">
+        <span style="font-size:0.85rem;font-weight:700;color:#02203E;flex-shrink:0;"><i class="fas fa-file-alt" style="color:#1B6CA8;margin-right:7px;"></i>Database Health Report</span>
+        <span class="rpt-toolbar-meta">portfolio_analytics · Feb 23, 2026 · 09:14 AM · 248 tables · 1,847 columns</span></div>
+      <div class="rpt-toolbar-r">
+        <button class="btn3 btn3-ghost btn3-sm" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+        <button class="btn3 btn3-blue btn3-sm" onclick="downloadPDF()"><i class="fas fa-file-pdf"></i> Download PDF</button></div>
+    </div>
+
+    <div class="ts-body rpt-body-wrap">
+      <div class="rpt-layout">
+
+        <!-- ═══════════════════════════════
+             LEFT STICKY TOC
+        ════════════════════════════════ -->
+        <aside class="rpt-toc-panel" id="rptToc">
+          <div class="rpt-toc-header"><i class="fas fa-list" style="font-size:0.9rem;color:#1B6CA8;"></i> Contents</div>
+          <a class="rpt-toc-a toc-ch active" href="#ch-cover">Cover</a>
+          <a class="rpt-toc-a toc-ch" href="#ch0">★ Executive Summary</a>
+          <a class="rpt-toc-a toc-sub" href="#ch0-crit">Critical Findings</a>
+          <a class="rpt-toc-a toc-sub" href="#ch0-dist">Issue Distribution</a>
+          <div class="rpt-toc-divider"></div>
+          <a class="rpt-toc-a toc-ch" href="#ch1">1 · Schema Quality</a>
+          <a class="rpt-toc-a toc-sub" href="#ch1-scores">Score Breakdown</a>
+          <a class="rpt-toc-a toc-sub" href="#ch1-fk">Missing FK Constraints</a>
+          <a class="rpt-toc-a toc-sub" href="#ch1-dup">Duplicate Entities</a>
+          <div class="rpt-toc-divider"></div>
+          <a class="rpt-toc-a toc-ch" href="#ch2">2 · Normalization</a>
+          <a class="rpt-toc-a toc-sub" href="#ch2-dist">NF Distribution</a>
+          <a class="rpt-toc-a toc-sub" href="#ch2-table">Violations Table</a>
+          <div class="rpt-toc-divider"></div>
+          <a class="rpt-toc-a toc-ch" href="#ch3">3 · Security</a>
+          <a class="rpt-toc-a toc-sub" href="#ch3-findings">Security Findings</a>
+          <a class="rpt-toc-a toc-sub" href="#ch3-pii">PII Inventory</a>
+          <div class="rpt-toc-divider"></div>
+          <a class="rpt-toc-a toc-ch" href="#ch4">4 · AI Readiness</a>
+          <a class="rpt-toc-a toc-sub" href="#ch4-scores">Dimension Scores</a>
+          <a class="rpt-toc-a toc-sub" href="#ch4-blockers">AI Blockers</a>
+          <a class="rpt-toc-a toc-sub" href="#ch4-vector">Vectorization</a>
+          <div class="rpt-toc-divider"></div>
+          <a class="rpt-toc-a toc-ch" href="#ch5">5 · Compliance</a>
+          <a class="rpt-toc-a toc-sub" href="#ch5-scores">Framework Scores</a>
+          <div class="rpt-toc-divider"></div>
+          <a class="rpt-toc-a toc-ch" href="#ch6">6 · SQL Remediation</a>
+          <div class="rpt-toc-divider"></div>
+          <a class="rpt-toc-a toc-ch" href="#ch7">7 · Roadmap</a>
+          <a class="rpt-toc-a toc-sub" href="#ch7-p0">Phase 1 — P0</a>
+          <a class="rpt-toc-a toc-sub" href="#ch7-p1">Phase 2 — P1</a>
+          <a class="rpt-toc-a toc-sub" href="#ch7-p2">Phase 3 — P2</a>
+        </aside>
+
+        <!-- ═══════════════════════════════
+             MAIN CONTENT
+        ════════════════════════════════ -->
+        <div class="rpt-content">
+
+          <!-- Mobile TOC toggle -->
+          <div class="rpt-mob-toc" id="mobToc">
+            <button class="rpt-mob-toc-btn" onclick="toggleMobToc()">
+              <span><i class="fas fa-list" style="margin-right:8px;color:#1B6CA8;"></i>Table of Contents</span>
+              <i class="fas fa-chevron-down" id="mobTocChev"></i>
+            </button>
+            <div class="rpt-mob-toc-links" id="mobTocLinks">
+              <a class="rpt-toc-a toc-ch" href="#ch-cover" onclick="closeMobToc()">Cover</a>
+              <a class="rpt-toc-a toc-ch" href="#ch0" onclick="closeMobToc()">★ Executive Summary</a>
+              <a class="rpt-toc-a toc-ch" href="#ch1" onclick="closeMobToc()">1 · Schema Quality</a>
+              <a class="rpt-toc-a toc-ch" href="#ch2" onclick="closeMobToc()">2 · Normalization</a>
+              <a class="rpt-toc-a toc-ch" href="#ch3" onclick="closeMobToc()">3 · Security</a>
+              <a class="rpt-toc-a toc-ch" href="#ch4" onclick="closeMobToc()">4 · AI Readiness</a>
+              <a class="rpt-toc-a toc-ch" href="#ch5" onclick="closeMobToc()">5 · Compliance</a>
+              <a class="rpt-toc-a toc-ch" href="#ch6" onclick="closeMobToc()">6 · SQL Remediation</a>
+              <a class="rpt-toc-a toc-ch" href="#ch7" onclick="closeMobToc()">7 · Roadmap</a></div>
+    </div>
+
+          <!-- ═══ COVER ═══ (first in print) -->
+          <div class="rpt-cover" id="ch-cover">
+            <div class="rpt-cover-inner">
+              <div class="rpt-cover-eyebrow"><i class="fas fa-bolt"></i> ThunderScan · Lightning Strikes My DB</div>
+              <div class="rpt-cover-title">Database Health Report</div>
+              <div class="rpt-cover-sub">A comprehensive analysis of schema quality, normalization integrity,<br>security posture, and AI readiness for your production database.</div>
+              <div class="rpt-cover-badges">
+                <span class="rpt-cover-badge">📊 Full Scan</span>
+                <span class="rpt-cover-badge">🔒 Confidential</span>
+                <span class="rpt-cover-badge">7 Chapters</span>
+                <span class="rpt-cover-badge">12 Issues Found</span></div>
+              <div class="rpt-cover-meta">
+                <div class="rpt-cover-meta-item"><div class="lbl">Database</div><div class="val">portfolio_analytics</div></div>
+                <div class="rpt-cover-meta-item"><div class="lbl">Host</div><div class="val">prod-db.goldensection.vc</div></div>
+                <div class="rpt-cover-meta-item"><div class="lbl">Scan Date</div><div class="val">February 23, 2026</div></div>
+                <div class="rpt-cover-meta-item"><div class="lbl">Duration</div><div class="val">4 min 52 sec</div></div>
+                <div class="rpt-cover-meta-item"><div class="lbl">Prepared For</div><div class="val">Isaac Shi · Golden Section VC</div></div>
+                <div class="rpt-cover-meta-item"><div class="lbl">Overall Score</div><div class="val" style="color:#6BD5A0;font-size:1.05rem;">67 / 100</div></div>
+      </div></div>
+    </div>
+
+          <!-- Print-only TOC page (second in print) -->
+          <div class="rpt-toc-print">
+            <h2>Table of Contents</h2>
+            <div class="toc-entry toc-ch-entry"><span>Executive Summary</span><span class="toc-pg">3</span></div>
+            <div class="toc-entry toc-sub-entry"><span>Critical Findings</span><span class="toc-pg">3</span></div>
+            <div class="toc-entry toc-sub-entry"><span>Issue Distribution</span><span class="toc-pg">3</span></div>
+            <div class="toc-entry toc-ch-entry"><span>Chapter 1 — Schema Quality &amp; Structural Integrity</span><span class="toc-pg">4</span></div>
+            <div class="toc-entry toc-sub-entry"><span>1.1 Score Breakdown</span><span class="toc-pg">4</span></div>
+            <div class="toc-entry toc-sub-entry"><span>1.2 Missing Foreign Key Constraints</span><span class="toc-pg">5</span></div>
+            <div class="toc-entry toc-sub-entry"><span>1.3 Duplicate Entity Detection</span><span class="toc-pg">5</span></div>
+            <div class="toc-entry toc-ch-entry"><span>Chapter 2 — Normalization Diagnostics</span><span class="toc-pg">6</span></div>
+            <div class="toc-entry toc-sub-entry"><span>2.1 NF Level Distribution</span><span class="toc-pg">6</span></div>
+            <div class="toc-entry toc-sub-entry"><span>2.2 Per-Table Normalization Violations</span><span class="toc-pg">7</span></div>
+            <div class="toc-entry toc-ch-entry"><span>Chapter 3 — Security &amp; Compliance Posture</span><span class="toc-pg">8</span></div>
+            <div class="toc-entry toc-sub-entry"><span>3.1 Security Score &amp; Findings</span><span class="toc-pg">8</span></div>
+            <div class="toc-entry toc-sub-entry"><span>3.2 PII Column Inventory</span><span class="toc-pg">9</span></div>
+            <div class="toc-entry toc-ch-entry"><span>Chapter 4 — AI Readiness Evaluation</span><span class="toc-pg">10</span></div>
+            <div class="toc-entry toc-sub-entry"><span>4.1 AI Readiness Dimension Scores</span><span class="toc-pg">10</span></div>
+            <div class="toc-entry toc-sub-entry"><span>4.2 AI Blockers</span><span class="toc-pg">11</span></div>
+            <div class="toc-entry toc-sub-entry"><span>4.3 Top Vectorization Candidates</span><span class="toc-pg">11</span></div>
+            <div class="toc-entry toc-ch-entry"><span>Chapter 5 — Compliance Framework Mapping</span><span class="toc-pg">12</span></div>
+            <div class="toc-entry toc-ch-entry"><span>Chapter 6 — SQL Remediation Scripts</span><span class="toc-pg">13</span></div>
+            <div class="toc-entry toc-ch-entry"><span>Chapter 7 — Prioritized Remediation Roadmap</span><span class="toc-pg">15</span></div></div>
+
+          <!-- ═══ EXECUTIVE SUMMARY ═══ -->
+          <div class="rpt-chapter" id="ch0">
+            <div class="rpt-ch-hd">
+              <div>
+                <div class="rpt-ch-title"><span class="rpt-ch-num">★</span> Executive Summary</div>
+                <div class="rpt-ch-desc">Top-line health scores and critical findings at a glance</div>
+      </div></div>
+
+
+            <div class="rpt-score-grid">
+              <div class="rpt-score-cell">
+                <div class="sc-val sc-gold">67</div><div class="sc-lbl">Overall Score</div><div class="sc-note" style="color:#b07d00;">Needs Attention</div></div>
+              <div class="rpt-score-cell">
+                <div class="sc-val sc-gold">74</div><div class="sc-lbl">Schema Quality</div><div class="sc-note">Moderate</div></div>
+              <div class="rpt-score-cell">
+                <div class="sc-val sc-orange">61</div><div class="sc-lbl">Security Score</div><div class="sc-note" style="color:#c05500;">Risk Present</div></div>
+              <div class="rpt-score-cell">
+                <div class="sc-val sc-orange">58</div><div class="sc-lbl">AI Readiness</div><div class="sc-note" style="color:#c05500;">Blockers Found</div>
+      </div></div>
+
+
+            <div class="rpt-section" id="ch0-crit">
+              <div class="rpt-sec-hd"><i class="fas fa-exclamation-triangle sec-ico" style="color:#c41e3a;"></i><span class="sec-title">Critical Findings — Immediate Action Required</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-finding crit">
+                  <span class="chip chip-crit" style="flex-shrink:0;margin-top:2px;">CRIT</span>
+                  <div><div class="f-title">Unencrypted PII — users.phone_number &amp; users.ssn_hash</div><div class="f-desc">Two columns storing personally identifiable information are not encrypted at rest. This violates GDPR Article 32 and SOC 2 CC6.1. Immediate remediation required before next audit.</div><div class="f-tag">Table: public.users · Columns: phone_number, ssn_hash · Module: Security</div></div>
+                  <span class="chip chip-crit">P0</span></div>
+                <div class="rpt-finding crit">
+                  <span class="chip chip-crit" style="flex-shrink:0;margin-top:2px;">CRIT</span>
+                  <div><div class="f-title">Missing FK Index — orders.customer_id</div><div class="f-desc">Foreign key column <code style="font-family:monospace;">orders.customer_id</code> references <code style="font-family:monospace;">customers.id</code> but has no index. Causes full table scans on every JOIN, breaking referential integrity enforcement at scale.</div><div class="f-tag">Table: public.orders · Column: customer_id · Module: Schema Quality</div></div>
+                  <span class="chip chip-crit">P0</span></div>
+                <div class="rpt-finding crit">
+                  <span class="chip chip-crit" style="flex-shrink:0;margin-top:2px;">CRIT</span>
+                  <div><div class="f-title">1NF Violation — customer_preferences multi-value column</div><div class="f-desc">Columns <code style="font-family:monospace;">pref_1</code> through <code style="font-family:monospace;">pref_5</code> represent a repeating group, violating First Normal Form. Makes querying, indexing, and ML feature extraction unreliable.</div><div class="f-tag">Table: public.customer_preferences · Module: Normalization</div></div>
+                  <span class="chip chip-crit">P0</span></div>
+      </div></div>
+
+
+            <div class="rpt-section" id="ch0-dist">
+              <div class="rpt-sec-hd"><i class="fas fa-chart-pie sec-ico"></i><span class="sec-title">Issue Distribution by Severity</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-2col" style="align-items:center;">
+                  <div style="position:relative;height:230px;"><canvas id="execDonut"></canvas></div>
+                  <div style="display:flex;flex-direction:column;gap:10px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;">
+                      <span style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;color:#02203E;"><span style="width:10px;height:10px;border-radius:2px;background:#c41e3a;display:inline-block;"></span>Critical</span><strong style="color:#c41e3a;font-size:1.1rem;">3</strong></div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa;">
+                      <span style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;color:#02203E;"><span style="width:10px;height:10px;border-radius:2px;background:#c05500;display:inline-block;"></span>High</span><strong style="color:#c05500;font-size:1.1rem;">4</strong></div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;">
+                      <span style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;color:#02203E;"><span style="width:10px;height:10px;border-radius:2px;background:#b07d00;display:inline-block;"></span>Medium</span><strong style="color:#b07d00;font-size:1.1rem;">3</strong></div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;">
+                      <span style="display:flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;color:#02203E;"><span style="width:10px;height:10px;border-radius:2px;background:#1e7d4f;display:inline-block;"></span>Low</span><strong style="color:#1e7d4f;font-size:1.1rem;">2</strong></div>
+      </div></div>
+    </div></div>
+    </div>
+<!-- /ch0 -->
+
+          <!-- ═══ CH1 — SCHEMA QUALITY ═══ -->
+          <div class="rpt-chapter" id="ch1">
+            <div class="rpt-ch-hd">
+              <div>
+                <div class="rpt-ch-title"><span class="rpt-ch-num">Chapter 1</span> Schema Quality &amp; Structural Integrity</div>
+                <div class="rpt-ch-desc">FK coverage · constraint analysis · index efficiency · orphan risk · duplicate entities</div>
+      </div></div>
+
+
+            <div class="rpt-section" id="ch1-scores">
+              <div class="rpt-sec-hd"><i class="fas fa-gauge sec-ico"></i><span class="sec-title">1.1 Score Breakdown</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-2col" style="align-items:start;">
+                  <div>
+                    <div style="display:flex;flex-direction:column;gap:10px;">
+                      <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">PK Coverage</span><span class="ts-prog-val green">96%</span></div><div class="ts-track"><div class="ts-fill green" style="width:96%;"></div></div><div style="font-size:0.7rem;color:#64748b;margin-top:3px;">10 tables missing PKs — mostly legacy audit log tables.</div></div>
+                      <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">FK Coverage</span><span class="ts-prog-val" style="color:#1B6CA8;">78%</span></div><div class="ts-track"><div class="ts-fill blue" style="width:78%;"></div></div><div style="font-size:0.7rem;color:#64748b;margin-top:3px;">54 relationships exist as implied conventions without declared constraints.</div></div>
+                      <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">Constraint Coverage</span><span class="ts-prog-val" style="color:#b07d00;">71%</span></div><div class="ts-track"><div class="ts-fill gold" style="width:71%;"></div></div><div style="font-size:0.7rem;color:#64748b;margin-top:3px;">NOT NULL and CHECK constraints are sparse in the analytics schema.</div></div>
+                      <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">Index Efficiency</span><span class="ts-prog-val green">82%</span></div><div class="ts-track"><div class="ts-fill green" style="width:82%;"></div></div><div style="font-size:0.7rem;color:#64748b;margin-top:3px;">18 tables have at least one unindexed FK column causing slow JOINs.</div></div>
+                      <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">Orphan Risk</span><span class="ts-prog-val sc-red">3.2%</span></div><div class="ts-track"><div class="ts-fill red" style="width:32%;"></div></div><div style="font-size:0.7rem;color:#64748b;margin-top:3px;">2,341 orphaned rows in order_items; 87 orphans in audit_events.</div></div>
+      </div></div>
+
+                  <div>
+                    <div class="rpt-grid-2" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px;">
+                      <div class="rpt-score-cell"><div class="sc-val sc-navy">248</div><div class="sc-lbl">Total Tables</div></div>
+                      <div class="rpt-score-cell"><div class="sc-val sc-blue">1,847</div><div class="sc-lbl">Columns</div></div>
+                      <div class="rpt-score-cell"><div class="sc-val sc-orange">4</div><div class="sc-lbl">Missing FKs</div></div>
+                      <div class="rpt-score-cell"><div class="sc-val sc-red">2</div><div class="sc-lbl">Orphan Tables</div></div></div>
+                    <div class="rpt-ai-block">
+                      <div class="ai-lbl">🤖 AI Insight</div>
+                      <div class="ai-text">Declaring missing FK constraints will improve query planner accuracy by ~22% for multi-table JOINs based on the current schema topology.</div>
+      </div></div>
+    </div></div>
+    </div>
+
+
+            <div class="rpt-section" id="ch1-fk">
+              <div class="rpt-sec-hd"><i class="fas fa-unlink sec-ico" style="color:#c41e3a;"></i><span class="sec-title">1.2 Missing Foreign Key Constraints</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-tbl-wrap"><table class="rpt-table">
+                  <thead><tr><th>Table</th><th>Column</th><th>References</th><th>Impact</th><th>Rows Affected</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>public.orders</strong></td><td><code style="font-family:monospace;">customer_id</code></td><td>customers(id)</td><td><span class="chip chip-crit">Critical</span></td><td>142,890</td></tr>
+                    <tr><td><strong>public.order_items</strong></td><td><code style="font-family:monospace;">product_id</code></td><td>products(id)</td><td><span class="chip chip-high">High</span></td><td>418,234</td></tr>
+                    <tr><td><strong>analytics.events</strong></td><td><code style="font-family:monospace;">session_id</code></td><td>user_sessions(id)</td><td><span class="chip chip-high">High</span></td><td>2,100,441</td></tr>
+                    <tr><td><strong>audit.log_entries</strong></td><td><code style="font-family:monospace;">actor_id</code></td><td>users(id)</td><td><span class="chip chip-med">Medium</span></td><td>88,120</td></tr>
+                  </tbody>
+                </table></div>
+      </div></div>
+
+
+            <div class="rpt-section" id="ch1-dup">
+              <div class="rpt-sec-hd"><i class="fas fa-copy sec-ico" style="color:#b07d00;"></i><span class="sec-title">1.3 Duplicate Entity Detection</span></div>
+              <div class="rpt-sec-body">
+              <div class="rpt-2col" style="gap:16px;">
+                  <div style="padding:1.5rem;border:2px solid #fed7aa;border-radius:6px;background:#fff7ed;">
+                    <div style="font-family:'Merriweather',serif;font-size:0.9rem;font-weight:700;color:#1a202c;margin-bottom:8px;">⚠ users ↔ analytics.user_profiles</div>
+                    <div style="font-size:0.88rem;color:#4a5568;line-height:1.7;">92% column overlap — both have email, name, phone, created_at, country, timezone, language, avatar_url. Likely the same entity modeled twice. Consolidate with a JOIN view.</div></div>
+                  <div style="padding:1.5rem;border:2px solid #fde68a;border-radius:6px;background:#fffbeb;">
+                    <div style="font-family:'Merriweather',serif;font-size:0.9rem;font-weight:700;color:#1a202c;margin-bottom:8px;">⚠ products ↔ product_catalog</div>
+                    <div style="font-size:0.88rem;color:#4a5568;line-height:1.7;">6 overlapping columns with diverging data (SKU, price, category). Likely created by two separate teams. Recommend a data contract review and migration plan.</div>
+      </div></div>
+    </div></div>
+    </div>
+<!-- /ch1 -->
+
+          <!-- ═══ CH2 — NORMALIZATION ═══ -->
+          <div class="rpt-chapter" id="ch2">
+            <div class="rpt-ch-hd">
+              <div>
+                <div class="rpt-ch-title"><span class="rpt-ch-num">Chapter 2</span> Normalization Diagnostics</div>
+                <div class="rpt-ch-desc">1NF through BCNF analysis · transitive &amp; partial dependency detection · per-table violations</div>
+      </div></div>
+
+
+            <div class="rpt-section" id="ch2-dist">
+              <div class="rpt-sec-hd"><i class="fas fa-layer-group sec-ico"></i><span class="sec-title">2.1 NF Level Distribution</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-grid-5" style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px;">
+                  <div class="rpt-score-cell" style="border-color:#fecaca;background:#fef2f2;"><div class="sc-val sc-red">3</div><div class="sc-lbl">Fail 1NF</div></div>
+                  <div class="rpt-score-cell" style="border-color:#fed7aa;background:#fff7ed;"><div class="sc-val sc-orange">6</div><div class="sc-lbl">Fail 2NF</div></div>
+                  <div class="rpt-score-cell" style="border-color:#fde68a;background:#fffbeb;"><div class="sc-val sc-gold">5</div><div class="sc-lbl">Fail 3NF</div></div>
+                  <div class="rpt-score-cell" style="border-color:#bdd8f0;background:#f0f6fb;"><div class="sc-val sc-blue">36</div><div class="sc-lbl">Below BCNF</div></div>
+                  <div class="rpt-score-cell" style="border-color:#bbf7d0;background:#f0fdf4;"><div class="sc-val sc-green">189</div><div class="sc-lbl">BCNF+ ✓</div></div></div>
+                <div class="rpt-ai-block">
+                  <div class="ai-lbl">🤖 AI Insight</div>
+                  <div class="ai-text">Your database is at an average of <strong>2.6NF</strong>. Resolving the 14 tables below 3NF would improve Text-to-SQL accuracy by ~38% by eliminating ambiguous transitive relationships that confuse query generation models.</div>
+      </div></div>
+    </div>
+
+            <div class="rpt-section" id="ch2-table">
+              <div class="rpt-sec-hd"><i class="fas fa-table sec-ico" style="color:#c41e3a;"></i><span class="sec-title">2.2 Per-Table Normalization Violations</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-tbl-wrap"><table class="rpt-table">
+                  <thead><tr><th>Table</th><th>NF Violation</th><th>Type</th><th>Affected Columns</th><th>Severity</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>customer_preferences</strong></td><td><span class="nf-pill nf-1">Fails 1NF</span></td><td style="font-size:0.77rem;">Repeating group: pref_1…pref_5</td><td><code style="font-size:0.72rem;font-family:monospace;">pref_1, pref_2, pref_3, pref_4, pref_5</code></td><td><span class="chip chip-crit">Critical</span></td></tr>
+                    <tr><td><strong>order_tags</strong></td><td><span class="nf-pill nf-1">Fails 1NF</span></td><td style="font-size:0.77rem;">Multi-value: comma-separated tags</td><td><code style="font-size:0.72rem;font-family:monospace;">tags, category_tags</code></td><td><span class="chip chip-crit">Critical</span></td></tr>
+                    <tr><td><strong>user_sessions</strong></td><td><span class="nf-pill nf-2">Fails 2NF</span></td><td style="font-size:0.77rem;">Partial dep: user_agent → user_id</td><td><code style="font-size:0.72rem;font-family:monospace;">user_agent, device_type</code></td><td><span class="chip chip-high">High</span></td></tr>
+                    <tr><td><strong>order_reports</strong></td><td><span class="nf-pill nf-2">Fails 2NF</span></td><td style="font-size:0.77rem;">Partial dep on composite key</td><td><code style="font-size:0.72rem;font-family:monospace;">customer_email, customer_name</code></td><td><span class="chip chip-high">High</span></td></tr>
+                    <tr><td><strong>products</strong></td><td><span class="nf-pill nf-3">Fails 3NF</span></td><td style="font-size:0.77rem;">Transitive: category_name → category_id</td><td><code style="font-size:0.72rem;font-family:monospace;">category_name, supplier_name</code></td><td><span class="chip chip-med">Medium</span></td></tr>
+                    <tr><td><strong>employees</strong></td><td><span class="nf-pill nf-3">Fails 3NF</span></td><td style="font-size:0.77rem;">Transitive: department_name → dept_id</td><td><code style="font-size:0.72rem;font-family:monospace;">department_name, manager_name</code></td><td><span class="chip chip-med">Medium</span></td></tr>
+                  </tbody>
+                </table></div>
+      </div></div>
+    </div><!-- /ch2 -->
+
+          <!-- ═══ CH3 — SECURITY ═══ -->
+          <div class="rpt-chapter" id="ch3">
+            <div class="rpt-ch-hd">
+              <div>
+                <div class="rpt-ch-title"><span class="rpt-ch-num">Chapter 3</span> Security &amp; Compliance Posture</div>
+                <div class="rpt-ch-desc">PII detection · encryption gaps · access control · privilege escalation paths</div>
+      </div></div>
+
+
+            <div class="rpt-section" id="ch3-findings">
+              <div class="rpt-sec-hd"><i class="fas fa-shield-alt sec-ico" style="color:#c41e3a;"></i><span class="sec-title">3.1 Security Score &amp; Findings</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-grid-3" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+                  <div class="rpt-score-cell"><div class="sc-val sc-orange">61</div><div class="sc-lbl">Security Score</div></div>
+                  <div class="rpt-score-cell"><div class="sc-val sc-red">2</div><div class="sc-lbl">PII Exposures</div></div>
+                  <div class="rpt-score-cell"><div class="sc-val sc-orange">1</div><div class="sc-lbl">Privilege Path</div></div>
+                  <div class="rpt-score-cell"><div class="sc-val sc-gold">3</div><div class="sc-lbl">Total Findings</div></div></div>
+                <div class="rpt-finding crit">
+                  <span class="chip chip-crit" style="flex-shrink:0;margin-top:2px;">CRIT</span>
+                  <div><div class="f-title">Unencrypted PII — users.phone_number</div><div class="f-desc">Column <code style="font-family:monospace;">phone_number</code> stores phone numbers as plain VARCHAR with no encryption. Under GDPR Article 32 and HIPAA §164.312(a)(2)(iv), sensitive personal data must be encrypted at rest using AES-256 or equivalent.</div><div class="f-tag">Detected via: regex pattern match on column name + sample data entropy analysis</div></div>
+                  <span class="chip chip-crit">P0</span></div>
+                <div class="rpt-finding high">
+                  <span class="chip chip-high" style="flex-shrink:0;margin-top:2px;">HIGH</span>
+                  <div><div class="f-title">Privilege Escalation Path — analytics → public schema</div><div class="f-desc">The <code style="font-family:monospace;">analytics</code> schema role has INSERT/UPDATE privileges on <code style="font-family:monospace;">public</code> schema tables through an indirect role chain: <code style="font-family:monospace;">analytics_writer → report_admin → db_superuser</code>.</div><div class="f-tag">Role chain: analytics_writer → report_admin → db_superuser</div></div>
+                  <span class="chip chip-high">P1</span></div>
+                <div class="rpt-finding high">
+                  <span class="chip chip-high" style="flex-shrink:0;margin-top:2px;">HIGH</span>
+                  <div><div class="f-title">Missing Row-Level Security — audit.log_entries</div><div class="f-desc">The audit log table is readable by all authenticated users. Log entries contain actor IDs, IP addresses, and action payloads. RLS should restrict access to <code style="font-family:monospace;">SECURITY DEFINER</code> functions and audit roles only.</div><div class="f-tag">Table: audit.log_entries · Rows: 88,120 · Exposure: all authenticated roles</div></div>
+                  <span class="chip chip-high">P1</span></div>
+      </div></div>
+
+
+            <div class="rpt-section" id="ch3-pii">
+              <div class="rpt-sec-hd"><i class="fas fa-user-secret sec-ico" style="color:#c05500;"></i><span class="sec-title">3.2 PII Column Inventory</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-tbl-wrap"><table class="rpt-table">
+                  <thead><tr><th>Table</th><th>Column</th><th>PII Type</th><th>Encrypted</th><th>Masked in Logs</th><th>Action</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>public.users</strong></td><td><code style="font-family:monospace;">phone_number</code></td><td>Phone</td><td><span style="color:#c41e3a;font-weight:700;">✗ No</span></td><td><span style="color:#c41e3a;font-weight:700;">✗ No</span></td><td><span class="chip chip-crit">Encrypt Now</span></td></tr>
+                    <tr><td><strong>public.users</strong></td><td><code style="font-family:monospace;">date_of_birth</code></td><td>DOB</td><td><span style="color:#1e7d4f;font-weight:700;">✓ AES-256</span></td><td><span style="color:#1e7d4f;font-weight:700;">✓ Yes</span></td><td><span class="chip chip-ok">OK</span></td></tr>
+                    <tr><td><strong>public.users</strong></td><td><code style="font-family:monospace;">email</code></td><td>Email</td><td><span style="color:#1e7d4f;font-weight:700;">✓ AES-256</span></td><td><span style="color:#b07d00;font-weight:700;">~ Partial</span></td><td><span class="chip chip-med">Review</span></td></tr>
+                    <tr><td><strong>public.payments</strong></td><td><code style="font-family:monospace;">card_last4</code></td><td>Payment</td><td><span style="color:#1e7d4f;font-weight:700;">✓ PCI-DSS</span></td><td><span style="color:#1e7d4f;font-weight:700;">✓ Yes</span></td><td><span class="chip chip-ok">OK</span></td></tr>
+                    <tr><td><strong>analytics.events</strong></td><td><code style="font-family:monospace;">ip_address</code></td><td>IP / PII</td><td><span style="color:#c05500;font-weight:700;">~ Partial</span></td><td><span style="color:#c41e3a;font-weight:700;">✗ No</span></td><td><span class="chip chip-high">Mask Logs</span></td></tr>
+                  </tbody>
+                </table></div>
+      </div></div>
+    </div><!-- /ch3 -->
+
+          <!-- ═══ CH4 — AI READINESS ═══ -->
+          <div class="rpt-chapter" id="ch4">
+            <div class="rpt-ch-hd">
+              <div>
+                <div class="rpt-ch-title"><span class="rpt-ch-num">Chapter 4</span> AI Readiness Evaluation</div>
+                <div class="rpt-ch-desc">Text-to-SQL · RAG suitability · vectorization candidates · label consistency · join complexity</div>
+      </div></div>
+
+
+            <div class="rpt-section" id="ch4-scores">
+              <div class="rpt-sec-hd"><i class="fas fa-robot sec-ico"></i><span class="sec-title">4.1 AI Readiness Dimension Scores</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-grid-3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;">
+                  <div class="rpt-score-cell"><div class="sc-val sc-orange">58</div><div class="sc-lbl">Overall AI Score</div></div>
+                  <div class="rpt-score-cell"><div class="sc-val sc-gold">64</div><div class="sc-lbl">Text-to-SQL</div></div>
+                  <div class="rpt-score-cell"><div class="sc-val sc-gold">71</div><div class="sc-lbl">Vectorization</div></div>
+                  <div class="rpt-score-cell"><div class="sc-val sc-green">84</div><div class="sc-lbl">Data Completeness</div></div>
+                  <div class="rpt-score-cell"><div class="sc-val sc-orange">52</div><div class="sc-lbl">Join Integrity</div></div>
+                  <div class="rpt-score-cell"><div class="sc-val sc-red">48</div><div class="sc-lbl">RAG Suitability</div></div></div>
+                <div style="display:flex;flex-direction:column;gap:9px;">
+                  <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">Data Completeness</span><span class="ts-prog-val green">84%</span></div><div class="ts-track"><div class="ts-fill green" style="width:84%;"></div></div></div>
+                  <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">Schema Clarity (Text-to-SQL)</span><span class="ts-prog-val" style="color:#b07d00;">64%</span></div><div class="ts-track"><div class="ts-fill gold" style="width:64%;"></div></div></div>
+                  <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">Vectorization Potential</span><span class="ts-prog-val" style="color:#b07d00;">71%</span></div><div class="ts-track"><div class="ts-fill gold" style="width:71%;"></div></div></div>
+                  <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">Join Integrity</span><span class="ts-prog-val" style="color:#c05500;">52%</span></div><div class="ts-track"><div class="ts-fill orange" style="width:52%;"></div></div></div>
+                  <div class="ts-prog"><div class="ts-prog-hd"><span class="ts-prog-label">RAG Suitability</span><span class="ts-prog-val sc-red">48%</span></div><div class="ts-track"><div class="ts-fill red" style="width:48%;"></div></div></div>
+      </div></div>
+    </div>
+
+            <div class="rpt-section" id="ch4-blockers">
+              <div class="rpt-sec-hd"><i class="fas fa-ban sec-ico" style="color:#c41e3a;"></i><span class="sec-title">4.2 AI Blockers — Resolve Before AI Integration</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-finding crit">
+                  <span class="chip chip-crit" style="flex-shrink:0;margin-top:2px;">1</span>
+                  <div><div class="f-title">38 ambiguous column names prevent reliable Text-to-SQL</div><div class="f-desc">Columns named <code style="font-family:monospace;">val, flag, type, data, info</code> across 12 tables have no semantic meaning. LLMs cannot infer intent → generates wrong SQL. Add COMMENT ON COLUMN for each to improve accuracy by ~40%.</div></div></div>
+                <div class="rpt-finding crit">
+                  <span class="chip chip-crit" style="flex-shrink:0;margin-top:2px;">2</span>
+                  <div><div class="f-title">Missing FK constraints break RAG relationship traversal</div><div class="f-desc">4 implied relationships lack declared FKs. AI agents cannot reliably discover join paths for context retrieval chains, causing incomplete RAG responses.</div></div></div>
+                <div class="rpt-finding high">
+                  <span class="chip chip-high" style="flex-shrink:0;margin-top:2px;">3</span>
+                  <div><div class="f-title">14 columns with &gt;40% NULL rates bias model training</div><div class="f-desc">High NULL rates in label columns used for classification training introduce systematic bias. Either impute values or exclude columns from training datasets.</div></div></div>
+                <div class="rpt-finding high">
+                  <span class="chip chip-high" style="flex-shrink:0;margin-top:2px;">4</span>
+                  <div><div class="f-title">Mixed naming conventions degrade prompt injection accuracy</div><div class="f-desc"><code style="font-family:monospace;">analytics</code> schema uses camelCase; <code style="font-family:monospace;">public</code> schema uses snake_case. Cross-schema AI queries become error-prone. Standardize to snake_case across all schemas.</div></div>
+      </div></div>
+    </div>
+
+            <div class="rpt-section" id="ch4-vector">
+              <div class="rpt-sec-hd"><i class="fas fa-vector-square sec-ico" style="color:#1e7d4f;"></i><span class="sec-title">4.3 Top Vectorization Candidates</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-tbl-wrap"><table class="rpt-table">
+                  <thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Suitability</th><th>Recommended Use Case</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>products</strong></td><td><code style="font-family:monospace;">description</code></td><td>TEXT</td><td><div class="ts-track" style="width:80px;display:inline-block;vertical-align:middle;"><div class="ts-fill green" style="width:92%;"></div></div> <strong style="color:#1e7d4f;">92%</strong></td><td>Semantic product search</td></tr>
+                    <tr><td><strong>support_tickets</strong></td><td><code style="font-family:monospace;">body</code></td><td>TEXT</td><td><div class="ts-track" style="width:80px;display:inline-block;vertical-align:middle;"><div class="ts-fill green" style="width:88%;"></div></div> <strong style="color:#1e7d4f;">88%</strong></td><td>RAG retrieval for support AI</td></tr>
+                    <tr><td><strong>articles</strong></td><td><code style="font-family:monospace;">content</code></td><td>TEXT</td><td><div class="ts-track" style="width:80px;display:inline-block;vertical-align:middle;"><div class="ts-fill green" style="width:85%;"></div></div> <strong style="color:#1e7d4f;">85%</strong></td><td>Knowledge base / Q&amp;A</td></tr>
+                    <tr><td><strong>reviews</strong></td><td><code style="font-family:monospace;">review_text</code></td><td>TEXT</td><td><div class="ts-track" style="width:80px;display:inline-block;vertical-align:middle;"><div class="ts-fill gold" style="width:71%;"></div></div> <strong style="color:#b07d00;">71%</strong></td><td>Sentiment analysis</td></tr>
+                  </tbody>
+                </table></div>
+      </div></div>
+    </div><!-- /ch4 -->
+
+          <!-- ═══ CH5 — COMPLIANCE ═══ -->
+          <div class="rpt-chapter" id="ch5">
+            <div class="rpt-ch-hd">
+              <div>
+                <div class="rpt-ch-title"><span class="rpt-ch-num">Chapter 5</span> Compliance Framework Mapping</div>
+                <div class="rpt-ch-desc">GDPR · SOC 2 · ISO 27001 · HIPAA · control mapping · open gaps</div>
+      </div></div>
+
+
+            <div class="rpt-section" id="ch5-scores">
+              <div class="rpt-sec-hd"><i class="fas fa-certificate sec-ico"></i><span class="sec-title">5.1 Framework Compliance Scores</span></div>
+              <div class="rpt-sec-body">
+                <div class="compliance-grid" style="margin-bottom:22px;">
+                  <div class="comp-card" style="border-color:#fde68a;background:#fffbeb;">
+                    <div class="comp-name">GDPR</div>
+                    <div class="comp-score" style="color:#b07d00;">64%</div>
+                    <div class="comp-bar"><div class="comp-fill" style="width:64%;background:#b07d00;"></div></div>
+                    <div class="comp-status">2 open gaps</div></div>
+                  <div class="comp-card" style="border-color:#bdd8f0;background:#f0f6fb;">
+                    <div class="comp-name">SOC 2</div>
+                    <div class="comp-score" style="color:#1B6CA8;">71%</div>
+                    <div class="comp-bar"><div class="comp-fill" style="width:71%;background:#1B6CA8;"></div></div>
+                    <div class="comp-status">1 open gap</div></div>
+                  <div class="comp-card">
+                    <div class="comp-name">ISO 27001</div>
+                    <div class="comp-score" style="color:#94a3b8;">N/A</div>
+                    <div class="comp-bar"><div class="comp-fill" style="width:0%;background:#e2e8f0;"></div></div>
+                    <div class="comp-status">Not assessed</div></div>
+                  <div class="comp-card">
+                    <div class="comp-name">HIPAA</div>
+                    <div class="comp-score" style="color:#94a3b8;">N/A</div>
+                    <div class="comp-bar"><div class="comp-fill" style="width:0%;background:#e2e8f0;"></div></div>
+                    <div class="comp-status">Not assessed</div>
+      </div></div>
+
+                <div class="rpt-tbl-wrap"><table class="rpt-table">
+                  <thead><tr><th>Control</th><th>Framework</th><th>Requirement</th><th>Status</th><th>Finding</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>Art. 32</strong></td><td>GDPR</td><td>Encryption of personal data at rest</td><td><span class="chip chip-crit">Fail</span></td><td>users.phone_number unencrypted</td></tr>
+                    <tr><td><strong>Art. 25</strong></td><td>GDPR</td><td>Data minimization &amp; pseudonymization</td><td><span class="chip chip-high">Partial</span></td><td>IP addresses logged in plain text</td></tr>
+                    <tr><td><strong>CC6.1</strong></td><td>SOC 2</td><td>Logical access controls</td><td><span class="chip chip-high">Partial</span></td><td>Privilege escalation path detected</td></tr>
+                    <tr><td><strong>CC7.2</strong></td><td>SOC 2</td><td>System monitoring &amp; anomaly detection</td><td><span class="chip chip-ok">Pass</span></td><td>Audit log active and comprehensive</td></tr>
+                    <tr><td><strong>A.8.2</strong></td><td>ISO 27001</td><td>Information classification</td><td><span class="chip chip-navy">N/A</span></td><td>Assessment pending</td></tr>
+                  </tbody>
+                </table></div>
+      </div></div>
+    </div><!-- /ch5 -->
+
+          <!-- ═══ CH6 — SQL REMEDIATION ═══ -->
+          <div class="rpt-chapter" id="ch6">
+            <div class="rpt-ch-hd">
+              <div>
+                <div class="rpt-ch-title"><span class="rpt-ch-num">Chapter 6</span> SQL Remediation Scripts</div>
+                <div class="rpt-ch-desc">Auto-generated migration scripts · run in transaction · always back up first</div>
+      </div></div>
+
+
+            <div class="rpt-section">
+              <div class="rpt-sec-hd"><i class="fas fa-code sec-ico" style="color:#c41e3a;"></i><span class="sec-title">Fix 1 — Add Missing FK Indexes (P0)</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-ai-block" style="margin-bottom:12px;">
+                  <div class="ai-lbl">⚠ Impact</div>
+                  <div class="ai-text">Eliminates full-table scan on every order JOIN. Expected query speedup: <strong>4–12×</strong> for ORDER-related queries.</div></div>
+                <div class="rpt-code"><span class="cm">-- Fix 1: Add indexes for missing FK columns</span>
+<span class="cm">-- ThunderScan · Generated Feb 23, 2026 · Run in transaction</span>
+
+<span class="kw">BEGIN</span>;
+
+<span class="cm">-- orders.customer_id (CRITICAL: 142,890 rows)</span>
+<span class="kw">CREATE INDEX CONCURRENTLY IF NOT EXISTS</span>
+  idx_orders_customer_id <span class="kw">ON</span> <span class="fn">public.orders</span> (customer_id);
+
+<span class="cm">-- order_items.product_id (418,234 rows)</span>
+<span class="kw">CREATE INDEX CONCURRENTLY IF NOT EXISTS</span>
+  idx_order_items_product_id <span class="kw">ON</span> <span class="fn">public.order_items</span> (product_id);
+
+<span class="cm">-- analytics.events.session_id (2,100,441 rows)</span>
+<span class="kw">CREATE INDEX CONCURRENTLY IF NOT EXISTS</span>
+  idx_events_session_id <span class="kw">ON</span> <span class="fn">analytics.events</span> (session_id);
+
+<span class="kw">COMMIT</span>;</div>
+      </div></div>
+
+
+            <div class="rpt-section">
+              <div class="rpt-sec-hd"><i class="fas fa-code sec-ico" style="color:#c41e3a;"></i><span class="sec-title">Fix 2 — Resolve 1NF Violation in customer_preferences (P0)</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-code"><span class="cm">-- Fix 2: Eliminate repeating group — customer_preferences</span>
+<span class="cm">-- Replace pref_1…pref_5 columns with a normalized junction table</span>
+
+<span class="kw">BEGIN</span>;
+
+<span class="kw">CREATE TABLE IF NOT EXISTS</span> <span class="fn">customer_preference_values</span> (
+  id               <span class="kw">BIGSERIAL PRIMARY KEY</span>,
+  customer_id      <span class="kw">INT NOT NULL REFERENCES</span> <span class="fn">customers</span>(id),
+  preference_key   <span class="kw">VARCHAR</span>(<span class="str">100</span>) <span class="kw">NOT NULL</span>,
+  preference_value <span class="kw">TEXT</span>,
+  created_at       <span class="kw">TIMESTAMPTZ DEFAULT</span> now()
+);
+<span class="kw">CREATE INDEX ON</span> <span class="fn">customer_preference_values</span> (customer_id);
+
+<span class="kw">INSERT INTO</span> <span class="fn">customer_preference_values</span> (customer_id, preference_key, preference_value)
+<span class="kw">SELECT</span> customer_id, <span class="str">'pref_1'</span>, pref_1 <span class="kw">FROM</span> <span class="fn">customer_preferences</span> <span class="kw">WHERE</span> pref_1 <span class="kw">IS NOT NULL</span>
+<span class="kw">UNION ALL SELECT</span> customer_id, <span class="str">'pref_2'</span>, pref_2 <span class="kw">FROM</span> <span class="fn">customer_preferences</span> <span class="kw">WHERE</span> pref_2 <span class="kw">IS NOT NULL</span>
+<span class="kw">UNION ALL SELECT</span> customer_id, <span class="str">'pref_3'</span>, pref_3 <span class="kw">FROM</span> <span class="fn">customer_preferences</span> <span class="kw">WHERE</span> pref_3 <span class="kw">IS NOT NULL</span>
+<span class="kw">UNION ALL SELECT</span> customer_id, <span class="str">'pref_4'</span>, pref_4 <span class="kw">FROM</span> <span class="fn">customer_preferences</span> <span class="kw">WHERE</span> pref_4 <span class="kw">IS NOT NULL</span>
+<span class="kw">UNION ALL SELECT</span> customer_id, <span class="str">'pref_5'</span>, pref_5 <span class="kw">FROM</span> <span class="fn">customer_preferences</span> <span class="kw">WHERE</span> pref_5 <span class="kw">IS NOT NULL</span>;
+
+<span class="kw">ALTER TABLE</span> <span class="fn">customer_preferences</span>
+  <span class="kw">DROP COLUMN</span> pref_1, <span class="kw">DROP COLUMN</span> pref_2, <span class="kw">DROP COLUMN</span> pref_3,
+  <span class="kw">DROP COLUMN</span> pref_4, <span class="kw">DROP COLUMN</span> pref_5;
+
+<span class="kw">COMMIT</span>;</div>
+      </div></div>
+
+
+            <div class="rpt-section">
+              <div class="rpt-sec-hd"><i class="fas fa-code sec-ico" style="color:#c05500;"></i><span class="sec-title">Fix 3 — Encrypt PII Column (P1)</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-code"><span class="cm">-- Fix 3: Encrypt users.phone_number using pgcrypto</span>
+<span class="cm">-- Requires: CREATE EXTENSION IF NOT EXISTS pgcrypto;</span>
+
+<span class="kw">BEGIN</span>;
+
+<span class="kw">ALTER TABLE</span> <span class="fn">public.users</span>
+  <span class="kw">ADD COLUMN</span> phone_number_enc <span class="kw">BYTEA</span>;
+
+<span class="kw">UPDATE</span> <span class="fn">public.users</span>
+  <span class="kw">SET</span> phone_number_enc = pgp_sym_encrypt(
+    phone_number, current_setting(<span class="str">'app.encryption_key'</span>))
+  <span class="kw">WHERE</span> phone_number <span class="kw">IS NOT NULL</span>;
+
+<span class="kw">ALTER TABLE</span> <span class="fn">public.users</span>
+  <span class="kw">DROP COLUMN</span> phone_number,
+  <span class="kw">RENAME COLUMN</span> phone_number_enc <span class="kw">TO</span> phone_number;
+
+<span class="kw">COMMIT</span>;</div>
+      </div></div>
+
+
+            <div class="rpt-section">
+              <div class="rpt-sec-hd"><i class="fas fa-code sec-ico" style="color:#b07d00;"></i><span class="sec-title">Fix 4 — Resolve 3NF Violation in products (P2)</span></div>
+              <div class="rpt-sec-body">
+                <div class="rpt-code"><span class="cm">-- Fix 4: Remove transitive dependency in products table</span>
+
+<span class="kw">BEGIN</span>;
+
+<span class="kw">INSERT INTO</span> <span class="fn">categories</span> (id, name)
+  <span class="kw">SELECT DISTINCT</span> category_id, category_name <span class="kw">FROM</span> <span class="fn">products</span>
+  <span class="kw">WHERE</span> category_name <span class="kw">IS NOT NULL</span>
+<span class="kw">ON CONFLICT</span> (id) <span class="kw">DO NOTHING</span>;
+
+<span class="kw">ALTER TABLE</span> <span class="fn">products</span>
+  <span class="kw">DROP COLUMN</span> category_name,
+  <span class="kw">DROP COLUMN</span> supplier_name;
+
+<span class="kw">ALTER TABLE</span> <span class="fn">products</span>
+  <span class="kw">ADD CONSTRAINT</span> fk_products_category
+    <span class="kw">FOREIGN KEY</span> (category_id) <span class="kw">REFERENCES</span> <span class="fn">categories</span>(id),
+  <span class="kw">ADD CONSTRAINT</span> fk_products_supplier
+    <span class="kw">FOREIGN KEY</span> (supplier_id) <span class="kw">REFERENCES</span> <span class="fn">suppliers</span>(id);
+
+<span class="kw">COMMIT</span>;</div>
+      </div></div>
+    </div><!-- /ch6 -->
+
+          <!-- ═══ CH7 — ROADMAP ═══ -->
+          <div class="rpt-chapter" id="ch7">
+            <div class="rpt-ch-hd">
+              <div>
+                <div class="rpt-ch-title"><span class="rpt-ch-num">Chapter 7</span> Prioritized Remediation Roadmap</div>
+                <div class="rpt-ch-desc">Action plan ordered by risk severity and implementation complexity</div>
+      </div></div>
+
+
+            <div class="rpt-section" id="ch7-p0">
+              <div class="rpt-sec-hd"><i class="fas fa-fire sec-ico" style="color:#c41e3a;"></i><span class="sec-title">Phase 1 — Immediate (Week 1–2) · P0 Items</span></div>
+              <div class="rpt-sec-body">
+                <div class="roadmap-item">
+                  <div class="roadmap-num">1</div>
+                  <div><div class="ri-title">Encrypt users.phone_number</div><div class="ri-desc">Apply pgcrypto AES-256 encryption to all PII columns. Blocker for GDPR compliance and next security audit. Use Fix 3 migration script above.</div><div class="ri-meta"><span><i class="fas fa-clock"></i> Est: 2–4 hrs</span><span><i class="fas fa-user"></i> DBA</span><span><i class="fas fa-tag"></i> GDPR · SOC2</span><span style="color:#c41e3a;font-weight:700;">P0</span></div></div></div>
+                <div class="roadmap-item">
+                  <div class="roadmap-num">2</div>
+                  <div><div class="ri-title">Add FK indexes on orders.customer_id &amp; order_items.product_id</div><div class="ri-desc">Missing indexes cause full table scans on your two highest-traffic tables. Use CONCURRENTLY to avoid locking production. Expected 4–12× query speedup.</div><div class="ri-meta"><span><i class="fas fa-clock"></i> Est: 30 min</span><span><i class="fas fa-user"></i> DBA</span><span><i class="fas fa-tag"></i> Performance</span><span style="color:#c41e3a;font-weight:700;">P0</span></div></div></div>
+                <div class="roadmap-item">
+                  <div class="roadmap-num">3</div>
+                  <div><div class="ri-title">Fix 1NF violation in customer_preferences</div><div class="ri-desc">Normalize pref_1…pref_5 repeating columns into a junction table. Required before any ML feature engineering on preference data.</div><div class="ri-meta"><span><i class="fas fa-clock"></i> Est: 4–6 hrs</span><span><i class="fas fa-user"></i> Dev + DBA</span><span><i class="fas fa-tag"></i> Normalization · AI</span><span style="color:#c41e3a;font-weight:700;">P0</span></div></div>
+      </div></div>
+    </div>
+
+            <div class="rpt-section" id="ch7-p1">
+              <div class="rpt-sec-hd"><i class="fas fa-flag sec-ico" style="color:#c05500;"></i><span class="sec-title">Phase 2 — Short Term (Month 1) · P1 Items</span></div>
+              <div class="rpt-sec-body">
+                <div class="roadmap-item">
+                  <div class="roadmap-num">4</div>
+                  <div><div class="ri-title">Revoke privilege escalation path in analytics role</div><div class="ri-desc">Audit and revoke the indirect role chain analytics_writer → report_admin → db_superuser. Apply principle of least privilege to all analytics roles.</div><div class="ri-meta"><span><i class="fas fa-clock"></i> Est: 2 hrs</span><span><i class="fas fa-user"></i> DBA / Security</span><span><i class="fas fa-tag"></i> SOC2 CC6.1</span><span style="color:#c05500;font-weight:700;">P1</span></div></div></div>
+                <div class="roadmap-item">
+                  <div class="roadmap-num">5</div>
+                  <div><div class="ri-title">Declare 4 missing FK constraints</div><div class="ri-desc">Add FOREIGN KEY declarations for all 4 implied relationships. Enables query planner to optimize JOINs and unlocks reliable AI context traversal for RAG systems.</div><div class="ri-meta"><span><i class="fas fa-clock"></i> Est: 1–2 hrs</span><span><i class="fas fa-user"></i> DBA</span><span><i class="fas fa-tag"></i> Schema · AI Readiness</span><span style="color:#c05500;font-weight:700;">P1</span></div></div></div>
+                <div class="roadmap-item">
+                  <div class="roadmap-num">6</div>
+                  <div><div class="ri-title">Add COMMENT ON COLUMN for 38 ambiguous column names</div><div class="ri-desc">Columns like <code style="font-family:monospace;">val, flag, type</code> have no semantic context. Adding PostgreSQL column comments provides schema context to LLMs and improves Text-to-SQL accuracy by ~40%.</div><div class="ri-meta"><span><i class="fas fa-clock"></i> Est: 4–8 hrs</span><span><i class="fas fa-user"></i> Dev Team</span><span><i class="fas fa-tag"></i> AI Readiness</span><span style="color:#c05500;font-weight:700;">P1</span></div></div>
+      </div></div>
+    </div>
+
+            <div class="rpt-section" id="ch7-p2">
+              <div class="rpt-sec-hd"><i class="fas fa-flag sec-ico" style="color:#b07d00;"></i><span class="sec-title">Phase 3 — Medium Term (Quarter) · P2 Items</span></div>
+              <div class="rpt-sec-body">
+                <div class="roadmap-item">
+                  <div class="roadmap-num">7</div>
+                  <div><div class="ri-title">Normalize to 3NF — products, employees, order_reports</div><div class="ri-desc">Resolve remaining transitive dependencies. Use Fix 4 migration script as a template. Schedule during low-traffic maintenance window.</div><div class="ri-meta"><span><i class="fas fa-clock"></i> Est: 1–2 days</span><span><i class="fas fa-user"></i> Dev + DBA</span><span><i class="fas fa-tag"></i> Normalization</span><span style="color:#b07d00;font-weight:700;">P2</span></div></div></div>
+                <div class="roadmap-item">
+                  <div class="roadmap-num">8</div>
+                  <div><div class="ri-title">Standardize column naming to snake_case across all schemas</div><div class="ri-desc">Rename 22 camelCase columns in analytics schema. Update all application-layer queries accordingly.</div><div class="ri-meta"><span><i class="fas fa-clock"></i> Est: 2–3 days</span><span><i class="fas fa-user"></i> Dev Team</span><span><i class="fas fa-tag"></i> AI Readiness · Quality</span><span style="color:#b07d00;font-weight:700;">P2</span></div></div></div>
+                <div class="roadmap-item">
+                  <div class="roadmap-num">9</div>
+                  <div><div class="ri-title">Create product_embeddings companion table for pgvector</div><div class="ri-desc">Add <code style="font-family:monospace;">product_embeddings(product_id, vector VECTOR(1536), model VARCHAR)</code> to enable semantic product search and RAG-powered recommendation engine.</div><div class="ri-meta"><span><i class="fas fa-clock"></i> Est: 1 day</span><span><i class="fas fa-user"></i> ML Engineer</span><span><i class="fas fa-tag"></i> AI Integration</span><span style="color:#b07d00;font-weight:700;">P2</span></div></div>
+      </div></div>
+    </div>
+
+            <!-- Summary banner -->
+            <div class="rpt-summary-banner">
+              <div style="font-family:'Merriweather',serif;font-size:1.1rem;font-weight:700;color:#fff;margin-bottom:1.2rem;">Report Summary — ThunderScan Lightning Strikes My DB</div>
+              <div class="rpt-summary-grid">
+                <div class="rpt-summary-stat"><div class="s-val" style="color:#6BD5A0;">67</div><div class="s-lbl">Overall Score</div></div>
+                <div class="rpt-summary-stat"><div class="s-val" style="color:#f9bc60;">12</div><div class="s-lbl">Total Issues</div></div>
+                <div class="rpt-summary-stat"><div class="s-val" style="color:#ff6b6b;">3</div><div class="s-lbl">Critical (P0)</div></div>
+                <div class="rpt-summary-stat"><div class="s-val" style="color:#fff;">9</div><div class="s-lbl">Action Items</div></div></div>
+              <div style="font-size:0.73rem;color:rgba(255,255,255,0.5);border-top:1px solid rgba(255,255,255,0.15);padding-top:12px;">
+                Generated by ThunderScan Lightning Strikes My DB · Feb 23, 2026 · For: Isaac Shi, Golden Section VC · Confidential</div>
+      </div></div>
+<!-- /ch7 --></div><!-- /rpt-content --></div><!-- /rpt-layout --></div><!-- /rpt-body-wrap -->
+  </main>
+</div><!-- /ts-shell -->
+
+<script>
+// ── Executive Summary Donut ──
+new Chart(document.getElementById('execDonut').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Critical','High','Medium','Low'],
+    datasets: [{
+      data: [3, 4, 3, 2],
+      backgroundColor: ['#C41E3A','#C05500','#B07D00','#1E7D4F'],
+      borderWidth: 3, borderColor: '#fff'
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} issue${ctx.raw > 1 ? 's' : ''}` } }
+    }
+  }
+});
+
+// ── Scroll-spy: highlight TOC on scroll ──
+const tocLinks = document.querySelectorAll('.rpt-toc-panel .rpt-toc-a[href^="#"]');
+const chapters = document.querySelectorAll('.rpt-chapter, #ch-cover');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      tocLinks.forEach(l => l.classList.remove('active'));
+      const hit = document.querySelector(`.rpt-toc-panel .rpt-toc-a[href="#${e.target.id}"]`);
+      if (hit) hit.classList.add('active');
+    }
+  });
+}, { rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+chapters.forEach(el => observer.observe(el));
+
+// Sub-section spy
+const subs = document.querySelectorAll('.rpt-section[id]');
+const subObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      tocLinks.forEach(l => l.classList.remove('active'));
+      const hit = document.querySelector(`.rpt-toc-panel .rpt-toc-a[href="#${e.target.id}"]`);
+      if (hit) hit.classList.add('active');
+    }
+  });
+}, { rootMargin: '-15% 0px -75% 0px', threshold: 0 });
+subs.forEach(el => subObs.observe(el));
+
+// ── PDF download ──
+function downloadPDF() {
+  const btn = document.querySelector('.rpt-toolbar-r .btn3-blue');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing…';
+  btn.disabled = true;
+  setTimeout(() => {
+    window.print();
+    btn.innerHTML = '<i class="fas fa-file-pdf"></i> Download PDF';
+    btn.disabled = false;
+  }, 400);
+}
+
+// ── Mobile TOC toggle ──
+function toggleMobToc() {
+  const links = document.getElementById('mobTocLinks');
+  const chev  = document.getElementById('mobTocChev');
+  links.classList.toggle('open');
+  chev.style.transform = links.classList.contains('open') ? 'rotate(180deg)' : '';
+}
+function closeMobToc() {
+  document.getElementById('mobTocLinks').classList.remove('open');
+  document.getElementById('mobTocChev').style.transform = '';
+}
+
+// ── User dropdown ──
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('userDropdown');
+  dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+}
+document.addEventListener('click', () => {
+  const dd = document.getElementById('userDropdown');
+  if (dd) dd.style.display = 'none';
+});
+</script>
+
+<script>
+/* ── MOBILE SIDEBAR TOGGLE ── */
+function toggleSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if(btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.ts-nav-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+</script>
+
+<!-- ── DEMO MODE MODAL ── -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">
+      You're currently exploring ThunderScan in <strong>Demo Mode</strong> with sample data.<br><br>
+      To connect your real database and unlock live scanning, AI-powered insights, and full compliance reporting — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai">
+      <i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+<script>
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDemoModal();
+});
+</script>
+</body>
+</html>

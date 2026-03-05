@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Thor AI — GSV PortCos Performance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    .ai-page { display:flex; height:100vh; overflow:hidden; background:var(--bg); }
+
+    /* ── LEFT CONTEXT PANEL (35%) ── */
+    .ai-context-panel {
+      width:35%; flex-shrink:0; background:var(--white);
+      border-right:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden;
+    }
+    .ai-context-header { padding:18px 18px 14px; border-bottom:1px solid var(--border-2); }
+    .ai-context-logo { display:flex; align-items:center; gap:9px; margin-bottom:14px; }
+    .ai-context-logo-icon {
+      width:30px; height:30px; background:linear-gradient(135deg,#0e7490,#06b6d4);
+      border-radius:8px; display:flex; align-items:center; justify-content:center;
+      box-shadow:0 2px 8px rgba(6,182,212,0.3);
+    }
+    .ai-context-logo-name { font-size:0.88rem; font-weight:800; color:var(--navy); letter-spacing:-0.02em; }
+    .ai-context-logo-tag  { font-size:0.65rem; color:var(--text-tertiary); font-weight:500; margin-top:1px; }
+    .ai-db-selector {
+      display:flex; align-items:center; gap:8px; background:var(--bg);
+      border:1px solid var(--border); border-radius:var(--r-lg); padding:8px 12px;
+      cursor:pointer; transition:all var(--t);
+    }
+    .ai-db-selector:hover { background:rgba(6,182,212,0.05); border-color:rgba(14,116,144,0.3); }
+    .ai-db-dot { width:8px; height:8px; border-radius:50%; background:#06b6d4; flex-shrink:0; box-shadow:0 0 0 2px rgba(6,182,212,0.2); }
+    .ai-db-name { font-size:0.8rem; font-weight:600; color:var(--navy); flex:1; }
+    .ai-db-sub  { font-size:0.68rem; color:var(--text-tertiary); }
+    .ai-context-scores {
+      padding:14px 18px; border-bottom:1px solid var(--border-2);
+      display:grid; grid-template-columns:1fr 1fr; gap:8px;
+    }
+    .ai-score-tile {
+      background:var(--bg); border-radius:var(--r-lg); padding:10px 12px;
+      cursor:pointer; transition:all var(--t); border:1px solid transparent;
+    }
+    .ai-score-tile:hover  { border-color:rgba(6,182,212,0.25); background:rgba(6,182,212,0.05); }
+    .ai-score-tile.active { border-color:#06b6d4; background:rgba(6,182,212,0.06); }
+    .ai-score-val  { font-size:1.3rem; font-weight:800; line-height:1; letter-spacing:-0.04em; }
+    .ai-score-lbl  { font-size:0.62rem; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-tertiary); margin-top:3px; }
+    .ai-score-trend{ font-size:0.63rem; margin-top:2px; }
+    .ai-context-topics { padding:12px 14px 8px; flex:1; overflow-y:auto; }
+    .ai-context-topics::-webkit-scrollbar { width:3px; }
+    .ai-context-topics::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+    .ai-topic-label { font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-muted); padding:4px 4px 6px; }
+    .ai-topic-btn {
+      width:100%; display:flex; align-items:center; gap:10px; padding:9px 10px;
+      border-radius:var(--r-lg); border:none; background:transparent;
+      cursor:pointer; text-align:left; transition:all var(--t); margin-bottom:2px;
+      font-family:'Inter',sans-serif;
+    }
+    .ai-topic-btn:hover  { background:var(--bg-2); }
+    .ai-topic-btn.active { background:rgba(6,182,212,0.08); }
+    .ai-topic-icon { width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; }
+    .ai-topic-text { flex:1; }
+    .ai-topic-name { font-size:0.8rem; font-weight:600; color:var(--navy); }
+    .ai-topic-desc { font-size:0.68rem; color:var(--text-tertiary); margin-top:1px; }
+    .ai-topic-badge { font-size:0.62rem; font-weight:700; padding:2px 7px; border-radius:10px; flex-shrink:0; }
+    .ai-context-footer { padding:12px 14px; border-top:1px solid var(--border-2); }
+    .ai-back-btn {
+      display:flex; align-items:center; gap:8px; text-decoration:none;
+      color:var(--text-tertiary); font-size:0.78rem; font-weight:600;
+      padding:7px 10px; border-radius:var(--r-lg); transition:all var(--t);
+    }
+    .ai-back-btn:hover { background:var(--bg-2); color:var(--navy); }
+
+    /* ── RIGHT CHAT AREA (65%) ── */
+    .ai-chat-area { flex:1; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+    .ai-chat-topbar {
+      background:var(--white); border-bottom:1px solid var(--border);
+      padding:0 24px; height:56px; display:flex; align-items:center; gap:14px; flex-shrink:0;
+    }
+    .ai-chat-topbar-icon {
+      width:36px; height:36px; background:linear-gradient(135deg,#0e7490,#06b6d4);
+      border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    }
+    .ai-chat-topbar h1 { font-size:0.96rem; font-weight:800; color:var(--navy); letter-spacing:-0.02em; flex:1; }
+    .ai-model-pill {
+      display:flex; align-items:center; gap:6px; background:var(--bg);
+      border:1px solid var(--border); border-radius:var(--r-full);
+      padding:5px 12px; font-size:0.72rem; font-weight:600; color:var(--text-secondary);
+    }
+    .ai-model-dot { width:7px; height:7px; border-radius:50%; background:#06b6d4; animation:pulse-g 2s infinite; }
+    @keyframes pulse-g { 0%,100%{box-shadow:0 0 0 0 rgba(6,182,212,0.4);} 50%{box-shadow:0 0 0 4px rgba(6,182,212,0);} }
+
+    /* Welcome */
+    .ai-welcome { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px 0; overflow-y:auto; }
+    .ai-welcome.hidden { display:none; }
+    .ai-welcome-orb {
+      width:72px; height:72px; border-radius:20px;
+      background:linear-gradient(135deg,#0e7490,#06b6d4);
+      display:flex; align-items:center; justify-content:center;
+      margin-bottom:18px; box-shadow:0 12px 36px rgba(6,182,212,0.28); position:relative;
+    }
+    .ai-welcome-orb::after {
+      content:''; position:absolute; inset:-6px; border-radius:26px;
+      border:1.5px solid rgba(6,182,212,0.25); animation:orbRing 3s ease-in-out infinite;
+    }
+    @keyframes orbRing { 0%,100%{opacity:0.6;transform:scale(1);} 50%{opacity:1;transform:scale(1.04);} }
+    .ai-welcome h2 { font-size:1.3rem; font-weight:800; color:var(--navy); letter-spacing:-0.03em; margin-bottom:8px; text-align:center; }
+    .ai-welcome-sub { font-size:0.85rem; color:var(--text-tertiary); text-align:center; max-width:440px; line-height:1.65; margin-bottom:32px; }
+    .ai-starter-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; width:100%; max-width:600px; margin-bottom:28px; }
+    .ai-starter-card {
+      background:var(--white); border:1.5px solid var(--border); border-radius:var(--r-xl);
+      padding:14px 16px; cursor:pointer; transition:all 0.18s; text-align:left; font-family:'Inter',sans-serif;
+    }
+    .ai-starter-card:hover { border-color:#06b6d4; box-shadow:0 4px 16px rgba(6,182,212,0.15); transform:translateY(-2px); }
+    .ai-starter-card-icon  { font-size:18px; margin-bottom:8px; display:block; }
+    .ai-starter-card-title { font-size:0.82rem; font-weight:700; color:var(--navy); margin-bottom:3px; }
+    .ai-starter-card-desc  { font-size:0.72rem; color:var(--text-tertiary); line-height:1.5; }
+
+    /* Messages */
+    .ai-messages-wrap { flex:1; overflow-y:auto; padding:24px 24px 16px; display:none; flex-direction:column; gap:20px; scroll-behavior:smooth; }
+    .ai-messages-wrap.visible { display:flex; }
+    .ai-messages-wrap::-webkit-scrollbar { width:5px; }
+    .ai-messages-wrap::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+    .ai-msg-row { display:flex; gap:12px; align-items:flex-start; max-width:780px; }
+    .ai-msg-row.user { align-self:flex-end; flex-direction:row-reverse; }
+    .ai-msg-row.bot  { align-self:flex-start; }
+    .ai-msg-avatar-lg {
+      width:32px; height:32px; border-radius:9px;
+      display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; margin-top:2px;
+    }
+    .ai-msg-row.bot  .ai-msg-avatar-lg { background:linear-gradient(135deg,#0e7490,#06b6d4); color:#fff; }
+    .ai-msg-row.user .ai-msg-avatar-lg { background:var(--bg-3); color:var(--text-secondary); font-size:0.65rem; font-weight:700; }
+    .ai-msg-content { flex:1; }
+    .ai-msg-sender { font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:5px; }
+    .ai-msg-row.user .ai-msg-sender { text-align:right; }
+    .ai-msg-bubble { padding:12px 16px; border-radius:14px; font-size:0.85rem; line-height:1.7; word-break:break-word; }
+    .ai-msg-row.bot  .ai-msg-bubble { background:var(--white); color:var(--text-primary); border:1px solid var(--border-2); border-top-left-radius:4px; box-shadow:var(--shadow-xs); }
+    .ai-msg-row.user .ai-msg-bubble { background:linear-gradient(135deg,#0e7490,#0891b2); color:#fff; border-top-right-radius:4px; }
+    .ai-msg-time { font-size:0.65rem; color:var(--text-muted); margin-top:5px; }
+    .ai-msg-row.user .ai-msg-time { text-align:right; }
+    .ai-typing-row { display:flex; gap:12px; align-items:flex-start; align-self:flex-start; }
+    .ai-typing-bubble {
+      background:var(--white); border:1px solid var(--border-2); border-radius:14px;
+      border-top-left-radius:4px; padding:14px 16px; display:flex; gap:5px; align-items:center; box-shadow:var(--shadow-xs);
+    }
+    .ai-typing-bubble span { width:7px; height:7px; border-radius:50%; background:#06b6d4; animation:aiDot 1.3s infinite ease-in-out; }
+    .ai-typing-bubble span:nth-child(2) { animation-delay:0.18s; }
+    .ai-typing-bubble span:nth-child(3) { animation-delay:0.36s; }
+    @keyframes aiDot { 0%,80%,100%{transform:scale(0.55);opacity:0.35;} 40%{transform:scale(1);opacity:1;} }
+
+    /* Input */
+    .ai-input-zone { padding:16px 24px 20px; background:var(--white); border-top:1px solid var(--border-2); flex-shrink:0; }
+    .ai-input-box {
+      display:flex; align-items:flex-end; gap:10px; background:var(--bg);
+      border:1.5px solid var(--border); border-radius:16px; padding:10px 10px 10px 16px;
+      transition:border-color 0.18s, box-shadow 0.18s;
+    }
+    .ai-input-box:focus-within { border-color:#06b6d4; box-shadow:0 0 0 3px rgba(6,182,212,0.12); background:var(--white); }
+    .ai-textarea {
+      flex:1; border:none; background:transparent; font-size:0.87rem;
+      font-family:'Inter',sans-serif; color:var(--text-primary); resize:none; outline:none;
+      line-height:1.55; max-height:200px; min-height:60px; padding:4px 0;
+    }
+    .ai-textarea::placeholder { color:var(--text-muted); }
+    .ai-input-actions { display:flex; gap:6px; align-items:center; flex-shrink:0; }
+    .ai-attach-btn {
+      width:34px; height:34px; border-radius:9px; border:none;
+      background:transparent; color:var(--text-muted); cursor:pointer;
+      display:flex; align-items:center; justify-content:center; font-size:14px; transition:all var(--t);
+    }
+    .ai-attach-btn:hover { background:var(--bg-2); color:var(--text-secondary); }
+    .ai-send-btn {
+      width:36px; height:36px; border-radius:10px; border:none;
+      background:linear-gradient(135deg,#0e7490,#0891b2);
+      color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;
+      font-size:14px; transition:all var(--t); box-shadow:0 2px 8px rgba(14,116,144,0.3);
+    }
+    .ai-send-btn:hover { opacity:0.88; transform:scale(1.05); }
+    .ai-send-btn:disabled { opacity:0.35; cursor:not-allowed; transform:none; }
+    .ai-input-footer { display:flex; align-items:center; justify-content:space-between; margin-top:8px; padding:0 4px; }
+    .ai-input-hint { font-size:0.68rem; color:var(--text-muted); display:flex; align-items:center; gap:4px; }
+    .ai-kbd {
+      display:inline-flex; align-items:center; justify-content:center;
+      background:var(--bg-3); border:1px solid var(--border); border-radius:4px;
+      padding:1px 5px; font-size:0.62rem; font-weight:600; color:var(--text-secondary);
+      font-family:'JetBrains Mono',monospace;
+    }
+    .ai-quick-pills { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px; }
+    .ai-pill {
+      background:var(--white); border:1px solid var(--border); border-radius:var(--r-full);
+      padding:5px 13px; font-size:0.73rem; font-weight:600; color:var(--text-secondary);
+      cursor:pointer; transition:all var(--t); font-family:'Inter',sans-serif; white-space:nowrap;
+    }
+    .ai-pill:hover { background:rgba(6,182,212,0.06); border-color:rgba(6,182,212,0.4); color:#0e7490; }
+
+    @media (max-width:900px) { .ai-context-panel { display:none; } }
+    @media (max-width:600px) {
+      .ai-chat-topbar { padding:0 14px; }
+      .ai-welcome { padding:24px 14px 0; }
+      .ai-starter-grid { grid-template-columns:1fr; }
+      .ai-messages-wrap { padding:16px 14px; }
+      .ai-input-zone { padding:12px 14px 16px; }
+    }
+  /* ── PASSCODE GATE ── */
+  #passcode-gate {
+    position:fixed; inset:0; z-index:9999;
+    background:linear-gradient(135deg,#0f172a 0%,#1e293b 60%,#0c1a2e 100%);
+    display:flex; align-items:center; justify-content:center;
+  }
+  #passcode-gate.hidden { display:none; }
+  .gate-card {
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:20px;
+    padding:48px 44px 40px;
+    width:340px;
+    text-align:center;
+    box-shadow:0 32px 80px rgba(0,0,0,0.5);
+    backdrop-filter:blur(12px);
+  }
+  .gate-logo {
+    width:52px; height:52px; border-radius:14px;
+    background:linear-gradient(135deg,#0e7490,#06b6d4);
+    display:flex; align-items:center; justify-content:center;
+    margin:0 auto 20px;
+    box-shadow:0 8px 24px rgba(6,182,212,0.35);
+  }
+  .gate-title { font-size:1.15rem; font-weight:800; color:#f8fafc; letter-spacing:-0.02em; margin-bottom:6px; }
+  .gate-sub   { font-size:0.75rem; color:rgba(255,255,255,0.4); margin-bottom:32px; line-height:1.5; }
+  .gate-input {
+    width:100%; box-sizing:border-box;
+    background:rgba(255,255,255,0.07);
+    border:1px solid rgba(255,255,255,0.15);
+    border-radius:10px;
+    color:#f8fafc; font-size:1.4rem; font-weight:700;
+    letter-spacing:0.25em; text-align:center;
+    padding:14px 16px; outline:none;
+    font-family:'Inter',sans-serif;
+    transition:border-color 0.2s; margin-bottom:14px;
+  }
+  .gate-input:focus { border-color:rgba(6,182,212,0.6); }
+  .gate-input.error { border-color:#ef4444; animation:shake 0.35s ease; }
+  .gate-btn {
+    width:100%; padding:13px;
+    background:linear-gradient(135deg,#0e7490,#06b6d4);
+    border:none; border-radius:10px;
+    color:#fff; font-size:0.88rem; font-weight:700;
+    cursor:pointer; letter-spacing:0.02em;
+    transition:opacity 0.2s, transform 0.1s;
+    font-family:'Inter',sans-serif;
+  }
+  .gate-btn:hover { opacity:0.9; }
+  .gate-btn:active { transform:scale(0.98); }
+  .gate-error  { font-size:0.72rem; color:#f87171; margin-top:10px; min-height:18px; }
+  .gate-footer { font-size:0.65rem; color:rgba(255,255,255,0.2); margin-top:28px; }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)}
+    40%{transform:translateX(6px)}   60%{transform:translateX(-4px)} 80%{transform:translateX(4px)}
+  }
+  </style>
+</head>
+<body>
+
+<!-- ══ PASSCODE GATE ══ -->
+<div id="passcode-gate">
+  <div class="gate-card">
+    <div class="gate-logo"><i class="fas fa-chart-line" style="color:#fff;font-size:20px;"></i></div>
+    <div class="gate-title">GSV PortCos Performance</div>
+    <div class="gate-sub">This dashboard contains confidential portfolio data.<br>Enter your passcode to continue.</div>
+    <input id="gate-input" class="gate-input" type="password" inputmode="numeric"
+      maxlength="10" placeholder="· · · · ·" autocomplete="off"
+      onkeydown="if(event.key==='Enter')gateSubmit()" />
+    <button class="gate-btn" onclick="gateSubmit()"><i class="fas fa-unlock-alt" style="margin-right:7px;"></i>Enter Dashboard</button>
+    <div class="gate-error" id="gate-error"></div>
+    <div class="gate-footer">Authorized access only &nbsp;·&nbsp; Golden Section Venture Capital</div>
+  </div>
+</div>
+
+<div class="ai-page">
+
+  <!-- ══ LEFT CONTEXT PANEL ══ -->
+  <div class="ai-context-panel">
+
+    <div class="ai-context-header">
+      <div class="ai-context-logo">
+        <a href="thor-portcos" style="display:flex;align-items:center;gap:9px;text-decoration:none;">
+          <div class="ai-context-logo-icon"><i class="fas fa-chart-line" style="color:#fff;font-size:13px;"></i></div>
+          <div>
+            <div class="ai-context-logo-name">Thor</div>
+            <div class="ai-context-logo-tag">GSV PortCos Performance</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- KPI tiles (Carta data) -->
+    <div class="ai-context-scores">
+      <div class="ai-score-tile" onclick="askAbout('What is the combined AUM and total value across Fund I and Fund II?')">
+        <div class="ai-score-val" style="color:#06b6d4;">$86.2M</div>
+        <div class="ai-score-lbl">Combined AUM</div>
+        <div class="ai-score-trend" style="color:#0891b2;">Fund I $17.9M · Fund II $68.3M</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('What is the combined total value and blended TVPI across both funds?')">
+        <div class="ai-score-val" style="color:#0e7490;">$164.3M</div>
+        <div class="ai-score-lbl">Combined Value</div>
+        <div class="ai-score-trend" style="color:#0891b2;">I: 2.13× · II: 2.02× TVPI</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('What is the Net IRR for Fund I and Fund II based on Carta data?')">
+        <div class="ai-score-val" style="color:#3b82f6;">33.58%</div>
+        <div class="ai-score-lbl">Fund II Net IRR</div>
+        <div class="ai-score-trend" style="color:#0891b2;">Fund I: 16.95% LP</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('What is the DPI for Fund I and Fund II? What distributions have been made?')">
+        <div class="ai-score-val" style="color:#10b981;">0.12×</div>
+        <div class="ai-score-lbl">Fund I DPI</div>
+        <div class="ai-score-trend" style="color:#0891b2;">Fund II: 0.00× · $2.2M dist.</div>
+      </div>
+    </div>
+
+    <!-- Topic nav -->
+    <div class="ai-context-topics">
+      <div class="ai-topic-label">Ask about</div>
+
+      <button class="ai-topic-btn active" id="topic-fund1" onclick="setTopic(this,'Show me Fund I complete performance: TVPI, DPI, RVPI, Net IRR, total value, and capital contributions from Carta.')">
+        <div class="ai-topic-icon" style="background:rgba(15,118,110,0.12);color:#0f766e;"><i class="fas fa-seedling"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Fund I Performance</div>
+          <div class="ai-topic-desc">TVPI 2.13× · IRR 16.95% · DPI 0.12×</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(15,118,110,0.12);color:#0f766e;">2019</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-fund2" onclick="setTopic(this,'Show me Fund II complete performance: TVPI, DPI, RVPI, Net IRR, total value, and capital contributions from Carta.')">
+        <div class="ai-topic-icon" style="background:rgba(6,182,212,0.12);color:#06b6d4;"><i class="fas fa-rocket"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Fund II Performance</div>
+          <div class="ai-topic-desc">TVPI 2.02× · IRR 33.58% · DPI 0.00×</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(6,182,212,0.12);color:#0891b2;">2022</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-compare" onclick="setTopic(this,'Compare Fund I vs Fund II across all key performance metrics: TVPI, DPI, RVPI, Net IRR, Deal MOIC, and Deal IRR.')">
+        <div class="ai-topic-icon" style="background:rgba(59,130,246,0.12);color:#3b82f6;"><i class="fas fa-balance-scale"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Fund I vs. Fund II</div>
+          <div class="ai-topic-desc">Side-by-side comparison of all metrics</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(59,130,246,0.12);color:#2563eb;">Compare</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-deal" onclick="setTopic(this,'What are the deal-level MOIC and IRR for Fund I and Fund II? Which investments drive the returns?')">
+        <div class="ai-topic-icon" style="background:rgba(245,158,11,0.12);color:#d97706;"><i class="fas fa-trophy"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Deal MOIC & IRR</div>
+          <div class="ai-topic-desc">I: 2.46× / 22.99% · II: 2.44× / 49.83%</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-distributions" onclick="setTopic(this,'What distributions have been made to LPs across Fund I and Fund II? What is the DPI trajectory?')">
+        <div class="ai-topic-icon" style="background:rgba(16,185,129,0.12);color:#059669;"><i class="fas fa-hand-holding-usd"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Distributions & DPI</div>
+          <div class="ai-topic-desc">LP returns, capital called, distribution timeline</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-financials" onclick="setTopic(this,'Give me a detailed financial breakdown of both funds including total value, NAV, distributions, and capital contributions.')">
+        <div class="ai-topic-icon" style="background:rgba(139,92,246,0.12);color:#8b5cf6;"><i class="fas fa-table"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Financial Details</div>
+          <div class="ai-topic-desc">Total value, NAV, contributions, by LP/fund</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-benchmark" onclick="setTopic(this,'How do Fund I (2019 vintage) and Fund II (2022 vintage) compare to top-quartile VC benchmarks?')">
+        <div class="ai-topic-icon" style="background:rgba(239,68,68,0.1);color:#ef4444;"><i class="fas fa-chart-bar"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Vintage Benchmarks</div>
+          <div class="ai-topic-desc">2019 & 2022 vs. top-quartile peers</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(6,182,212,0.1);color:#0891b2;">Top Decile</span>
+      </button>
+
+    </div>
+
+    <div class="ai-context-footer">
+      <a href="thor-portcos" class="ai-back-btn"><i class="fas fa-bars" style="font-size:11px;"></i> Menu</a>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT CHAT AREA ══ -->
+  <div class="ai-chat-area">
+
+    <div class="ai-chat-topbar">
+      <div class="ai-chat-topbar-icon">
+        <i class="fas fa-chart-line" style="color:#fff;font-size:15px;"></i>
+      </div>
+      <div class="thor-db-dropdown" id="thorDbDropdown">
+        <button class="thor-db-trigger" onclick="toggleDbDropdown()" aria-haspopup="true"
+          style="background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0;font-family:'Inter',sans-serif;">
+          <span class="thor-db-trigger-dot" style="background:#06b6d4;box-shadow:0 0 0 2px rgba(6,182,212,0.2);"></span>
+          <div>
+            <div class="thor-topbar-title" style="font-size:0.96rem;font-weight:800;color:var(--navy);letter-spacing:-0.02em;">GSV PortCos Performance</div>
+          </div>
+          <i class="fas fa-chevron-down thor-db-chevron" style="font-size:10px;color:var(--text-muted);margin-left:2px;"></i>
+        </button>
+        <div class="thor-db-menu" id="thorDbMenu">
+          <a href="thor-talk2db" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#22c55e;"></span><span>Shopping DB</span>
+          </a>
+          <a href="thor-talk2db-logistics" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#f59e0b;"></span><span>Logistics Co DB</span>
+          </a>
+          <a href="thor-talk2db-realestate" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#8b5cf6;"></span><span>Real Estate DB</span>
+          </a>
+          <a href="thor-talk2db-ib" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#f59e0b;"></span><span>Investment Banking DB</span>
+          </a>
+          <a href="thor-talk2db-vc" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#10b981;"></span><span>Venture Capital DB</span>
+          </a>
+          <a href="thor-talk2db-gsv" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#f97316;"></span><span>Golden Section VC</span>
+          </a>
+          <a href="thor-talk2db-portcos" class="thor-db-item active">
+            <span class="thor-db-item-dot" style="background:#06b6d4;"></span><span>GSV PortCos Performance</span>
+          </a>
+        </div>
+      </div>
+      <a href="thor-portcos" class="btn3 btn3-ghost btn3-sm" style="text-decoration:none;display:flex;align-items:center;gap:6px;">
+        <i class="fas fa-compress-alt"></i>
+      </a>
+      <a href="thor-dashboard-portcos" class="btn3 btn3-ghost btn3-sm" style="text-decoration:none;display:flex;align-items:center;gap:6px;">
+        <i class="fas fa-chart-bar"></i> Dashboard
+      </a>
+      <div style="flex:1;"></div>
+      <div class="demo-pill" title="Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+      <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+      <div class="mod-toggle">
+        <a class="mod-btn" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+        <a class="mod-btn active-thor" href="thor-talk2db-portcos" style="text-decoration:none;">Thor</a>
+      </div>
+    </div>
+
+    <!-- Welcome screen -->
+    <div class="ai-welcome" id="aiWelcome">
+      <div class="ai-welcome-orb">
+        <i class="fas fa-chart-line" style="color:#fff;font-size:28px;"></i>
+      </div>
+      <h2>What do you want to know<br>about GSV fund performance?</h2>
+      <p class="ai-welcome-sub">I have full context of GSV Investors I, LP and GSV Investors II, LP from Carta — TVPI, DPI, RVPI, Net IRR, total value, distributions, capital contributions, and deal-level MOIC. Ask me anything in plain English.</p>
+
+      <div class="ai-starter-grid">
+        <button class="ai-starter-card" onclick="sendMsg('Show me Fund I complete performance from Carta: TVPI, DPI, Net IRR, total value, and distributions.')">
+          <span class="ai-starter-card-icon">🌱</span>
+          <div class="ai-starter-card-title">Fund I full metrics</div>
+          <div class="ai-starter-card-desc">2019 vintage · TVPI 2.13× · IRR 16.95%</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Show me Fund II complete performance from Carta: TVPI, DPI, Net IRR, total value, and capital contributions.')">
+          <span class="ai-starter-card-icon">🚀</span>
+          <div class="ai-starter-card-title">Fund II full metrics</div>
+          <div class="ai-starter-card-desc">2022 vintage · TVPI 2.02× · IRR 33.58%</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Compare Fund I vs Fund II across all key metrics: TVPI, DPI, RVPI, Net IRR, Deal MOIC, and Deal IRR.')">
+          <span class="ai-starter-card-icon">⚖️</span>
+          <div class="ai-starter-card-title">Fund I vs. Fund II comparison</div>
+          <div class="ai-starter-card-desc">Side-by-side across all Carta metrics</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is the deal-level MOIC and IRR? Fund I at 2.46× and Fund II at 2.44× — which investments drive the returns?')">
+          <span class="ai-starter-card-icon">💎</span>
+          <div class="ai-starter-card-title">Deal MOIC & IRR analysis</div>
+          <div class="ai-starter-card-desc">I: 2.46× / 22.99% · II: 2.44× / 49.83%</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What distributions have been paid to LPs? Fund I has $2.2M distributed (DPI 0.12×) and Fund II is pre-distribution.')">
+          <span class="ai-starter-card-icon">🏦</span>
+          <div class="ai-starter-card-title">Distributions & DPI status</div>
+          <div class="ai-starter-card-desc">Fund I: $2.2M · Fund II: pre-distribution</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('How do Fund I and Fund II benchmark against top-quartile VC funds for 2019 and 2022 vintages?')">
+          <span class="ai-starter-card-icon">📊</span>
+          <div class="ai-starter-card-title">Vintage benchmark comparison</div>
+          <div class="ai-starter-card-desc">Fund II top decile for 2022 vintage</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="ai-messages-wrap" id="aiMessagesWrap">
+      <div class="ai-typing-row" id="aiTypingRow" style="display:none;">
+        <div class="ai-msg-avatar-lg" style="background:linear-gradient(135deg,#0e7490,#06b6d4);color:#fff;"><i class="fas fa-chart-line" style="font-size:12px;"></i></div>
+        <div class="ai-typing-bubble"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+
+    <!-- Input zone -->
+    <div class="ai-input-zone">
+      <div class="ai-quick-pills" id="quickPills">
+        <button class="ai-pill" onclick="sendMsg('What is Fund I TVPI and Net IRR from Carta?')">🌱 Fund I TVPI & IRR</button>
+        <button class="ai-pill" onclick="sendMsg('What is Fund II TVPI and Net IRR from Carta?')">🚀 Fund II TVPI & IRR</button>
+        <button class="ai-pill" onclick="sendMsg('Compare Fund I Deal MOIC (2.46×) vs Fund II Deal MOIC (2.44×)')">💎 Deal MOIC comparison</button>
+        <button class="ai-pill" onclick="sendMsg('What is the DPI status for Fund I and Fund II?')">🏦 DPI & distributions</button>
+        <button class="ai-pill" onclick="sendMsg('How does Fund II Net IRR of 33.58% compare to 2022 vintage benchmarks?')">📊 Fund II benchmarks</button>
+      </div>
+      <div class="ai-input-box">
+        <textarea class="ai-textarea" id="aiTextarea" rows="2"
+          placeholder="Ask about Fund I & II performance, TVPI, DPI, IRR, distributions, benchmarks…"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <div class="ai-input-actions">
+          <button class="ai-attach-btn" title="Attach file"><i class="fas fa-paperclip"></i></button>
+          <button class="ai-send-btn" id="aiSendBtn" onclick="sendMsg()" title="Send"><i class="fas fa-paper-plane"></i></button>
+        </div>
+      </div>
+      <div class="ai-input-footer">
+        <span class="ai-input-hint"><kbd class="ai-kbd">↵ Enter</kbd> send &nbsp;·&nbsp; <kbd class="ai-kbd">⇧ Shift+↵</kbd> new line</span>
+        <span style="font-size:0.65rem;color:var(--text-muted);">Carta data · Fund I & II · as of 03/01/2026</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let isTyping = false;
+let activeTopic = 'fund1';
+
+const RESPONSES = {
+  fund1: `<strong>GSV Investors I, LP — Fund I (Carta · 03/01/2026)</strong><br><br>
+<strong>📋 Fund Summary</strong><br>
+• Vintage: <strong>2019</strong> · Fund Size: <strong>$17,900,000</strong> · 13 investments · 100% called<br>
+• Total Invested: <strong>$15,162,029 (85%)</strong><br><br>
+<strong>📈 Performance Metrics (LP Only → Total Fund)</strong><br>
+• TVPI: <strong>1.90×</strong> LP → <strong>2.13×</strong> Total<br>
+• DPI: <strong>0.12×</strong> → 0.12×<br>
+• RVPI: 1.78× LP → 2.01× Total<br>
+• Net IRR: <strong>16.95%</strong> LP → <strong>20.04%</strong> Total<br>
+• Deal Multiple (MOIC): <strong>2.46×</strong> · Deal IRR: <strong>22.99%</strong><br><br>
+<strong>💰 Financial Details</strong><br>
+• Total Value: $34,096,493.54 LP / $38,162,247.63 Total<br>
+• Net Asset Value: $31,889,285.54 LP / $35,955,039.63 Total<br>
+• Distributions: <strong>$2,207,208.00</strong><br>
+• Capital Contributions: $17,900,000.00<br><br>
+<em>Metrics last updated Sep 30, 2025. Figures since are preliminary (no carried interest, subsequent closes, or accrual).</em>`,
+
+  fund2: `<strong>GSV Investors II, LP — Fund II (Carta · 03/01/2026)</strong><br><br>
+<strong>📋 Fund Summary</strong><br>
+• Vintage: <strong>2022</strong> · Fund Size: <strong>$68,276,156</strong> · 41 investments · 91% called<br>
+• Total Invested: <strong>$51,823,195 (76%)</strong><br><br>
+<strong>📈 Performance Metrics (LP Only → Total Fund)</strong><br>
+• TVPI: <strong>1.81×</strong> LP → <strong>2.02×</strong> Total<br>
+• DPI: <strong>0.00×</strong> LP → minimal ($146K total fund)<br>
+• RVPI: 1.81× LP → 2.02× Total<br>
+• Net IRR: <strong>33.58%</strong> LP → <strong>40.74%</strong> Total<br>
+• Deal Multiple (MOIC): <strong>2.44×</strong> · Deal IRR: <strong>49.83%</strong><br><br>
+<strong>💰 Financial Details</strong><br>
+• Total Value: $107,294,530.65 LP / $126,092,109.53 Total<br>
+• Net Asset Value: $107,294,530.65 LP / $125,946,043.52 Total<br>
+• Distributions: LP $0.00 / Total Fund $146,066.01<br>
+• Capital Contributions: $59,329,906.30 LP / $62,415,781.30 Total<br><br>
+<em>Metrics last updated Sep 30, 2025. Preliminary thereafter.</em>`,
+
+  compare: `<strong>Fund I vs. Fund II — Full Comparison (Carta · 03/01/2026)</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.79rem;margin-bottom:14px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Metric</th><th style="text-align:right;color:var(--text-muted);">Fund I (2019)</th><th style="text-align:right;color:var(--text-muted);">Fund II (2022)</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Fund Size</td><td style="text-align:right;">$17.9M</td><td style="text-align:right;">$68.3M</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Capital Called</td><td style="text-align:right;">100%</td><td style="text-align:right;">91%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;"># Investments</td><td style="text-align:right;">13</td><td style="text-align:right;">41</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">TVPI (LP / Total)</td><td style="text-align:right;font-weight:600;">1.90× / 2.13×</td><td style="text-align:right;font-weight:600;color:#06b6d4;">1.81× / 2.02×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">DPI</td><td style="text-align:right;color:#10b981;font-weight:700;">0.12×</td><td style="text-align:right;color:var(--text-muted);">0.00×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Net IRR (LP / Total)</td><td style="text-align:right;">16.95% / 20.04%</td><td style="text-align:right;color:#06b6d4;font-weight:700;">33.58% / 40.74%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Deal MOIC</td><td style="text-align:right;font-weight:600;">2.46×</td><td style="text-align:right;font-weight:600;">2.44×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Deal IRR</td><td style="text-align:right;">22.99%</td><td style="text-align:right;color:#06b6d4;font-weight:700;">49.83%</td></tr>
+<tr><td style="padding:5px 0;font-weight:600;">Total Value</td><td style="text-align:right;">$38.2M</td><td style="text-align:right;color:#06b6d4;font-weight:700;">$126.1M</td></tr>
+</table>
+<strong>💡 Key takeaways:</strong><br>
+• Fund II Net IRR (33.58%) is 2× higher than Fund I (16.95%), driven by faster early valuations in the 2022 cohort<br>
+• Fund I leads on TVPI (2.13× vs 2.02× total) as a more mature fund<br>
+• Fund I DPI (0.12×) has started returning capital; Fund II is pre-distribution<br>
+• Combined portfolio: <strong>54 investments · $164.3M value · ~2.06× blended TVPI</strong>`,
+
+  deal: `<strong>Deal-Level Metrics — Fund I & Fund II</strong><br><br>
+<strong>Fund I (GSV Investors I, LP)</strong><br>
+• Deal Multiple (MOIC): <strong>2.46×</strong><br>
+• Deal IRR: <strong>22.99%</strong><br>
+• Invested Capital: $15,162,029 across 13 deals<br><br>
+<strong>Fund II (GSV Investors II, LP)</strong><br>
+• Deal Multiple (MOIC): <strong>2.44×</strong><br>
+• Deal IRR: <strong>49.83%</strong><br>
+• Invested Capital: $51,823,195 across 41 deals<br><br>
+<strong>💡 Insight:</strong> Fund II's Deal IRR of 49.83% dramatically outpaces Fund I's 22.99%, reflecting faster appreciation in the 2022-vintage portfolio. The gross deal multiples are nearly identical (2.46× vs 2.44×), suggesting similar quality of investments, with Fund II benefiting from earlier-stage entry points and a stronger valuation environment for AI/B2B SaaS.`,
+
+  distributions: `<strong>Distributions & DPI Status (Carta · 03/01/2026)</strong><br><br>
+<strong>Fund I — GSV Investors I, LP</strong><br>
+• DPI (LP): <strong>0.12×</strong> · DPI (Total): <strong>0.12×</strong><br>
+• Distributions: <strong>$2,207,208.00</strong> (12.3% of $17.9M capital returned)<br>
+• RVPI: 1.78× LP / 2.01× Total (large unrealized value remaining)<br><br>
+<strong>Fund II — GSV Investors II, LP</strong><br>
+• DPI (LP): <strong>0.00×</strong> (no LP distributions yet)<br>
+• DPI (Total Fund): minimal — $146,066.01 in total fund distributions<br>
+• Capital Contributions: $59.3M LP / $62.4M Total<br>
+• RVPI: 1.81× LP / 2.02× Total (fully unrealized)<br><br>
+<strong>💡 DPI Outlook:</strong><br>
+Fund I: Track toward DPI 0.3×+ as top holdings mature (Kare, HLA, Brokerage Engine).<br>
+Fund II: First meaningful LP distributions expected when top holdings (Augment 13.77×, Milo, SaleAce) approach exit. Timeline: 2026–2028 depending on M&A/IPO activity.`,
+
+  financials: `<strong>Detailed Financial Summary — Both Funds (Carta · 03/01/2026)</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:14px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Metric</th><th style="text-align:right;color:var(--text-muted);">Fund I LP</th><th style="text-align:right;color:var(--text-muted);">Fund I Total</th><th style="text-align:right;color:var(--text-muted);">Fund II LP</th><th style="text-align:right;color:var(--text-muted);">Fund II Total</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Total Value</td><td style="text-align:right;">$34.1M</td><td style="text-align:right;">$38.2M</td><td style="text-align:right;">$107.3M</td><td style="text-align:right;color:#06b6d4;font-weight:700;">$126.1M</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">NAV</td><td style="text-align:right;">$31.9M</td><td style="text-align:right;">$36.0M</td><td style="text-align:right;">$107.3M</td><td style="text-align:right;">$125.9M</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Distributions</td><td style="text-align:right;color:#10b981;font-weight:700;">$2.21M</td><td style="text-align:right;color:#10b981;font-weight:700;">$2.21M</td><td style="text-align:right;color:var(--text-muted);">$0</td><td style="text-align:right;color:var(--text-muted);">$146K</td></tr>
+<tr><td style="padding:5px 0;font-weight:600;">Contributions</td><td style="text-align:right;">$17.9M</td><td style="text-align:right;">$17.9M</td><td style="text-align:right;">$59.3M</td><td style="text-align:right;">$62.4M</td></tr>
+</table>
+<strong>Combined:</strong> Total Value <strong>$164.3M</strong> · Total NAV ~$161.9M · Distributions $2.35M · Contributions $80.3M`,
+
+  benchmark: `<strong>Vintage Benchmark Analysis (Carta · 03/01/2026)</strong><br><br>
+<strong>Fund I vs. 2019 Vintage Peers</strong><br>
+• Net IRR: GSV 16.95% vs. Q1 peer 22.1% · Median 14.5% — <strong>above median</strong><br>
+• TVPI: 2.13× vs. Q1 peer 2.4× · Median 1.7× — <strong>above median, approaching Q1</strong><br>
+• DPI: 0.12× vs. Q1 peer 0.35× · Median 0.18% — on track<br><br>
+<strong>Fund II vs. 2022 Vintage Peers</strong><br>
+• Net IRR: GSV 33.58% vs. Q1 peer 18.4% · Median 11.2% — <strong>Top Decile 🏆</strong><br>
+• TVPI: 2.02× vs. Q1 peer 1.58× · Median 1.25× — <strong>Top Decile 🏆</strong><br>
+• DPI: 0.00× vs. Q1 peer 0.05% — normal for stage<br><br>
+<strong>💡 Summary:</strong> Fund II is tracking in the <strong>top decile</strong> of 2022 vintage B2B SaaS VC funds on both Net IRR and TVPI. Fund I is performing solidly above median for its 2019 vintage cohort. Both funds benefit from Golden Section's focus on B2B SaaS and AI at the Series A stage.`
+};
+
+function setTopic(btn, query) {
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeTopic = btn.id.replace('topic-','');
+  sendMsg(query);
+}
+
+function askAbout(q) { sendMsg(q); }
+
+function sendMsg(msg) {
+  if (!msg) {
+    const ta = document.getElementById('aiTextarea');
+    msg = ta.value.trim();
+    if (!msg) return;
+    ta.value = ''; autoResize(ta);
+  }
+  if (isTyping) return;
+
+  const welcome = document.getElementById('aiWelcome');
+  if (welcome) welcome.classList.add('hidden');
+  const wrap = document.getElementById('aiMessagesWrap');
+  wrap.classList.add('visible');
+  document.getElementById('quickPills').style.display = 'none';
+
+  appendMsg('user', msg);
+  showTyping();
+
+  setTimeout(() => {
+    hideTyping();
+    const resp = getResponse(msg);
+    appendMsg('bot', resp);
+  }, 1200 + Math.random() * 800);
+}
+
+function getResponse(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('fund i') && !m.includes('fund ii') || m.includes('fund 1') || m.includes('investors i') || m.includes('2019')) return RESPONSES.fund1;
+  if (m.includes('fund ii') || m.includes('fund 2') || m.includes('investors ii') || m.includes('2022')) return RESPONSES.fund2;
+  if (m.includes('compar') || m.includes(' vs ') || m.includes('versus') || m.includes('side') || m.includes('both') && (m.includes('fund') || m.includes('tvpi'))) return RESPONSES.compare;
+  if (m.includes('deal moic') || m.includes('deal irr') || m.includes('2.46') || m.includes('2.44') || m.includes('49.83') || m.includes('22.99')) return RESPONSES.deal;
+  if (m.includes('distribut') || m.includes('dpi') || m.includes('return') && m.includes('lp') || m.includes('2.2m') || m.includes('2,207')) return RESPONSES.distributions;
+  if (m.includes('financial') || m.includes('detail') || m.includes('nav') || m.includes('net asset') || m.includes('contribut') || m.includes('table')) return RESPONSES.financials;
+  if (m.includes('benchmark') || m.includes('peer') || m.includes('vintage') || m.includes('quartile') || m.includes('top decile')) return RESPONSES.benchmark;
+  if (m.includes('tvpi') || m.includes('irr') || m.includes('rvpi') || m.includes('perform') || m.includes('metric')) return RESPONSES[activeTopic] || RESPONSES.compare;
+  return `Based on Carta fund data (as of 03/01/2026):<br><br>
+<strong>Fund I (2019 · 13 cos)</strong>: TVPI 2.13× · Net IRR 16.95% LP · DPI 0.12× · Total Value $38.2M · Deal MOIC 2.46× / IRR 22.99%<br>
+<strong>Fund II (2022 · 41 cos)</strong>: TVPI 2.02× · Net IRR 33.58% LP · DPI 0.00× · Total Value $126.1M · Deal MOIC 2.44× / IRR 49.83%<br>
+<strong>Combined</strong>: $86.2M AUM · $164.3M total value · 54 investments<br><br>
+Which metric would you like to explore in detail?`;
+}
+
+function appendMsg(role, content) {
+  const wrap = document.getElementById('aiMessagesWrap');
+  const row = document.createElement('div');
+  row.className = `ai-msg-row ${role}`;
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  if (role === 'user') {
+    row.innerHTML = `<div class="ai-msg-avatar-lg">GP</div>
+      <div class="ai-msg-content">
+        <div class="ai-msg-sender">You</div>
+        <div class="ai-msg-bubble">${escHtml(content)}</div>
+        <div class="ai-msg-time">${time}</div>
+      </div>`;
+  } else {
+    row.innerHTML = `<div class="ai-msg-avatar-lg"><i class="fas fa-chart-line" style="font-size:12px;"></i></div>
+      <div class="ai-msg-content">
+        <div class="ai-msg-sender">Thor AI · GSV PortCos</div>
+        <div class="ai-msg-bubble">${content}</div>
+        <div class="ai-msg-time">${time}</div>
+      </div>`;
+  }
+  const typingRow = document.getElementById('aiTypingRow');
+  wrap.insertBefore(row, typingRow);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function showTyping() {
+  isTyping = true;
+  const t = document.getElementById('aiTypingRow');
+  t.style.display = 'flex';
+  document.getElementById('aiMessagesWrap').scrollTop = 99999;
+}
+function hideTyping() {
+  isTyping = false;
+  document.getElementById('aiTypingRow').style.display = 'none';
+}
+
+function toggleDbDropdown() {
+  document.getElementById('thorDbDropdown').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#thorDbDropdown')) document.getElementById('thorDbDropdown')?.classList.remove('open');
+});
+
+function handleKey(e) { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,200)+'px'; }
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeDemoModal(); });
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── Passcode Gate ──────────────────────────────────────────────────────────
+(function() {
+  const SESSION_KEY = 'gsv_portcos_access';
+  const PASSCODE    = '77002';
+  if (sessionStorage.getItem(SESSION_KEY) === '1') {
+    document.getElementById('passcode-gate').classList.add('hidden');
+  }
+  window.gateSubmit = function() {
+    const input = document.getElementById('gate-input');
+    const error = document.getElementById('gate-error');
+    if (input.value.trim() === PASSCODE) {
+      sessionStorage.setItem(SESSION_KEY, '1');
+      document.getElementById('passcode-gate').classList.add('hidden');
+      input.classList.remove('error'); error.textContent = '';
+    } else {
+      input.classList.add('error');
+      error.textContent = 'Incorrect passcode. Please try again.';
+      input.value = '';
+      setTimeout(() => input.classList.remove('error'), 400);
+    }
+  };
+})();
+</script>
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">Connect your live Carta API to unlock real-time fund performance analytics, LP-level reporting, and automated quarterly updates for both GSV funds.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai"><i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+</body>
+</html>

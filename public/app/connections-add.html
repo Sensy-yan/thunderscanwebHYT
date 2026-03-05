@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Add Connection — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    /* DB type card grid */
+    .db-type-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:4px; }
+    @media(max-width:600px){ .db-type-grid { grid-template-columns:repeat(2,1fr); } }
+
+    /* The clickable DB type cards */
+    .db-type-card {
+      border:1.5px solid var(--border);
+      border-radius:var(--r);
+      padding:14px 10px;
+      text-align:center;
+      cursor:pointer;
+      transition:all var(--t);
+      background:var(--white);
+      user-select:none;
+    }
+    .db-type-card:hover { border-color:var(--blue-18); background:var(--blue-05); }
+    .db-type-card.selected { border:2px solid var(--blue); background:var(--blue-05); }
+    .db-type-card .db-emoji { font-size:22px; margin-bottom:5px; display:block; }
+    .db-type-card .db-name { font-size:0.78rem; font-weight:600; color:var(--text-secondary); }
+    .db-type-card.selected .db-name { color:var(--blue); font-weight:700; }
+
+    /* Form 2-col grids */
+    .form-2col-3-1 { display:grid; grid-template-columns:3fr 1fr; gap:12px; }
+    .form-2col-1-1 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    @media(max-width:600px){
+      .form-2col-3-1 { grid-template-columns:1fr; }
+      .form-2col-1-1 { grid-template-columns:1fr; }
+    }
+
+    /* SSL toggle row */
+    .ssl-row {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:12px 16px;
+      background:var(--blue-05);
+      border:1px solid var(--blue-10);
+      border-radius:var(--r);
+      margin-bottom:14px;
+    }
+    .ssl-toggle-wrap { position:relative; display:inline-block; width:44px; height:24px; cursor:pointer; flex-shrink:0; }
+    .ssl-toggle-wrap input { opacity:0; width:0; height:0; }
+    .ssl-track { position:absolute; inset:0; background:var(--blue); border-radius:24px; transition:var(--t); }
+    .ssl-thumb { position:absolute; left:4px; top:4px; width:16px; height:16px; border-radius:50%; background:#fff; transition:var(--t); transform:translateX(20px); }
+
+    /* Test connection result banner */
+    .conn-test-result {
+      display:none; align-items:center; gap:8px;
+      padding:10px 14px; border-radius:var(--r);
+      font-size:0.8rem; font-weight:600;
+      margin-top:10px;
+    }
+    .conn-test-result.ok  { background:rgba(45,122,85,0.08); border:1px solid rgba(45,122,85,0.2); color:var(--ok); }
+    .conn-test-result.err { background:var(--crit-bg); border:1px solid rgba(200,35,51,0.2); color:var(--crit); }
+
+    /* Security footer badges */
+    .sec-footer { display:flex; justify-content:center; gap:24px; margin-top:14px; flex-wrap:wrap; }
+    .sec-badge { font-size:0.72rem; color:var(--text-muted); display:flex; align-items:center; gap:5px; }
+
+    /* Read-only notice */
+    .ro-notice {
+      display:flex; align-items:flex-start; gap:9px;
+      padding:10px 14px;
+      background:rgba(45,122,85,0.05);
+      border:1px solid rgba(45,122,85,0.18);
+      border-radius:var(--r);
+      margin-bottom:16px;
+      font-size:0.76rem; color:var(--text-secondary); line-height:1.5;
+    }
+  </style>
+</head>
+<body>
+<div class="ts-shell">
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="ts-sidebar">
+    <div class="ts-logo-block">
+      <a href="dashboard" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;">
+        <div class="ts-logo-icon"><i class="fas fa-bolt"></i></div>
+        <div><div class="ts-logo-name">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div>
+      </a>
+    </div>
+    <nav class="ts-nav" id="mod-nav-ts">
+      <div class="ts-nav-section">Main</div>
+      <a href="dashboard" class="ts-nav-link"><span class="ico"><i class="fas fa-th-large"></i></span> Dashboard</a>
+      <a href="connections" class="ts-nav-link active"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="scan-configure" class="ts-nav-link"><span class="ico"><i class="fas fa-bolt"></i></span> New Scan</a>
+      <a href="reports" class="ts-nav-link"><span class="ico"><i class="fas fa-chart-bar"></i></span> Reports</a>
+      <div class="ts-nav-section">Analysis</div>
+      <a href="erd" class="ts-nav-link"><span class="ico"><i class="fas fa-project-diagram"></i></span> ERD View</a>
+      <a href="normalization" class="ts-nav-link"><span class="ico"><i class="fas fa-layer-group"></i></span> Normalization</a>
+      <a href="schema" class="ts-nav-link"><span class="ico"><i class="fas fa-sitemap"></i></span> Schema Quality</a>
+      <a href="security" class="ts-nav-link"><span class="ico"><i class="fas fa-shield-alt"></i></span> Security <span class="ts-nav-badge">3</span></a>
+      <a href="ai-readiness" class="ts-nav-link"><span class="ico"><i class="fas fa-robot"></i></span> AI Readiness</a>
+      <div class="ts-nav-section">AI Assistant</div>
+      <a href="ai-assistant" class="ts-nav-link" style="background:linear-gradient(135deg,rgba(27,108,168,0.12),rgba(45,140,196,0.08));border:1px solid rgba(27,108,168,0.18);"><span class="ico"><i class="fas fa-robot"></i></span> Ask AI <span class="ts-nav-badge blue">New</span></a>
+      <div class="ts-nav-section">Tools</div>
+      <a href="issues" class="ts-nav-link"><span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Issues <span class="ts-nav-badge">7</span></a>
+      <a href="history" class="ts-nav-link"><span class="ico"><i class="fas fa-history"></i></span> Scan History</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+    <div class="ts-sidebar-footer">
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div>
+        </div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="history" class="ts-user-pop-item"><i class="fas fa-history"></i> Scan History</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+      </div>
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i>
+      </div>
+    </div>
+  </aside>
+
+  <main class="ts-main">
+    <!-- TOP BAR -->
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="ts-breadcrumb">
+          <a href="dashboard">Workspace</a>
+          <span class="sep"><i class="fas fa-chevron-right"></i></span>
+          <a href="connections">Connections</a>
+          <span class="sep"><i class="fas fa-chevron-right"></i></span>
+          <strong>Add New</strong>
+        </div>
+      </div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <button class="ts-icon-btn notif" title="3 alerts"><i class="fas fa-bell"></i></button>
+        <a href="settings" class="ts-icon-btn" title="Settings"><i class="fas fa-cog"></i></a>
+        <div class="mod-toggle">
+          <a class="mod-btn active-ts" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn" href="thor-talk2db" style="text-decoration:none;">Thor</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="ts-body">
+
+      <!-- PAGE HEADER -->
+      <div class="ts-page-hd" style="margin-bottom:24px;">
+        <div>
+          <div class="ts-page-title">Add Database Connection</div>
+          <div class="ts-page-sub">All credentials are AES-256 encrypted and used read-only. ThunderScan never writes to your database.</div>
+        </div>
+        <div class="ts-page-hd-r">
+          <a href="connections" class="btn3 btn3-ghost"><i class="fas fa-arrow-left"></i> Back to Connections</a>
+        </div>
+      </div>
+
+      <div style="max-width:720px;">
+
+        <!-- DB TYPE SELECTOR -->
+        <div class="ts-card" style="padding:24px 28px;margin-bottom:16px;">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+            <i class="fas fa-database" style="color:var(--blue);"></i> Choose Database Type
+          </div>
+          <div class="db-type-grid" id="dbTypeGrid">
+            <div class="db-type-card selected" data-db="pg" onclick="selectDb(this)">
+              <span class="db-emoji">🐘</span>
+              <div class="db-name">PostgreSQL</div>
+            </div>
+            <div class="db-type-card" data-db="mysql" onclick="selectDb(this)">
+              <span class="db-emoji">🐬</span>
+              <div class="db-name">MySQL</div>
+            </div>
+            <div class="db-type-card" data-db="mssql" onclick="selectDb(this)">
+              <span class="db-emoji">🟦</span>
+              <div class="db-name">SQL Server</div>
+            </div>
+            <div class="db-type-card" data-db="oracle" onclick="selectDb(this)">
+              <span class="db-emoji">🔴</span>
+              <div class="db-name">Oracle</div>
+            </div>
+            <div class="db-type-card" data-db="aurora" onclick="selectDb(this)">
+              <span class="db-emoji">☁️</span>
+              <div class="db-name">Aurora</div>
+            </div>
+            <div class="db-type-card" data-db="other" onclick="selectDb(this)">
+              <span class="db-emoji">⚙️</span>
+              <div class="db-name">Other</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CONNECTION DETAILS -->
+        <div class="ts-card" style="padding:24px 28px;margin-bottom:16px;">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+            <i class="fas fa-server" style="color:var(--blue);"></i> Connection Details
+          </div>
+
+          <!-- Label -->
+          <div class="ts-field">
+            <label class="ts-label">Connection Label <span style="font-size:0.68rem;color:var(--text-muted);font-weight:400;">(helps identify it later)</span></label>
+            <div class="ts-input-wrap">
+              <i class="fas fa-tag ts-input-icon"></i>
+              <input class="ts-input" type="text" placeholder="e.g. Production DB, Staging, Data Warehouse" id="connLabel"/>
+            </div>
+          </div>
+
+          <!-- Host + Port -->
+          <div class="form-2col-3-1">
+            <div class="ts-field">
+              <label class="ts-label">Host / IP Address</label>
+              <div class="ts-input-wrap">
+                <i class="fas fa-server ts-input-icon"></i>
+                <input class="ts-input" type="text" placeholder="db.company.com or 192.168.1.100" id="connHost"/>
+              </div>
+            </div>
+            <div class="ts-field">
+              <label class="ts-label">Port</label>
+              <input class="ts-input" type="number" placeholder="5432" id="connPort" value="5432"/>
+            </div>
+          </div>
+
+          <!-- Database Name -->
+          <div class="ts-field">
+            <label class="ts-label">Database Name</label>
+            <div class="ts-input-wrap">
+              <i class="fas fa-database ts-input-icon"></i>
+              <input class="ts-input" type="text" placeholder="production_db" id="connDb"/>
+            </div>
+          </div>
+
+          <!-- Username + Password -->
+          <div class="form-2col-1-1">
+            <div class="ts-field">
+              <label class="ts-label">Username <span style="font-size:0.68rem;color:var(--text-muted);font-weight:400;">(read-only recommended)</span></label>
+              <div class="ts-input-wrap">
+                <i class="fas fa-user ts-input-icon"></i>
+                <input class="ts-input" type="text" placeholder="thunderscan_reader" id="connUser"/>
+              </div>
+            </div>
+            <div class="ts-field">
+              <label class="ts-label">Password</label>
+              <div class="ts-input-wrap">
+                <i class="fas fa-key ts-input-icon"></i>
+                <input class="ts-input" type="password" placeholder="••••••••••••" id="connPwd"/>
+                <i class="fas fa-eye" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);cursor:pointer;font-size:13px;" onclick="togglePwd()"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SSL / SECURITY -->
+        <div class="ts-card" style="padding:24px 28px;margin-bottom:16px;">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+            <i class="fas fa-lock" style="color:var(--blue);"></i> Security Settings
+          </div>
+
+          <!-- SSL toggle row -->
+          <div class="ssl-row">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <i class="fas fa-shield-alt" style="color:var(--ok);font-size:14px;"></i>
+              <div>
+                <div style="font-size:0.84rem;font-weight:600;color:var(--navy);">SSL / TLS Encryption</div>
+                <div style="font-size:0.72rem;color:var(--text-tertiary);">Encrypts the connection in transit (recommended)</div>
+              </div>
+            </div>
+            <label class="ssl-toggle-wrap">
+              <input type="checkbox" checked id="sslToggle"/>
+              <span class="ssl-track"></span>
+              <span class="ssl-thumb"></span>
+            </label>
+          </div>
+
+          <!-- SSL mode dropdown (shown when SSL is on) -->
+          <div id="sslModeRow" class="ts-field">
+            <label class="ts-label">SSL Mode</label>
+            <select class="ts-select" id="sslMode">
+              <option value="verify-full">Verify Full (recommended — validates cert + hostname)</option>
+              <option value="verify-ca">Verify CA (validates certificate only)</option>
+              <option value="require">Require (encrypted, no verification)</option>
+              <option value="disable">Disable (not recommended)</option>
+            </select>
+          </div>
+
+          <!-- Read-only notice -->
+          <div class="ro-notice">
+            <i class="fas fa-info-circle" style="color:var(--ok);font-size:13px;margin-top:1px;flex-shrink:0;"></i>
+            <span>ThunderScan only requires <strong>SELECT</strong> privileges. We strongly recommend creating a dedicated read-only user. <strong>We never write to your database.</strong></span>
+          </div>
+        </div>
+
+        <!-- ACTIONS + TEST RESULT -->
+        <div class="ts-card" style="padding:20px 28px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button class="btn3 btn3-ghost" id="testBtn" onclick="testConn()">
+              <i class="fas fa-plug"></i> Test Connection
+            </button>
+            <div id="testResult" class="conn-test-result">
+              <i class="fas fa-circle-check"></i>
+              <span id="testMsg">Connected · 38ms latency</span>
+            </div>
+            <div style="flex:1;"></div>
+            <a href="connections" class="btn3 btn3-ghost">Cancel</a>
+            <button class="btn3 btn3-blue" id="saveBtn" onclick="saveConn()">
+              <i class="fas fa-save"></i> Save Connection
+            </button>
+          </div>
+        </div>
+
+        <!-- SECURITY FOOTER -->
+        <div class="sec-footer">
+          <span class="sec-badge"><i class="fas fa-eye-slash"></i> Read-only access enforced</span>
+          <span class="sec-badge"><i class="fas fa-lock"></i> AES-256 encrypted at rest</span>
+          <span class="sec-badge"><i class="fas fa-shield-alt"></i> Zero data extraction</span>
+          <span class="sec-badge"><i class="fas fa-certificate"></i> SOC 2 Type II</span>
+        </div>
+
+      </div>
+    </div><!-- /ts-body -->
+  </main>
+</div>
+
+<!-- DEMO MODAL -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">You're currently in <strong>Demo Mode</strong>. Connect your real database to unlock live scanning and AI insights.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai"><i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+
+<script>
+/* ── DB TYPE SELECTION ── */
+const DEFAULT_PORTS = { pg:'5432', mysql:'3306', mssql:'1433', oracle:'1521', aurora:'5432', other:'' };
+function selectDb(card) {
+  document.querySelectorAll('.db-type-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  const db = card.dataset.db;
+  const portEl = document.getElementById('connPort');
+  portEl.value = DEFAULT_PORTS[db] || '';
+}
+
+/* ── SSL TOGGLE ── */
+document.getElementById('sslToggle').addEventListener('change', function() {
+  const thumb = this.parentElement.querySelector('.ssl-thumb');
+  const track = this.parentElement.querySelector('.ssl-track');
+  if (this.checked) {
+    thumb.style.transform = 'translateX(20px)';
+    track.style.background = 'var(--blue)';
+    document.getElementById('sslModeRow').style.display = 'block';
+  } else {
+    thumb.style.transform = 'translateX(0)';
+    track.style.background = 'var(--border)';
+    document.getElementById('sslModeRow').style.display = 'none';
+  }
+});
+
+/* ── PASSWORD TOGGLE ── */
+function togglePwd() {
+  const el = document.getElementById('connPwd');
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+/* ── TEST CONNECTION ── */
+function testConn() {
+  const btn = document.getElementById('testBtn');
+  const result = document.getElementById('testResult');
+  result.style.display = 'none';
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing…';
+  btn.disabled = true;
+  setTimeout(() => {
+    btn.innerHTML = '<i class="fas fa-plug"></i> Test Connection';
+    btn.disabled = false;
+    result.className = 'conn-test-result ok';
+    document.getElementById('testMsg').textContent = 'Connected · 38ms latency · 142 tables visible';
+    result.style.display = 'flex';
+  }, 1800);
+}
+
+/* ── SAVE CONNECTION ── */
+function saveConn() {
+  const label = document.getElementById('connLabel').value.trim() || 'New Connection';
+  const btn = document.getElementById('saveBtn');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
+  btn.disabled = true;
+  setTimeout(() => {
+    location.href = 'connections';
+  }, 1000);
+}
+
+/* ── SIDEBAR ── */
+function toggleSidebar() {
+  var sb = document.querySelector('.ts-sidebar');
+  var ov = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb = document.querySelector('.ts-sidebar');
+  var ov = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if (btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.ts-nav-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+
+/* ── USER PILL ── */
+function toggleUserPill(e) {
+  e.stopPropagation();
+  const p = document.getElementById('userPopup');
+  p.classList.toggle('open');
+}
+document.addEventListener('click', () => {
+  const p = document.getElementById('userPopup');
+  if (p) p.classList.remove('open');
+});
+
+/* ── DEMO MODAL ── */
+function openDemoModal() { document.getElementById('demoModalOverlay').classList.add('open'); document.body.style.overflow='hidden'; }
+function closeDemoModal() { document.getElementById('demoModalOverlay').classList.remove('open'); document.body.style.overflow=''; }
+function closeDemoModalOnBg(e) { if (e.target===document.getElementById('demoModalOverlay')) closeDemoModal(); }
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeDemoModal(); });
+</script>
+</body>
+</html>

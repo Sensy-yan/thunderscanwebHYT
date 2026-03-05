@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Welcome — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    @media (max-width: 600px) {
+      .ob-welcome-title { font-size: 1.5rem !important; }
+    }
+    @media (max-width: 480px) {
+      .ob-welcome-title { font-size: 1.25rem !important; }
+      .ob-security-assurance { flex-direction: column !important; align-items: flex-start !important; gap: 10px !important; }
+    }
+  </style>
+</head>
+<body style="background:var(--bg);display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px;padding-top:56px;">
+
+<!-- ── DEMO MODE TOP BAR ── -->
+<div style="position:fixed;top:0;left:0;right:0;z-index:200;background:rgba(255,255,255,0.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border-2);padding:0 20px;height:44px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 6px rgba(2,32,62,0.06);">
+  <div style="display:flex;align-items:center;gap:8px;">
+    <div class="demo-pill" title="You are viewing sample data in Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+    <span style="font-size:0.75rem;color:var(--text-muted);">Exploring with sample data — no real database connected</span>
+  </div>
+  <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+</div>
+
+<div style="width:100%;max-width:720px;padding:0;">
+
+  <!-- Progress steps -->
+  <div class="ob-progress-strip" style="display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:40px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div style="width:34px;height:34px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;box-shadow:var(--shadow-blue);">
+        <i class="fas fa-check"></i></div>
+      <div style="font-size:0.68rem;font-weight:600;color:var(--blue);">Account</div></div>
+    <div class="ob-step-line" style="height:2px;width:60px;background:linear-gradient(90deg,var(--blue),var(--border));margin-bottom:18px;flex-shrink:0;"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div style="width:34px;height:34px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;box-shadow:var(--shadow-blue);">2</div>
+      <div style="font-size:0.68rem;font-weight:600;color:var(--blue);">Welcome</div></div>
+    <div class="ob-step-line" style="height:2px;width:60px;background:var(--border);margin-bottom:18px;flex-shrink:0;"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div style="width:34px;height:34px;border-radius:50%;background:var(--bg-3);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px;font-weight:700;">3</div>
+      <div style="font-size:0.68rem;color:var(--text-muted);">Connect DB</div></div>
+    <div class="ob-step-line" style="height:2px;width:60px;background:var(--border);margin-bottom:18px;flex-shrink:0;"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div style="width:34px;height:34px;border-radius:50%;background:var(--bg-3);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px;font-weight:700;">4</div>
+      <div style="font-size:0.68rem;color:var(--text-muted);">First Scan</div>
+      </div></div>
+
+
+  <!-- Welcome card -->
+  <div class="ts-card ob-card" style="padding:48px;text-align:center;">
+    <!-- Thunder icon -->
+    <div style="width:80px;height:80px;border-radius:24px;background:linear-gradient(135deg,var(--navy),var(--blue));display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 24px;box-shadow:var(--shadow-blue);">⚡</div>
+
+    <h1 class="ob-welcome-title" style="font-size:2rem;font-weight:800;color:var(--navy);letter-spacing:-0.03em;margin-bottom:10px;">Welcome to ThunderScan, Isaac!</h1>
+    <p style="font-size:0.92rem;color:var(--text-secondary);line-height:1.7;max-width:520px;margin:0 auto 36px;">
+      You're all set. Let's connect your first database and run your initial AI-powered schema analysis. The entire process takes about 5 minutes.
+    </p>
+
+    <!-- Feature highlights -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:40px;text-align:left;" class="ob-feature-grid">
+      <div style="background:var(--bg);border:1px solid var(--border-2);border-radius:var(--r-lg);padding:20px;">
+        <div style="width:40px;height:40px;border-radius:10px;background:var(--blue-10);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:12px;">📐</div>
+        <div style="font-size:0.86rem;font-weight:700;color:var(--navy);margin-bottom:5px;">Schema Analysis</div>
+        <div style="font-size:0.76rem;color:var(--text-tertiary);line-height:1.5;">ERD visualization, normalization scoring, FK integrity, and structural risk detection.</div></div>
+      <div style="background:var(--bg);border:1px solid var(--border-2);border-radius:var(--r-lg);padding:20px;">
+        <div style="width:40px;height:40px;border-radius:10px;background:var(--crit-bg);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:12px;">🔒</div>
+        <div style="font-size:0.86rem;font-weight:700;color:var(--navy);margin-bottom:5px;">Security & Compliance</div>
+        <div style="font-size:0.76rem;color:var(--text-tertiary);line-height:1.5;">PII exposure, encryption posture, GDPR · SOC 2 · ISO 27001 · HIPAA scoring.</div></div>
+      <div style="background:var(--bg);border:1px solid var(--border-2);border-radius:var(--r-lg);padding:20px;">
+        <div style="width:40px;height:40px;border-radius:10px;background:var(--gold-bg);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:12px;">🤖</div>
+        <div style="font-size:0.86rem;font-weight:700;color:var(--navy);margin-bottom:5px;">AI Readiness</div>
+        <div style="font-size:0.76rem;color:var(--text-tertiary);line-height:1.5;">Text-to-SQL readiness, RAG suitability, embedding candidates, label consistency.</div>
+      </div></div>
+
+
+    <!-- Security assurance -->
+    <div class="ob-security-assurance" style="background:var(--ok-bg);border:1px solid var(--ok-border);border-radius:var(--r-lg);padding:16px 20px;margin-bottom:32px;display:flex;align-items:center;gap:14px;text-align:left;">
+      <div style="width:40px;height:40px;border-radius:10px;background:var(--ok);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🛡️</div>
+      <div>
+        <div style="font-size:0.86rem;font-weight:700;color:var(--ok);margin-bottom:3px;">Zero data extraction guarantee</div>
+        <div style="font-size:0.78rem;color:var(--text-secondary);line-height:1.5;">ThunderScan connects with <strong>read-only credentials</strong> and analyzes only schema metadata — never the actual data rows in your tables. Credentials are AES-256 encrypted and never stored in plaintext.</div>
+      </div></div>
+
+
+    <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+      <a href="onboarding-connect" class="btn3 btn3-blue btn3-lg">
+        <i class="fas fa-plug"></i> Connect Your Database</a>
+      <a href="dashboard" class="btn3 btn3-ghost btn3-lg">
+        Skip for now</a>
+    </div>
+    <div style="margin-top:16px;font-size:0.76rem;color:var(--text-muted);">You can connect additional databases anytime from the Connections page.</div>
+  </div>
+</div>
+
+<script>
+/* ── MOBILE SIDEBAR TOGGLE ── */
+function toggleSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if(btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+// Close sidebar on nav-link click (mobile)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.ts-nav-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+function openDemoModal() { document.getElementById('demoModalOverlay').classList.add('open'); }
+function closeDemoModal() { document.getElementById('demoModalOverlay').classList.remove('open'); }
+function closeDemoModalOnBg(e) { if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal(); }
+</script>
+
+<!-- ── DEMO MODE MODAL ── -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">
+      Connect your own database and run a real AI-powered scan. Contact us to get started with a live environment.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai">
+      <i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+
+</body>
+</html>

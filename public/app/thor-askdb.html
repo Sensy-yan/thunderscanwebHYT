@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Shopping DB — Thor Business Insights</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+
+    /* ── FULL-PAGE LAYOUT: sidebar + main split ── */
+    .ai-page {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* ── LEFT CONTEXT PANEL ── */
+    .ai-context-panel {
+      width: 300px;
+      flex-shrink: 0;
+      background: var(--white);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ai-context-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border-2);
+    }
+    .ai-context-logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .ai-context-logo a:hover .ai-context-logo-icon {
+      opacity: 0.85;
+    }
+    .ai-context-logo a { cursor: pointer; }
+    .ai-context-logo-icon {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, #2D6A4F, #40916C);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ai-context-logo-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+
+    /* DB selector */
+    .ai-db-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: all var(--t);
+    }
+    .ai-db-selector:hover { border-color: #40916C44; background: #d8f3dc44; }
+    .ai-db-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; box-shadow: 0 0 0 2px rgba(61,139,107,0.2); }
+    .ai-db-name { font-size: 0.8rem; font-weight: 600; color: var(--navy); flex: 1; }
+    .ai-db-sub  { font-size: 0.68rem; color: var(--text-tertiary); }
+
+    /* KPI bar in chat panel */
+    .ai-kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 700px;
+      margin-bottom: 28px;
+    }
+    .ai-kpi-tile {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all var(--t);
+      text-align: left;
+    }
+    .ai-kpi-tile:hover { border-color: #40916C66; box-shadow: 0 4px 16px rgba(64,145,108,0.10); transform: translateY(-1px); }
+    .ai-score-val { font-size: 1.45rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+    .ai-score-lbl { font-size: 0.63rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-tertiary); margin-top: 4px; }
+    .ai-score-trend { font-size: 0.68rem; margin-top: 3px; font-weight: 500; }
+
+    /* Topic nav */
+    .ai-context-topics {
+      padding: 12px 14px 8px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .ai-context-topics::-webkit-scrollbar { width: 3px; }
+    .ai-context-topics::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .ai-topic-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 4px 4px 6px;
+    }
+    .ai-topic-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: var(--r-lg);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: all var(--t);
+      margin-bottom: 2px;
+      font-family: 'Inter', sans-serif;
+    }
+    .ai-topic-btn:hover { background: var(--bg-2); }
+    .ai-topic-btn.active { background: #d8f3dc33; }
+    .ai-topic-icon {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .ai-topic-text { flex: 1; }
+    .ai-topic-name { font-size: 0.8rem; font-weight: 600; color: var(--navy); }
+    .ai-topic-desc { font-size: 0.68rem; color: var(--text-tertiary); margin-top: 1px; }
+    .ai-topic-badge {
+      font-size: 0.62rem; font-weight: 700;
+      padding: 2px 7px; border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Context footer — nav back */
+    .ai-context-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border-2);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .ai-back-btn {
+      display: flex; align-items: center; gap: 8px;
+      text-decoration: none;
+      color: var(--text-tertiary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: var(--r-lg);
+      border: 1px solid transparent;
+      transition: all var(--t);
+    }
+    .ai-back-btn:hover { background: var(--bg-2); color: var(--navy); }
+
+    /* ── RIGHT CHAT AREA ── */
+    .ai-chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* Top bar */
+    .ai-chat-topbar {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .ai-chat-topbar-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #2D6A4F, #40916C);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .ai-chat-topbar h1 {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+      flex: 1;
+    }
+    .ai-topbar-sub {
+      font-size: 0.72rem;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ai-model-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-full);
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .ai-model-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse-green 2s infinite;
+    }
+    @keyframes pulse-green {
+      0%,100% { box-shadow: 0 0 0 0 rgba(61,139,107,0.4); }
+      50%      { box-shadow: 0 0 0 4px rgba(61,139,107,0); }
+    }
+
+    .ai-clear-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      display: flex; align-items: center; gap: 5px;
+      transition: all var(--t);
+      font-family: 'Inter', sans-serif;
+    }
+    .ai-clear-btn:hover { border-color: var(--crit-border); color: var(--crit); background: var(--crit-bg); }
+
+    /* ── WELCOME SCREEN (shown before first message) ── */
+    .ai-welcome {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px 0;
+      overflow-y: auto;
+    }
+    .ai-welcome.hidden { display: none; }
+
+    .ai-welcome-orb {
+      width: 72px; height: 72px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #2D6A4F, #40916C);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 36px rgba(64,145,108,0.28);
+      position: relative;
+    }
+    .ai-welcome-orb::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 26px;
+      border: 1.5px solid rgba(64,145,108,0.22);
+      animation: orbRing 3s ease-in-out infinite;
+    }
+    @keyframes orbRing {
+      0%,100% { opacity: 0.6; transform: scale(1); }
+      50%      { opacity: 1;   transform: scale(1.04); }
+    }
+
+    .ai-welcome h2 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .ai-welcome-sub {
+      font-size: 0.85rem;
+      color: var(--text-tertiary);
+      text-align: center;
+      max-width: 460px;
+      line-height: 1.65;
+      margin-bottom: 32px;
+    }
+
+    /* Starter prompt grid */
+    .ai-starter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 620px;
+      margin-bottom: 28px;
+    }
+    .ai-starter-card {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: left;
+      font-family: 'Inter', sans-serif;
+    }
+    .ai-starter-card:hover {
+      border-color: #40916C;
+      box-shadow: 0 4px 16px rgba(64,145,108,0.14);
+      transform: translateY(-2px);
+    }
+    .ai-starter-card-icon {
+      font-size: 18px;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .ai-starter-card-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 3px;
+    }
+    .ai-starter-card-desc {
+      font-size: 0.72rem;
+      color: var(--text-tertiary);
+      line-height: 1.5;
+    }
+
+    /* ── MESSAGES AREA ── */
+    .ai-messages-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 24px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+    }
+    .ai-messages-wrap.visible {
+      display: flex;
+    }
+    .ai-messages-wrap::-webkit-scrollbar { width: 5px; }
+    .ai-messages-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* Message rows */
+    .ai-msg-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      max-width: 780px;
+    }
+    .ai-msg-row.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+    .ai-msg-row.bot { align-self: flex-start; }
+
+    .ai-msg-avatar-lg {
+      width: 32px; height: 32px;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .ai-msg-row.bot  .ai-msg-avatar-lg { background: linear-gradient(135deg,#2D6A4F,#40916C); color: #fff; }
+    .ai-msg-row.user .ai-msg-avatar-lg { background: var(--bg-3); color: var(--text-secondary); font-size: 0.65rem; font-weight: 700; }
+
+    .ai-msg-content { flex: 1; }
+    .ai-msg-sender {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .ai-msg-row.user .ai-msg-sender { text-align: right; }
+
+    .ai-msg-bubble {
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.85rem;
+      line-height: 1.7;
+      word-break: break-word;
+    }
+    .ai-msg-row.bot .ai-msg-bubble {
+      background: var(--white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-2);
+      border-top-left-radius: 4px;
+      box-shadow: var(--shadow-xs);
+    }
+    .ai-msg-row.user .ai-msg-bubble {
+      background: linear-gradient(135deg, #2D6A4F, #40916C);
+      color: #fff;
+      border-top-right-radius: 4px;
+    }
+    .ai-msg-bubble code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      background: rgba(64,145,108,0.09);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #2D6A4F;
+    }
+    .ai-msg-row.user .ai-msg-bubble code {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+    .ai-msg-time {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+    .ai-msg-row.user .ai-msg-time { text-align: right; }
+
+    /* Typing indicator */
+    .ai-typing-row { display: flex; gap: 12px; align-items: flex-start; align-self: flex-start; }
+    .ai-typing-bubble {
+      background: var(--white);
+      border: 1px solid var(--border-2);
+      border-radius: 14px;
+      border-top-left-radius: 4px;
+      padding: 14px 16px;
+      display: flex; gap: 5px; align-items: center;
+      box-shadow: var(--shadow-xs);
+    }
+    .ai-typing-bubble span {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #40916C;
+      animation: aiDot 1.3s infinite ease-in-out;
+    }
+    .ai-typing-bubble span:nth-child(2) { animation-delay: 0.18s; }
+    .ai-typing-bubble span:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes aiDot {
+      0%,80%,100% { transform: scale(0.55); opacity: 0.35; }
+      40%          { transform: scale(1);    opacity: 1; }
+    }
+
+    /* ── INPUT AREA ── */
+    .ai-input-zone {
+      padding: 16px 24px 20px;
+      background: var(--white);
+      border-top: 1px solid var(--border-2);
+      flex-shrink: 0;
+    }
+
+    .ai-input-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 10px 10px 16px;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .ai-input-box:focus-within {
+      border-color: #40916C;
+      box-shadow: 0 0 0 3px rgba(64,145,108,0.10);
+      background: var(--white);
+    }
+
+    .ai-textarea {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 0.87rem;
+      font-family: 'Inter', sans-serif;
+      color: var(--text-primary);
+      resize: none;
+      outline: none;
+      line-height: 1.55;
+      max-height: 200px;
+      padding: 2px 0;
+    }
+    .ai-textarea::placeholder { color: var(--text-muted); }
+
+    .ai-input-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .ai-attach-btn {
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      transition: all var(--t);
+    }
+    .ai-attach-btn:hover { background: var(--bg-2); color: var(--text-secondary); }
+
+    .ai-send-btn {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #2D6A4F, #40916C);
+      color: #fff;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      transition: all var(--t);
+      box-shadow: 0 2px 8px rgba(64,145,108,0.28);
+    }
+    .ai-send-btn:hover { opacity: 0.88; transform: scale(1.05); }
+    .ai-send-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    .ai-input-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding: 0 4px;
+    }
+    .ai-input-hint {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ai-kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-3);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Quick topic pills below input */
+    .ai-quick-pills {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .ai-pill {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--r-full);
+      padding: 5px 13px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--t);
+      font-family: 'Inter', sans-serif;
+      white-space: nowrap;
+    }
+    .ai-pill:hover { background: #d8f3dc33; border-color: #40916C66; color: #2D6A4F; }
+
+    /* ── MOBILE ── */
+    @media (max-width: 900px) {
+      .ai-context-panel { display: none; }
+    }
+    @media (max-width: 600px) {
+      .ai-chat-topbar { padding: 0 14px; }
+      .ai-welcome { padding: 24px 14px 0; }
+      .ai-starter-grid { grid-template-columns: 1fr; }
+      .ai-messages-wrap { padding: 16px 14px; }
+      .ai-input-zone { padding: 12px 14px 16px; }
+    }
+
+    /* DB dropdown hover */
+    .db-opt:hover { background: #f8fafc; }
+    .db-opt.active-db { background: #f0fdf4 !important; }
+
+</style>
+</head>
+<body>
+<div class="ts-shell">
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- ══ THOR SIDEBAR ══ -->
+  <aside class="ts-sidebar thor-sidebar">
+    <div class="ts-logo-block">
+      <a href="thor-askdb" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;">
+        <div class="ts-logo-icon"><i class="fas fa-chart-line"></i></div>
+        <div>
+          <div class="ts-logo-name">Thor</div>
+          <div class="ts-logo-tag">Business Insights AI</div>
+        </div>
+      </a>
+    </div>
+
+    <nav class="ts-nav">
+      <!-- INSIGHTS section — Shopping DB topics -->
+      <div class="ts-nav-section" style="margin-top:6px;">Insights</div>
+      <a href="#" class="ts-nav-link active" onclick="sidebarTopic(event,'revenue','What is our total revenue this month broken down by product category? How does it compare to last month?')">
+        <span class="ico"><i class="fas fa-dollar-sign"></i></span> Revenue breakdown
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'products','What are our top 10 most popular products by orders placed this month? Show me units sold and revenue per product.')">
+        <span class="ico"><i class="fas fa-trophy"></i></span> Top products
+        <span class="ts-nav-badge" style="margin-left:auto;">Hot</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'customers','Who are our top 10 customers by spend this month? What is their order frequency and average order value?')">
+        <span class="ico"><i class="fas fa-users"></i></span> Top customers
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'orders','What is our order volume trend over the last 90 days? Are there any unusual spikes or drops?')">
+        <span class="ico"><i class="fas fa-shopping-cart"></i></span> Order trends
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'churn','Which customers have not placed an order in the last 60 days who were previously active? How many are at risk of churning?')">
+        <span class="ico"><i class="fas fa-user-minus"></i></span> Churn risk
+        <span class="ts-nav-badge" style="margin-left:auto;background:rgba(200,35,51,0.2);color:#f87171;">Alert</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'inventory','Which products are running low on inventory or have had fulfillment delays in the last 30 days?')">
+        <span class="ico"><i class="fas fa-boxes"></i></span> Inventory & supply
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'geography','What are our top 5 regions or states by revenue this quarter? Which regions are growing fastest?')">
+        <span class="ico"><i class="fas fa-map-marker-alt"></i></span> Regional performance
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'forecast','Based on the last 6 months of order data, what is the projected revenue for next month?')">
+        <span class="ico"><i class="fas fa-chart-line"></i></span> Revenue forecast
+      </a>
+
+      <!-- TOOLS section -->
+      <div class="ts-nav-section" style="margin-top:6px;">Tools</div>
+      <a href="connections" class="ts-nav-link">
+        <span class="ico"><i class="fas fa-plug"></i></span> DB Connections
+      </a>
+      <a href="settings" class="ts-nav-link">
+        <span class="ico"><i class="fas fa-cog"></i></span> Settings
+      </a>
+    </nav>
+
+    <!-- User footer -->
+    <div class="ts-sidebar-footer">
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div>
+        </div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+      </div>
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i>
+      </div>
+    </div>
+  </aside><!-- /thor-sidebar -->
+
+  <!-- ══ MAIN ══ -->
+  <main class="ts-main" style="display:flex;flex-direction:column;overflow:hidden;">
+
+    <!-- TOP BAR -->
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="thor-db-dropdown" id="thorDbDropdown">
+          <button class="thor-db-trigger" onclick="toggleDbDropdown()" aria-haspopup="true">
+            <span class="thor-db-trigger-dot" style="background:#22c55e;box-shadow:0 0 0 2px rgba(34,197,94,0.2);"></span>
+            <div>
+              <div class="thor-topbar-title">Shopping DB</div>
+            </div>
+            <i class="fas fa-chevron-down thor-db-chevron"></i>
+          </button>
+          <div class="thor-db-menu" id="thorDbMenu">
+            <a href="thor-askdb" class="thor-db-item active">
+              <span class="thor-db-item-dot" style="background:#22c55e;"></span>
+              <span>Shopping DB</span>
+            </a>
+            <a href="thor-logistics" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+              <span>Logistics Co DB</span>
+            </a>
+            <a href="thor-realestate" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#8b5cf6;"></span>
+              <span>Real Estate DB</span>
+            </a>
+            <a href="thor-ib" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+              <span>Investment Banking DB</span>
+            </a>
+            <a href="thor-vc" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#10b981;"></span>
+              <span>Venture Capital DB</span>
+            </a>
+            <a href="thor-portcos" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#06b6d4;"></span>
+              <span>GSV PortCos Performance</span>
+            </a>
+          </div>
+        </div>
+        <a href="thor-talk2db" class="btn3 btn3-ghost btn3-sm" title="Fullscreen" style="text-decoration:none;display:flex;align-items:center;gap:5px;"><i class="fas fa-expand-alt"></i></a>
+      </div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <div class="mod-toggle">
+          <a class="mod-btn" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn active-thor" href="thor-askdb" style="text-decoration:none;">Thor</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAT AREA -->
+    <div class="ai-chat-area">
+
+
+
+    <div class="ai-welcome" id="aiWelcome">
+      <h2>What would you like to know<br>about your business today?</h2>
+      <p class="ai-welcome-sub">Ask any business question in plain English — orders, customers, revenue, products, trends. I query your live database and return answers instantly, no SQL needed.</p>
+
+      <!-- Generate Dashboard CTA -->
+      <div style="margin-bottom:20px;padding:14px 18px;background:linear-gradient(135deg,rgba(64,145,108,0.08),rgba(64,145,108,0.03));border:1.5px solid rgba(64,145,108,0.25);border-radius:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <div style="font-size:28px;line-height:1;flex-shrink:0;">📊</div>
+        <div style="flex:1;min-width:160px;">
+          <div style="font-size:0.88rem;font-weight:700;color:var(--navy);">Generate Pre-set Dashboard</div>
+          <div style="font-size:0.73rem;color:var(--text-secondary);margin-top:2px;">Run all business metrics — revenue, customers, products, regional & forecast — in one click.</div>
+        </div>
+        <a href="thor-query-running" class="btn3 btn3-ghost btn3-sm" style="flex-shrink:0;border-color:rgba(64,145,108,0.4);color:#2D6A4F;white-space:nowrap;"><i class="fas fa-play-circle"></i> Generate Dashboard</a>
+      </div>
+
+      <div class="ai-starter-grid">
+        <button class="ai-starter-card" onclick="sendMsg('What are our top 10 best-selling products this month by units sold and revenue?')">
+          <span class="ai-starter-card-icon">🏆</span>
+          <div class="ai-starter-card-title">Top-selling products</div>
+          <div class="ai-starter-card-desc">Best sellers by units and revenue this month</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('How does this month\'s revenue compare to last month and the same month last year?')">
+          <span class="ai-starter-card-icon">📈</span>
+          <div class="ai-starter-card-title">Revenue this month vs. last</div>
+          <div class="ai-starter-card-desc">Month-over-month and year-over-year comparison</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which customers have not placed an order in 60+ days? How many are at churn risk?')">
+          <span class="ai-starter-card-icon">⚠️</span>
+          <div class="ai-starter-card-title">Customers at churn risk</div>
+          <div class="ai-starter-card-desc">Lapsed buyers and re-engagement opportunity</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Who are our top 10 customers by total spend this quarter? What is their average order value?')">
+          <span class="ai-starter-card-icon">👑</span>
+          <div class="ai-starter-card-title">Top customers by spend</div>
+          <div class="ai-starter-card-desc">Highest-value accounts this quarter</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which product categories are growing fastest compared to last quarter?')">
+          <span class="ai-starter-card-icon">🚀</span>
+          <div class="ai-starter-card-title">Fastest-growing categories</div>
+          <div class="ai-starter-card-desc">Quarter-over-quarter category momentum</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is our average order value trend over the last 6 months?')">
+          <span class="ai-starter-card-icon">🛒</span>
+          <div class="ai-starter-card-title">Average order value trend</div>
+          <div class="ai-starter-card-desc">AOV movement over the last 6 months</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="ai-messages-wrap" id="aiMessages"></div>
+
+    <!-- Input zone -->
+    <div class="ai-input-zone">
+      <div class="ai-quick-pills" id="aiQuickPills">
+        <button class="ai-pill" onclick="sendMsg('Show me revenue by product category this month.')">Revenue by category</button>
+        <button class="ai-pill" onclick="sendMsg('Which products had the most orders this week?')">Top ordered products</button>
+        <button class="ai-pill" onclick="sendMsg('How many new customers signed up this month?')">New customers</button>
+        <button class="ai-pill" onclick="sendMsg('What is the repeat purchase rate this quarter?')">Repeat purchase rate</button>
+        <button class="ai-pill" onclick="sendMsg('Which regions have the highest order volume this month?')">Top regions</button>
+      </div>
+      <div class="ai-input-box">
+        <textarea id="aiTextarea" class="ai-textarea" rows="3"
+          placeholder="Ask anything about your business — sales, customers, products, trends, forecasts…"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <div class="ai-input-actions">
+          <button class="ai-attach-btn" title="Attach context"><i class="fas fa-paperclip"></i></button>
+          <button class="ai-send-btn" id="aiSendBtn" onclick="sendFromInput()" aria-label="Send">
+            <i class="fas fa-paper-plane" style="font-size:13px;margin-left:1px;"></i>
+          </button>
+        </div>
+      </div>
+      <div class="ai-input-footer">
+        <div class="ai-input-hint">Press <span class="ai-kbd">Enter</span> to send &nbsp;·&nbsp; <span class="ai-kbd">Shift+Enter</span> for new line</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);"><i class="fas fa-lock" style="font-size:9px;"></i> Responses based on your scan data only</div>
+      </div>
+    </div>
+
+  </div><!-- /chat area -->
+  </main>
+</div><!-- /ts-shell -->
+
+<!-- DEMO MODAL -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">You're currently in <strong>Demo Mode</strong>. Connect your real database to unlock live AI business insights.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai"><i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+
+
+<script>
+function toggleDbDropdown() {
+  const dd = document.getElementById("thorDbDropdown");
+  dd.classList.toggle("open");
+}
+document.addEventListener("click", function(e) {
+  const dd = document.getElementById("thorDbDropdown");
+  if (dd && !dd.contains(e.target)) dd.classList.remove("open");
+});
+
+/* ══════════════════════════════════════════════════════════
+   BUSINESS RESPONSE LIBRARY
+═══════════════════════════════════════════════════════════ */
+const RESPONSES = {
+
+  top_products: `Here are your <strong>top 10 best-selling products this month</strong> by units sold:<br><br>
+<strong>🏆 By Units Sold</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Product</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Units</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Revenue</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Wireless Noise-Cancelling Headphones</td><td style="text-align:right;font-weight:600;">1,842</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$276,300</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">USB-C Hub 7-in-1</td><td style="text-align:right;font-weight:600;">1,430</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$100,100</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Ergonomic Office Chair</td><td style="text-align:right;font-weight:600;">987</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$394,800</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Smart Watch Series 5</td><td style="text-align:right;font-weight:600;">921</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$276,300</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Portable Standing Desk</td><td style="text-align:right;font-weight:600;">744</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$185,256</td></tr>
+</table>
+<strong>💡 Insight:</strong> Headphones lead on volume but the Ergonomic Chair has the highest revenue per unit ($400 avg). Electronics account for 58% of total units but Furniture drives 41% of revenue. Consider bundling the Chair + Headphones — they frequently appear together in the same customer's order history.`,
+
+  revenue_comparison: `<strong>Revenue Comparison — This Month vs. Prior Periods</strong><br><br>
+<strong>📊 February 2026</strong><br>
+Total Revenue: <strong style="color:#2D6A4F;font-size:1.05rem;">$2,412,340</strong> &nbsp;·&nbsp; Orders: <strong>8,341</strong> &nbsp;·&nbsp; AOV: <strong>$289</strong><br><br>
+<strong>vs. January 2026 (Month-over-Month)</strong><br>
+Revenue: $2,153,200 → $2,412,340 &nbsp;<strong style="color:#2D6A4F;">↑ +12.0%</strong><br>
+Orders: 7,812 → 8,341 &nbsp;<strong style="color:#2D6A4F;">↑ +6.8%</strong><br>
+AOV: $276 → $289 &nbsp;<strong style="color:#2D6A4F;">↑ +4.7%</strong><br><br>
+<strong>vs. February 2025 (Year-over-Year)</strong><br>
+Revenue: $1,840,100 → $2,412,340 &nbsp;<strong style="color:#2D6A4F;">↑ +31.1%</strong><br>
+Orders: 6,200 → 8,341 &nbsp;<strong style="color:#2D6A4F;">↑ +34.5%</strong><br>
+AOV: $297 → $289 &nbsp;<strong style="color:var(--crit);">↓ -2.7%</strong><br><br>
+<strong>💡 Insight:</strong> Strong MoM and YoY revenue growth, but Average Order Value is slightly down year-over-year — worth monitoring. The revenue increase is volume-driven, not price-driven. Electronics and Furniture are the two categories driving the YoY lift.`,
+
+  churn_risk: `<strong>Customers at Churn Risk — No Order in 60+ Days</strong><br><br>
+<strong>⚠️ Summary:</strong> <strong style="color:var(--crit);">1,284 customers</strong> have not placed an order in 60+ days and were active in the prior 90 days.<br><br>
+<strong>Segment breakdown:</strong><br>
+• <strong style="color:var(--crit);">90+ days lapsed</strong>: 612 customers (avg LTV $840) — high churn probability<br>
+• <strong style="color:var(--high);">60–89 days lapsed</strong>: 672 customers (avg LTV $610) — moderate risk, good re-engagement window<br><br>
+<strong>Top 5 at-risk accounts by historical spend:</strong><br>
+1. Apex Solutions Inc. — Last order 94 days ago · LTV $12,400<br>
+2. Meridian Group — Last order 87 days ago · LTV $9,870<br>
+3. NovaTech Partners — Last order 76 days ago · LTV $8,200<br>
+4. Cascade Retail LLC — Last order 91 days ago · LTV $7,650<br>
+5. Summit Enterprises — Last order 83 days ago · LTV $6,900<br><br>
+<strong>💡 Recommendation:</strong> The 60–89 day segment represents a $410K reactivation opportunity. A targeted win-back campaign (discount or free shipping) typically recovers 18–22% of lapsed customers at this stage.`,
+
+  top_customers: `<strong>Top 10 Customers by Total Spend — Q1 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">#</th><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Customer</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Q1 Spend</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Orders</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">AOV</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">1</td><td style="padding:5px 0;font-weight:600;">GlobalTech Corp</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$84,200</td><td style="text-align:right;">28</td><td style="text-align:right;">$3,007</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">2</td><td style="padding:5px 0;font-weight:600;">Apex Solutions Inc.</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$61,340</td><td style="text-align:right;">19</td><td style="text-align:right;">$3,228</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">3</td><td style="padding:5px 0;font-weight:600;">Pinnacle Retail Group</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$53,900</td><td style="text-align:right;">34</td><td style="text-align:right;">$1,585</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">4</td><td style="padding:5px 0;font-weight:600;">Meridian Group</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$48,120</td><td style="text-align:right;">16</td><td style="text-align:right;">$3,008</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">5</td><td style="padding:5px 0;font-weight:600;">Horizon Digital</td><td style="text-align:right;color:#2D6A4F;font-weight:600;">$41,670</td><td style="text-align:right;">22</td><td style="text-align:right;">$1,894</td></tr>
+</table>
+<strong>💡 Insight:</strong> Your top 10 customers represent 38% of Q1 revenue — healthy concentration. GlobalTech's AOV dropped 11% vs Q4 2025; worth a check-in. Pinnacle Retail has the highest order frequency (34 orders) and may be a candidate for a volume discount program.`,
+
+  order_trends: `<strong>Order Volume Trend — Last 90 Days</strong><br><br>
+<strong>Monthly summary:</strong><br>
+• December 2025: 7,102 orders · $1,980,000 revenue<br>
+• January 2026: 7,812 orders · $2,153,200 revenue &nbsp;<strong style="color:#2D6A4F;">↑ +10%</strong><br>
+• February 2026 (MTD): 8,341 orders · $2,412,340 revenue &nbsp;<strong style="color:#2D6A4F;">↑ +7%</strong><br><br>
+<strong>📅 Notable patterns detected:</strong><br>
+• <strong>Week of Jan 6–12:</strong> Spike of +34% above weekly baseline — correlated with post-holiday promotions<br>
+• <strong>Week of Jan 27–Feb 2:</strong> Dip of −18% — likely Super Bowl weekend, historically low for B2B<br>
+• <strong>Weekend orders</strong>: 22% of volume (up from 14% a year ago) — consumer segment growing<br><br>
+<strong>Fulfillment metrics:</strong><br>
+Average time to ship: <strong>1.4 days</strong> &nbsp;·&nbsp; On-time delivery rate: <strong style="color:#2D6A4F;">94.2%</strong> &nbsp;·&nbsp; Return rate: <strong>3.1%</strong><br><br>
+<strong>💡 Insight:</strong> Growth trend is consistent and healthy. The post-holiday promotion in Jan was your most effective demand driver this quarter — consider replicating it in late March ahead of Q2.`,
+
+  categories: `<strong>Revenue by Product Category — February 2026 MTD</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Category</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Revenue</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Share</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">vs. Jan</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Electronics</td><td style="text-align:right;font-weight:600;">$842,000</td><td style="text-align:right;">35%</td><td style="text-align:right;color:#2D6A4F;">↑ +14%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Furniture & Office</td><td style="text-align:right;font-weight:600;">$626,000</td><td style="text-align:right;">26%</td><td style="text-align:right;color:#2D6A4F;">↑ +18%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Software & SaaS</td><td style="text-align:right;font-weight:600;">$482,000</td><td style="text-align:right;">20%</td><td style="text-align:right;color:#2D6A4F;">↑ +8%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Accessories</td><td style="text-align:right;font-weight:600;">$289,000</td><td style="text-align:right;">12%</td><td style="text-align:right;color:var(--crit);">↓ −3%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Services</td><td style="text-align:right;font-weight:600;">$173,000</td><td style="text-align:right;">7%</td><td style="text-align:right;color:#2D6A4F;">↑ +22%</td></tr>
+</table>
+<strong>💡 Insight:</strong> Furniture & Office (+18%) and Services (+22%) are outpacing Electronics growth. Services revenue is small but accelerating — it has the highest gross margin in the portfolio. Accessories is the only declining category; the drop correlates with a competitor price reduction launched Jan 15.`,
+
+  new_customers: `<strong>New Customer Acquisition — February 2026 MTD</strong><br><br>
+<strong>📊 This month:</strong> <strong style="color:#2D6A4F;font-size:1.05rem;">642 new customers</strong> acquired (vs. 571 in January, <strong>↑ +12.4%</strong>)<br><br>
+<strong>Acquisition breakdown:</strong><br>
+• Organic / Direct: 241 (38%) — strongest channel<br>
+• Paid Search: 167 (26%)<br>
+• Partner / Referral: 134 (21%) — fastest growing (+34% MoM)<br>
+• Email Campaign: 100 (16%)<br><br>
+<strong>First-order metrics:</strong><br>
+Average first order value: <strong>$218</strong> &nbsp;·&nbsp; Same-week repeat: <strong>8.4%</strong><br><br>
+<strong>30-day retention of Jan cohort:</strong> <strong style="color:#2D6A4F;">41%</strong> placed a second order within 30 days of their first (industry avg: 32%)<br><br>
+<strong>💡 Insight:</strong> Partner/referral is your fastest-growing acquisition channel at the lowest CAC. Consider increasing referral program incentives — each referred customer has 22% higher 6-month LTV than paid search customers based on the last 3 cohorts.`,
+
+  repeat_purchase: `<strong>Repeat Purchase Rate — Q1 2026</strong><br><br>
+<strong>Overall repeat rate: <span style="color:#2D6A4F;">68%</span></strong> of customers who ordered in Q4 2025 placed at least one order in Q1 2026.<br><br>
+<strong>By segment:</strong><br>
+• Enterprise accounts (>$5K annual spend): <strong style="color:#2D6A4F;">91%</strong> repeat rate<br>
+• Mid-market ($1K–$5K annual spend): <strong style="color:#2D6A4F;">74%</strong> repeat rate<br>
+• SMB / Consumer (<$1K annual spend): <strong style="color:var(--med);">51%</strong> repeat rate — below target<br><br>
+<strong>Average purchase frequency:</strong><br>
+Overall: 3.2 orders/customer/quarter &nbsp;·&nbsp; Enterprise: 5.8 &nbsp;·&nbsp; SMB: 1.7<br><br>
+<strong>💡 Insight:</strong> SMB repeat rate (51%) is the biggest opportunity. These customers are price-sensitive — the top reason for non-repeat cited in post-purchase surveys is "didn't see a compelling reason to return." A loyalty program or reorder reminder email at day 45 could move this to 62%+, adding ~$280K in Q2 revenue.`,
+
+  regions: `<strong>Revenue by Region — February 2026 MTD</strong><br><br>
+<strong>Top 5 states by revenue:</strong><br>
+1. <strong>Texas</strong> — $412,000 (17%) &nbsp;<strong style="color:#2D6A4F;">↑ +19%</strong> QoQ<br>
+2. <strong>California</strong> — $386,000 (16%) &nbsp;<strong style="color:#2D6A4F;">↑ +8%</strong> QoQ<br>
+3. <strong>New York</strong> — $291,000 (12%) &nbsp;<strong style="color:#2D6A4F;">↑ +5%</strong> QoQ<br>
+4. <strong>Florida</strong> — $218,000 (9%) &nbsp;<strong style="color:#2D6A4F;">↑ +24%</strong> QoQ — fastest growing<br>
+5. <strong>Illinois</strong> — $174,000 (7%) &nbsp;<strong style="color:var(--crit);">↓ −6%</strong> QoQ<br><br>
+<strong>International (12% of revenue):</strong><br>
+Canada: $142,000 &nbsp;·&nbsp; UK: $98,000 &nbsp;·&nbsp; Australia: $44,000<br><br>
+<strong>💡 Insight:</strong> Florida is growing fastest (+24%) driven by a cluster of new mid-market accounts in Miami and Tampa. Illinois is the only declining region — 3 enterprise accounts there have gone silent. Worth a targeted outreach. Texas is your #1 market and still accelerating.`,
+
+  forecast: `<strong>Revenue Forecast — March 2026</strong><br><br>
+Based on the trailing 6-month trend, seasonality patterns, and current pipeline:<br><br>
+<strong>📈 Projected March Revenue: <span style="color:#2D6A4F;">$2.58M – $2.71M</span></strong><br>
+<em>Midpoint: $2.64M (+9% vs February)</em><br><br>
+<strong>Assumptions:</strong><br>
+• Order volume growth continues at +7% MoM trajectory<br>
+• AOV holds at ~$289 (no major pricing changes)<br>
+• Florida and Texas expansion accounts contribute +$120K incremental<br>
+• Seasonal uplift from Q1-end purchasing cycles (enterprise budget flush)<br><br>
+<strong>Risk factors that could miss the forecast:</strong><br>
+• 1,284 lapsed customers not re-engaged: potential −$180K drag<br>
+• Accessories category decline continues: −$30K exposure<br>
+• Illinois enterprise churn: −$45K if not recovered<br><br>
+<strong>💡 To hit the high end ($2.71M):</strong> Focus win-back campaign on the 60–89 day lapsed segment and close at least 2 of the 3 silent Illinois accounts.`,
+
+  aov_trend: `<strong>Average Order Value (AOV) Trend — Last 6 Months</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Month</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">AOV</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Orders</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Change</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Sep 2025</td><td style="text-align:right;">$312</td><td style="text-align:right;">6,100</td><td style="text-align:right;color:var(--text-muted);">—</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Oct 2025</td><td style="text-align:right;">$308</td><td style="text-align:right;">6,450</td><td style="text-align:right;color:var(--crit);">↓ −1.3%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Nov 2025</td><td style="text-align:right;">$341</td><td style="text-align:right;">7,820</td><td style="text-align:right;color:#2D6A4F;">↑ +10.7%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Dec 2025</td><td style="text-align:right;">$279</td><td style="text-align:right;">7,102</td><td style="text-align:right;color:var(--crit);">↓ −18.2%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Jan 2026</td><td style="text-align:right;">$276</td><td style="text-align:right;">7,812</td><td style="text-align:right;color:var(--crit);">↓ −1.1%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Feb 2026</td><td style="text-align:right;">$289</td><td style="text-align:right;">8,341</td><td style="text-align:right;color:#2D6A4F;">↑ +4.7%</td></tr>
+</table>
+<strong>💡 Insight:</strong> November spike (+10.7%) driven by Black Friday / Cyber Monday bundles. December AOV dropped as volume surged with lower-value gift orders. The trend since January is recovering. To sustain AOV improvement: promote product bundles and cross-sell Electronics + Accessories at checkout — customers who buy both spend 34% more per order on average.`,
+
+  inventory: `<strong>Inventory & Fulfillment Alerts — Last 30 Days</strong><br><br>
+<strong>🔴 Low stock (under 2 weeks of supply at current run rate):</strong><br>
+• Wireless Noise-Cancelling Headphones — 142 units left (6 days supply) — <strong>reorder urgent</strong><br>
+• USB-C Hub 7-in-1 — 380 units (8 days supply)<br>
+• Smart Watch Series 5 — 201 units (7 days supply)<br><br>
+<strong>🟠 Fulfillment delays (average ship time > 3 days):</strong><br>
+• Ergonomic Office Chair — avg 4.8 days to ship (supplier backlog in TX warehouse)<br>
+• Portable Standing Desk — avg 3.9 days (custom color orders backing up)<br><br>
+<strong>✅ Well-stocked (>60 days supply):</strong><br>
+Accessories, Software licenses, Service contracts<br><br>
+<strong>💡 Recommendation:</strong> Headphones are your #1 best-seller and critically low. At the current sales pace, stock runs out in 6 days. Expedite reorder immediately. The Chair delay is affecting customer satisfaction scores — 14 support tickets cite "late delivery" for Chair orders this month.`,
+};
+
+function getResponse(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('top') && (m.includes('product') || m.includes('sell') || m.includes('popular') || m.includes('best'))) return RESPONSES.top_products;
+  if (m.includes('revenue') && (m.includes('compare') || m.includes('month') || m.includes('vs') || m.includes('last') || m.includes('year'))) return RESPONSES.revenue_comparison;
+  if (m.includes('churn') || m.includes('lapsed') || m.includes('at risk') || m.includes('60 day') || m.includes('inactive') || m.includes('reactivat')) return RESPONSES.churn_risk;
+  if (m.includes('top customer') || (m.includes('customer') && m.includes('spend')) || m.includes('highest value') || m.includes('best customer')) return RESPONSES.top_customers;
+  if (m.includes('order trend') || m.includes('order volume') || m.includes('fulfillment') || m.includes('90 day')) return RESPONSES.order_trends;
+  if (m.includes('categor') || m.includes('breakdown') || m.includes('by category')) return RESPONSES.categories;
+  if (m.includes('new customer') || m.includes('acquisition') || m.includes('sign') || m.includes('joined')) return RESPONSES.new_customers;
+  if (m.includes('repeat') || m.includes('retention') || m.includes('loyalty') || m.includes('returning')) return RESPONSES.repeat_purchase;
+  if (m.includes('region') || m.includes('geography') || m.includes('state') || m.includes('location') || m.includes('where')) return RESPONSES.regions;
+  if (m.includes('forecast') || m.includes('project') || m.includes('predict') || m.includes('next month') || m.includes('march')) return RESPONSES.forecast;
+  if (m.includes('aov') || m.includes('average order') || m.includes('order value') || m.includes('ticket size')) return RESPONSES.aov_trend;
+  if (m.includes('inventory') || m.includes('stock') || m.includes('supply') || m.includes('delay') || m.includes('fulfil')) return RESPONSES.inventory;
+  if (m.includes('revenue') || m.includes('sales') || m.includes('this month')) return RESPONSES.revenue_comparison;
+  if (m.includes('product') || m.includes('sku') || m.includes('item')) return RESPONSES.top_products;
+  if (m.includes('customer') || m.includes('buyer') || m.includes('account')) return RESPONSES.top_customers;
+  return `I've looked at your Shopping DB data for that question.<br><br>
+Based on February 2026 data — <strong>$2.4M revenue, 8,341 orders, 73% retention rate</strong> — here are the most relevant insights I can surface:<br><br>
+• <strong>Revenue growth</strong> is healthy at +12% MoM, driven by Electronics and Furniture<br>
+• <strong>Biggest opportunity</strong>: 1,284 lapsed customers represent ~$780K in recoverable annual revenue with a targeted win-back campaign<br>
+• <strong>Fastest growth</strong>: Florida region (+24% QoQ) and Services category (+22% MoM) — both worth doubling down on<br>
+• <strong>Immediate risk</strong>: Headphone inventory runs out in 6 days at current sales pace<br><br>
+Would you like me to dig deeper into any of these areas, or is there a specific metric, product, customer segment, or time period you'd like me to analyze?`;
+}
+
+/* ══════════════════════════════════════════════════════════
+   UI LOGIC (identical structure to ai-assistant)
+═══════════════════════════════════════════════════════════ */
+let messageCount = 0;
+
+function getNow() {
+  const d = new Date();
+  return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+function appendMessage(role, html) {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-msg-row ' + role;
+
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.innerHTML = role === 'bot' ? '<i class="fas fa-chart-bar"></i>' : 'IS';
+
+  const content = document.createElement('div');
+  content.className = 'ai-msg-content';
+
+  const sender = document.createElement('div');
+  sender.className = 'ai-msg-sender';
+  sender.textContent = role === 'bot' ? 'Thor AI' : 'Isaac Shi';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-msg-bubble';
+  bubble.innerHTML = html;
+
+  const time = document.createElement('div');
+  time.className = 'ai-msg-time';
+  time.textContent = getNow();
+
+  content.appendChild(sender);
+  content.appendChild(bubble);
+  content.appendChild(time);
+  row.appendChild(avatar);
+  row.appendChild(content);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+  return row;
+}
+
+function showTyping() {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-typing-row';
+  row.id = 'typingIndicator';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.style.background = 'linear-gradient(135deg,#2D6A4F,#40916C)';
+  avatar.style.color = '#fff';
+  avatar.innerHTML = '<i class="fas fa-chart-bar"></i>';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-typing-bubble';
+  bubble.innerHTML = '<span></span><span></span><span></span>';
+
+  row.appendChild(avatar);
+  row.appendChild(bubble);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingIndicator');
+  if (t) t.remove();
+}
+
+function activateChatArea() {
+  if (messageCount === 0) {
+    document.getElementById('aiWelcome').classList.add('hidden');
+    document.getElementById('aiMessages').classList.add('visible');
+  }
+}
+
+function sendMsg(text) {
+  activateChatArea();
+  document.getElementById('aiQuickPills').style.display = 'none';
+  appendMessage('user', text);
+  messageCount++;
+  document.getElementById('aiSendBtn').disabled = true;
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    appendMessage('bot', getResponse(text));
+    document.getElementById('aiSendBtn').disabled = false;
+    document.getElementById('aiTextarea').focus();
+  }, 900 + Math.random() * 800);
+}
+
+function sendFromInput() {
+  const ta = document.getElementById('aiTextarea');
+  const val = ta.value.trim();
+  if (!val) return;
+  ta.value = '';
+  ta.style.height = '';
+  sendMsg(val);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFromInput(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function setTopic(btn, msg) {
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  sendMsg(msg);
+}
+
+function askAbout(msg) {
+  sendMsg(msg);
+  document.getElementById('aiTextarea').focus();
+}
+
+function clearChat() {
+  document.getElementById('aiMessages').innerHTML = '';
+  document.getElementById('aiMessages').classList.remove('visible');
+  document.getElementById('aiWelcome').classList.remove('hidden');
+  document.getElementById('aiQuickPills').style.display = 'flex';
+  messageCount = 0;
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('topic-revenue').classList.add('active');
+}
+
+// Focus textarea on load
+window.addEventListener('load', () => {
+  document.getElementById('aiTextarea').focus();
+});
+
+/* ══════════════════════════════════════════════════════════
+   SIDEBAR TOPIC — click nav link → activate + send message
+═══════════════════════════════════════════════════════════ */
+function sidebarTopic(e, topicId, msg) {
+  e.preventDefault();
+  // Update active state on sidebar nav links
+  document.querySelectorAll('.ts-nav .ts-nav-link').forEach(l => {
+    if (l.href && l.href.includes('#')) l.classList.remove('active');
+  });
+  e.currentTarget.classList.add('active');
+  sendMsg(msg);
+}
+
+/* ══════════════════════════════════════════════════════════
+   SIDEBAR TOGGLE (mobile)
+═══════════════════════════════════════════════════════════ */
+function toggleSidebar() {
+  var sb = document.querySelector('.ts-sidebar');
+  var ov = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb = document.querySelector('.ts-sidebar');
+  var ov = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if (btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* ══════════════════════════════════════════════════════════
+   USER PILL
+═══════════════════════════════════════════════════════════ */
+function toggleUserPill(e) {
+  e.stopPropagation();
+  const p = document.getElementById('userPopup');
+  p.classList.toggle('open');
+}
+document.addEventListener('click', () => {
+  const p = document.getElementById('userPopup');
+  if (p) p.classList.remove('open');
+});
+
+/* ══════════════════════════════════════════════════════════
+   DEMO MODAL
+═══════════════════════════════════════════════════════════ */
+function openDemoModal()  { document.getElementById('demoModalOverlay').classList.add('open'); document.body.style.overflow='hidden'; }
+function closeDemoModal() { document.getElementById('demoModalOverlay').classList.remove('open'); document.body.style.overflow=''; }
+function closeDemoModalOnBg(e) { if (e.target===document.getElementById('demoModalOverlay')) closeDemoModal(); }
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeDemoModal(); });
+</script>
+</body>
+</html>

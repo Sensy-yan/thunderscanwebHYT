@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Connect Database — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    @media (max-width: 480px) {
+      .ob-connect-title { font-size: 1.25rem !important; }
+      .ob-connect-card { padding: 20px 16px !important; }
+      .ob-security-footer { gap: 12px !important; flex-wrap: wrap; justify-content: center; }
+    }
+  </style>
+</head>
+<body style="background:var(--bg);display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px;">
+<div style="width:100%;max-width:680px;padding:0;">
+
+  <!-- Progress -->
+  <div class="ob-progress-strip" style="display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:32px;overflow-x:auto;padding-bottom:4px;">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div style="width:34px;height:34px;border-radius:50%;background:var(--ok);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;"><i class="fas fa-check"></i></div>
+      <div style="font-size:0.68rem;font-weight:600;color:var(--ok);">Account</div></div>
+    <div class="ob-step-line" style="height:2px;width:60px;background:var(--ok);margin-bottom:18px;flex-shrink:0;"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div style="width:34px;height:34px;border-radius:50%;background:var(--ok);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;"><i class="fas fa-check"></i></div>
+      <div style="font-size:0.68rem;font-weight:600;color:var(--ok);">Welcome</div></div>
+    <div class="ob-step-line" style="height:2px;width:60px;background:linear-gradient(90deg,var(--ok),var(--blue));margin-bottom:18px;flex-shrink:0;"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div style="width:34px;height:34px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;box-shadow:var(--shadow-blue);">3</div>
+      <div style="font-size:0.68rem;font-weight:600;color:var(--blue);">Connect DB</div></div>
+    <div class="ob-step-line" style="height:2px;width:60px;background:var(--border);margin-bottom:18px;flex-shrink:0;"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div style="width:34px;height:34px;border-radius:50%;background:var(--bg-3);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px;font-weight:700;">4</div>
+      <div style="font-size:0.68rem;color:var(--text-muted);">First Scan</div>
+      </div></div>
+
+
+  <div style="margin-bottom:6px;text-align:center;">
+    <h2 class="ob-connect-title" style="font-size:1.5rem;font-weight:800;color:var(--navy);letter-spacing:-0.02em;margin-bottom:6px;">Connect your database</h2>
+    <p style="font-size:0.83rem;color:var(--text-tertiary);">All credentials are AES-256 encrypted and used read-only. ThunderScan never writes to your database.</p>
+  </div>
+
+  <div class="ts-card ob-card ob-connect-card" style="margin-top:20px;padding:28px 32px;">
+    <!-- DB Type selector -->
+    <div class="ts-field">
+      <label class="ts-label">Database Type</label>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px;" class="ob-db-grid"">
+        <label style="cursor:pointer;">
+          <input type="radio" name="dbtype" value="pg" checked style="display:none;" />
+          <div class="db-type-card" style="border:2px solid var(--blue);background:var(--blue-05);border-radius:var(--r);padding:12px;text-align:center;transition:var(--t);">
+            <div style="font-size:20px;margin-bottom:4px;">🐘</div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--blue);">PostgreSQL</div></div>
+        </label>
+        <label style="cursor:pointer;">
+          <input type="radio" name="dbtype" value="mysql" style="display:none;" />
+          <div class="db-type-card" style="border:1.5px solid var(--border);border-radius:var(--r);padding:12px;text-align:center;transition:var(--t);">
+            <div style="font-size:20px;margin-bottom:4px;">🐬</div>
+            <div style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);">MySQL</div></div>
+        </label>
+        <label style="cursor:pointer;">
+          <input type="radio" name="dbtype" value="mssql" style="display:none;" />
+          <div class="db-type-card" style="border:1.5px solid var(--border);border-radius:var(--r);padding:12px;text-align:center;transition:var(--t);">
+            <div style="font-size:20px;margin-bottom:4px;">🟦</div>
+            <div style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);">SQL Server</div></div>
+        </label>
+        <label style="cursor:pointer;">
+          <input type="radio" name="dbtype" value="oracle" style="display:none;" />
+          <div class="db-type-card" style="border:1.5px solid var(--border);border-radius:var(--r);padding:12px;text-align:center;transition:var(--t);">
+            <div style="font-size:20px;margin-bottom:4px;">🔴</div>
+            <div style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);">Oracle</div></div>
+        </label>
+        <label style="cursor:pointer;">
+          <input type="radio" name="dbtype" value="aurora" style="display:none;" />
+          <div class="db-type-card" style="border:1.5px solid var(--border);border-radius:var(--r);padding:12px;text-align:center;transition:var(--t);">
+            <div style="font-size:20px;margin-bottom:4px;">☁️</div>
+            <div style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);">Aurora</div></div>
+        </label>
+        <label style="cursor:pointer;">
+          <input type="radio" name="dbtype" value="other" style="display:none;" />
+          <div class="db-type-card" style="border:1.5px solid var(--border);border-radius:var(--r);padding:12px;text-align:center;transition:var(--t);">
+            <div style="font-size:20px;margin-bottom:4px;">⚙️</div>
+            <div style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);">Other</div></div>
+        </label></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;" class="ob-form-2col"">
+      <div class="ts-field">
+        <label class="ts-label">Host / IP Address</label>
+        <div class="ts-input-wrap">
+          <i class="fas fa-server ts-input-icon"></i>
+          <input class="ts-input" type="text" placeholder="db.production.acme.com" value="prod-db.goldensection.vc"/></div>
+      </div>
+      <div class="ts-field">
+        <label class="ts-label">Port</label>
+        <input class="ts-input" type="number" placeholder="5432" value="5432"/></div>
+    </div>
+
+    <div class="ts-field">
+      <label class="ts-label">Database Name</label>
+      <div class="ts-input-wrap">
+        <i class="fas fa-database ts-input-icon"></i>
+        <input class="ts-input" type="text" placeholder="production_db" value="portfolio_analytics"/></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;" class="ob-form-2col"">
+      <div class="ts-field">
+        <label class="ts-label">Username <span style="font-size:0.68rem;color:var(--text-muted);font-weight:400;">(read-only recommended)</span></label>
+        <div class="ts-input-wrap">
+          <i class="fas fa-user ts-input-icon"></i>
+          <input class="ts-input" type="text" placeholder="thunderscan_reader" value="ts_readonly"/></div>
+      </div>
+      <div class="ts-field">
+        <label class="ts-label">Password</label>
+        <div class="ts-input-wrap">
+          <i class="fas fa-key ts-input-icon"></i>
+          <input class="ts-input" type="password" placeholder="••••••••••••" value="••••••••••••"/></div>
+      </div></div>
+
+
+    <!-- SSL toggle -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--bg);border:1px solid var(--border-2);border-radius:var(--r);margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <i class="fas fa-lock" style="color:var(--ok);font-size:13px;"></i>
+        <div>
+          <div style="font-size:0.82rem;font-weight:600;color:var(--navy);">SSL/TLS Encryption</div>
+          <div style="font-size:0.72rem;color:var(--text-tertiary);">Encrypt the connection in transit</div>
+      </div></div>
+
+      <label style="position:relative;display:inline-block;width:42px;height:22px;cursor:pointer;">
+        <input type="checkbox" checked style="opacity:0;width:0;height:0;" id="sslToggle"/>
+        <span style="position:absolute;inset:0;background:var(--ok);border-radius:22px;transition:var(--t);"></span>
+        <span style="position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:var(--t);transform:translateX(20px);"></span>
+      </label></div>
+
+    <!-- Connection name -->
+    <div class="ts-field">
+      <label class="ts-label">Connection Label <span style="font-size:0.68rem;color:var(--text-muted);font-weight:400;">(optional, helps identify it later)</span></label>
+      <div class="ts-input-wrap">
+        <i class="fas fa-tag ts-input-icon"></i>
+        <input class="ts-input" type="text" placeholder="Production DB" value="Production DB"/></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Actions -->
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <button class="btn3 btn3-ghost" onclick="testConn()" id="testBtn">
+        <i class="fas fa-plug"></i> Test Connection
+      </button>
+      <div id="connStatus" style="display:none;align-items:center;gap:6px;font-size:0.78rem;color:var(--ok);">
+        <i class="fas fa-circle-check"></i> Connected · 42ms latency</div>
+      <div style="flex:1;"></div>
+      <a href="onboarding-welcome" class="btn3 btn3-ghost">Back</a>
+      <a href="scan-configure" class="btn3 btn3-blue">Save & Continue <i class="fas fa-arrow-right"></i></a></div>
+  </div>
+
+  <!-- Security footer -->
+  <div class="ob-security-footer" style="display:flex;justify-content:center;gap:24px;margin-top:16px;flex-wrap:wrap;">
+    <span style="font-size:0.72rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;"><i class="fas fa-eye-slash"></i> Read-only access</span>
+    <span style="font-size:0.72rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;"><i class="fas fa-lock"></i> AES-256 encrypted</span>
+    <span style="font-size:0.72rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;"><i class="fas fa-shield-alt"></i> Zero data extraction</span>
+  </div>
+</div>
+
+<script>
+function testConn() {
+  const btn = document.getElementById('testBtn');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
+  btn.disabled = true;
+  setTimeout(() => {
+    btn.innerHTML = '<i class="fas fa-plug"></i> Test Connection';
+    btn.disabled = false;
+    const s = document.getElementById('connStatus');
+    s.style.display = 'flex';
+  }, 1800);
+}
+</script>
+
+<script>
+/* ── MOBILE SIDEBAR TOGGLE ── */
+function toggleSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if(btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+// Close sidebar on nav-link click (mobile)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.ts-nav-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+</script>
+</body>
+</html>

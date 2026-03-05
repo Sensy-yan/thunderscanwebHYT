@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ERD View — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <script src="sidebar.js" defer></script>
+
+<style>
+/* ERD mobile */
+.erd-layout { display:grid; grid-template-columns:1fr 300px; gap:14px; align-items:start; overflow-x:hidden; max-width:100%; }
+.erd-btn-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+@media(max-width:900px){
+  .erd-layout { grid-template-columns:1fr 240px; }
+}
+@media(max-width:768px){
+  .erd-layout { grid-template-columns:1fr; overflow-x:hidden; }
+  .erd-sidebar-panel { display:none; } /* hide table-list panel; accessible via drawer */
+  .erd-btn-row{ grid-template-columns:1fr 1fr; }
+  /* erd canvas: full width, fixed height */
+  #erdCanvas { height:70vw !important; min-height:400px; }
+}
+</style>
+</head>
+<body>
+<div class="ts-shell">
+  <!-- MOBILE SIDEBAR OVERLAY -->
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="ts-sidebar">
+    <!-- Logo -->
+    <div class="ts-logo-block">
+      <a href="dashboard" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;"><div class="ts-logo-icon"><i class="fas fa-bolt"></i></div>
+      <div><div class="ts-logo-name">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div></a></div>
+    <!-- ══ THUNDERSCAN NAV ══ -->
+    <nav class="ts-nav" id="mod-nav-ts">
+      <div class="ts-nav-section">Main</div>
+      <a href="dashboard" class="ts-nav-link"><span class="ico"><i class="fas fa-th-large"></i></span> Dashboard</a>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="scan-configure" class="ts-nav-link"><span class="ico"><i class="fas fa-bolt"></i></span> New Scan</a>
+      <a href="reports" class="ts-nav-link"><span class="ico"><i class="fas fa-chart-bar"></i></span> Reports</a>
+      <div class="ts-nav-section">Analysis</div>
+      <a href="erd" class="ts-nav-link"><span class="ico"><i class="fas fa-project-diagram"></i></span> ERD View</a>
+      <a href="normalization" class="ts-nav-link"><span class="ico"><i class="fas fa-layer-group"></i></span> Normalization</a>
+      <a href="schema" class="ts-nav-link"><span class="ico"><i class="fas fa-sitemap"></i></span> Schema Quality</a>
+      <a href="security" class="ts-nav-link"><span class="ico"><i class="fas fa-shield-alt"></i></span> Security <span class="ts-nav-badge">3</span></a>
+      <a href="ai-readiness" class="ts-nav-link"><span class="ico"><i class="fas fa-robot"></i></span> AI Readiness</a>
+      <div class="ts-nav-section">AI Assistant</div>
+      <a href="ai-assistant" class="ts-nav-link" style="background:linear-gradient(135deg,rgba(27,108,168,0.12),rgba(45,140,196,0.08));border:1px solid rgba(27,108,168,0.18);"><span class="ico"><i class="fas fa-robot"></i></span> Ask AI <span class="ts-nav-badge blue">New</span></a>
+      <div class="ts-nav-section">Tools</div>
+      <a href="issues" class="ts-nav-link"><span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Issues <span class="ts-nav-badge">7</span></a>
+      <a href="history" class="ts-nav-link"><span class="ico"><i class="fas fa-history"></i></span> Scan History</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+
+    <div class="ts-sidebar-footer">
+      <!-- User popup (opens upward) -->
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div></div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="history" class="ts-user-pop-item"><i class="fas fa-history"></i> Scan History</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a></div>
+      <!-- User pill trigger -->
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i></div>
+    </div>
+  </aside>
+
+  <main class="ts-main">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="ts-breadcrumb">
+          <a href="dashboard">Dashboard</a><span class="sep"><i class="fas fa-chevron-right"></i></span>
+          <strong>ERD Visualization</strong></div>
+      </div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="You are viewing sample data in Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <div class="ts-db-pill"><div class="ts-db-dot"></div> Production DB</div>
+        <div class="ts-icon-btn notif"><i class="fas fa-bell"></i></div>
+        <!-- Module toggle -->
+        <div class="mod-toggle">
+          <a class="mod-btn active-ts" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn" href="thor-talk2db" style="text-decoration:none;">Thor</a>
+        </div>
+      </div></div>
+
+
+    <div class="ts-body">
+      <div class="ts-page-hd">
+        <div>
+          <h1 class="ts-page-title">ERD Visualization</h1>
+          <p class="ts-page-sub">248 tables · 312 relationships · <span class="chip chip-crit" style="font-size:0.7rem;">4 missing FK constraints</span> · <span class="chip chip-high" style="font-size:0.7rem;">2 circular deps</span></p></div>
+        <div class="ts-page-hd-r">
+          <button class="btn3 btn3-ghost btn3-sm" onclick="toggleOverlay()"><i class="fas fa-layer-group"></i> Risk Overlay</button>
+          <button class="btn3 btn3-ghost btn3-sm"><i class="fas fa-download"></i> Export SVG</button>
+          <button class="btn3 btn3-blue btn3-sm"><i class="fas fa-expand"></i> Fullscreen</button></div>
+      </div>
+
+      <div class="erd-layout">
+
+        <!-- ERD Canvas -->
+        <div>
+          <!-- Toolbar -->
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+            <div style="display:flex;gap:2px;background:var(--white);border:1px solid var(--border-2);border-radius:var(--r);padding:3px;">
+              <button class="ts-erd-ctrl-btn on" id="btnAll" onclick="filterView('all')">All Tables</button>
+              <button class="ts-erd-ctrl-btn" id="btnIssue" onclick="filterView('issues')">⚠ Issues Only</button>
+              <button class="ts-erd-ctrl-btn" id="btnPII" onclick="filterView('pii')">🔒 PII Tables</button></div>
+            <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
+              <button class="btn3 btn3-ghost btn3-sm" id="zoomOut" onclick="zoom(-0.1)"><i class="fas fa-minus"></i></button>
+              <span id="zoomLbl" style="font-size:0.78rem;font-weight:600;color:var(--navy);min-width:36px;text-align:center;">100%</span>
+              <button class="btn3 btn3-ghost btn3-sm" onclick="zoom(0.1)"><i class="fas fa-plus"></i></button>
+              <button class="btn3 btn3-ghost btn3-sm" onclick="resetZoom()"><i class="fas fa-compress-arrows-alt"></i></button></div>
+    </div>
+
+          <!-- Canvas area -->
+          <div class="ts-erd-wrap" style="height:780px;" id="erdWrap">
+            <!-- Controls bar -->
+            <div class="ts-erd-controls">
+              <button class="ts-erd-ctrl-btn on"><i class="fas fa-arrows-alt"></i> Pan</button>
+              <div style="width:1px;height:16px;background:var(--border);margin:0 2px;"></div>
+              <button class="ts-erd-ctrl-btn" id="snapBtn" onclick="this.classList.toggle('on')"><i class="fas fa-magnet"></i> Snap</button>
+              <button class="ts-erd-ctrl-btn" id="gridBtn" onclick="toggleGrid()"><i class="fas fa-border-all"></i> Grid</button>
+              <button class="ts-erd-ctrl-btn" id="autoBtn" onclick="this.classList.toggle('on')"><i class="fas fa-project-diagram"></i> Auto-layout</button></div>
+
+            <!-- SVG relationships layer -->
+            <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible;" id="erdSvg">
+              <defs>
+                <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                  <path d="M0,0 L0,7 L7,3.5 z" fill="#1B6CA8"/>
+                </marker>
+                <marker id="arrow-red" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                  <path d="M0,0 L0,7 L7,3.5 z" fill="#C41E3A"/>
+                </marker>
+                <marker id="arrow-dashed" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                  <path d="M0,0 L0,7 L7,3.5 z" fill="#1B6CA8"/>
+                </marker>
+              </defs>
+              <!-- Paths drawn by drawERDLines() on DOMContentLoaded -->
+            </svg>
+
+            <!-- Table nodes (absolutely positioned to simulate canvas) -->
+            <div id="erdCanvas" style="position:absolute;inset:0;overflow:hidden;" id="erdCanvas">
+
+              <!-- customers / users table -->
+              <div class="ts-erd-table-node" style="position:absolute;left:540px;top:80px;min-width:170px;cursor:pointer;" onclick="openDrawer('customers')" id="tbl-customers">
+                <div class="ts-erd-table-header">
+                  <span>customers</span>
+                  <span class="chip chip-ok" style="font-size:0.6rem;padding:1px 5px;">PII</span></div>
+                <div class="ts-erd-col"><span class="pk"><i class="fas fa-key"></i></span> id <span class="type">INT</span></div>
+                <div class="ts-erd-col">email <span class="type">VARCHAR</span></div>
+                <div class="ts-erd-col">full_name <span class="type">VARCHAR</span></div>
+                <div class="ts-erd-col">phone <span class="type">VARCHAR</span></div>
+                <div class="ts-erd-col" style="color:var(--text-muted);font-size:0.68rem;padding:3px 10px;">+4 more cols</div></div>
+
+              <!-- orders table -->
+              <div class="ts-erd-table-node critical" style="position:absolute;left:290px;top:140px;min-width:170px;cursor:pointer;" onclick="openDrawer('orders')" id="tbl-orders">
+                <div class="ts-erd-table-header" style="background:var(--crit);">
+                  <span>orders</span>
+                  <i class="fas fa-exclamation-triangle" style="font-size:10px;color:rgba(255,255,255,0.8);"></i></div>
+                <div class="ts-erd-col"><span class="pk"><i class="fas fa-key"></i></span> id <span class="type">INT</span></div>
+                <div class="ts-erd-col"><span class="fk"><i class="fas fa-link"></i></span> customer_id <span class="type">INT</span><span class="null" style="color:var(--crit);margin-left:4px;font-size:9px;">⚠</span></div>
+                <div class="ts-erd-col">total_amount <span class="type">DECIMAL</span></div>
+                <div class="ts-erd-col">status <span class="type">VARCHAR</span></div>
+                <div class="ts-erd-col" style="color:var(--text-muted);font-size:0.68rem;padding:3px 10px;">+5 more cols</div></div>
+
+              <!-- order_items table -->
+              <div class="ts-erd-table-node" style="position:absolute;left:60px;top:270px;min-width:170px;cursor:pointer;" onclick="openDrawer('order_items')">
+                <div class="ts-erd-table-header">
+                  <span>order_items</span>
+                  <i class="fas fa-exclamation-triangle" style="font-size:10px;color:var(--high);"></i></div>
+                <div class="ts-erd-col"><span class="pk"><i class="fas fa-key"></i></span> id <span class="type">INT</span></div>
+                <div class="ts-erd-col"><span class="fk"><i class="fas fa-link"></i></span> order_id <span class="type">INT</span></div>
+                <div class="ts-erd-col"><span class="fk"><i class="fas fa-link"></i></span> product_id <span class="type">INT</span></div>
+                <div class="ts-erd-col">quantity <span class="type">INT</span></div>
+                <div class="ts-erd-col">unit_price <span class="type">DECIMAL</span></div></div>
+
+              <!-- products table -->
+              <div class="ts-erd-table-node" style="position:absolute;left:80px;top:480px;min-width:170px;cursor:pointer;" onclick="openDrawer('products')">
+                <div class="ts-erd-table-header"><span>products</span></div>
+                <div class="ts-erd-col"><span class="pk"><i class="fas fa-key"></i></span> id <span class="type">INT</span></div>
+                <div class="ts-erd-col">name <span class="type">VARCHAR</span></div>
+                <div class="ts-erd-col">category_id <span class="type">INT</span></div>
+                <div class="ts-erd-col">category_name <span class="type">VARCHAR</span><span class="null" style="color:var(--med);margin-left:4px;font-size:9px;">3NF⚠</span></div>
+                <div class="ts-erd-col" style="color:var(--text-muted);font-size:0.68rem;padding:3px 10px;">+3 more cols</div></div>
+
+              <!-- user_sessions table -->
+              <div class="ts-erd-table-node" style="position:absolute;left:560px;top:270px;min-width:170px;cursor:pointer;" onclick="openDrawer('user_sessions')">
+                <div class="ts-erd-table-header"><span>user_sessions</span><i class="fas fa-exclamation-triangle" style="font-size:10px;color:var(--med);"></i></div>
+                <div class="ts-erd-col"><span class="pk"><i class="fas fa-key"></i></span> id <span class="type">BIGINT</span></div>
+                <div class="ts-erd-col"><span class="fk"><i class="fas fa-link"></i></span> user_id <span class="type">INT</span></div>
+                <div class="ts-erd-col">session_token <span class="type">VARCHAR</span></div>
+                <div class="ts-erd-col">user_agent <span class="type">TEXT</span></div></div>
+
+              <!-- inventory table (missing FK highlighted) -->
+              <div class="ts-erd-table-node" style="position:absolute;left:380px;top:340px;min-width:150px;cursor:pointer;" onclick="openDrawer('inventory')">
+                <div class="ts-erd-table-header" style="background:#6B3E3E;"><span>inventory</span><span style="font-size:9px;color:rgba(255,200,200,0.7);">missing FK</span></div>
+                <div class="ts-erd-col"><span class="pk"><i class="fas fa-key"></i></span> id <span class="type">INT</span></div>
+                <div class="ts-erd-col" style="color:var(--crit);"><span class="fk" style="color:var(--crit);"><i class="fas fa-unlink"></i></span> product_id <span class="type">INT</span></div>
+                <div class="ts-erd-col">quantity <span class="type">INT</span></div>
+                <div class="ts-erd-col">warehouse <span class="type">VARCHAR</span></div></div>
+
+              <!-- audit_log table -->
+              <div class="ts-erd-table-node" style="position:absolute;left:340px;top:480px;min-width:155px;cursor:pointer;" onclick="openDrawer('audit_log')">
+                <div class="ts-erd-table-header"><span>audit_log</span></div>
+                <div class="ts-erd-col"><span class="pk"><i class="fas fa-key"></i></span> id <span class="type">BIGINT</span></div>
+                <div class="ts-erd-col">table_name <span class="type">VARCHAR</span></div>
+                <div class="ts-erd-col">action <span class="type">VARCHAR</span></div>
+                <div class="ts-erd-col">user_id <span class="type">INT</span></div>
+                <div class="ts-erd-col">timestamp <span class="type">TIMESTAMPTZ</span></div>
+      </div></div>
+
+
+            <!-- Mini-map -->
+            <div class="ts-minimap">
+              <div style="padding:4px;font-size:0.55rem;color:var(--text-muted);font-weight:600;border-bottom:1px solid var(--border);margin-bottom:3px;">Minimap</div>
+              <div style="position:relative;width:100%;height:calc(100% - 22px);background:var(--bg-2);">
+                <div style="position:absolute;left:40%;top:15%;width:30%;height:20%;background:rgba(27,108,168,0.15);border:1px solid var(--blue-18);border-radius:2px;"></div>
+                <!-- Small node dots -->
+                <div style="position:absolute;left:12%;top:14%;width:8px;height:6px;background:var(--blue-18);border-radius:1px;"></div>
+                <div style="position:absolute;left:28%;top:25%;width:8px;height:6px;background:var(--crit-bg);border:1px solid var(--crit-border);border-radius:1px;"></div>
+                <div style="position:absolute;left:5%;top:48%;width:8px;height:6px;background:var(--border);border-radius:1px;"></div>
+                <div style="position:absolute;left:50%;top:50%;width:8px;height:6px;background:var(--border);border-radius:1px;"></div>
+                <div style="position:absolute;left:55%;top:25%;width:8px;height:6px;background:var(--blue-10);border-radius:1px;"></div>
+      </div></div>
+
+
+            <!-- Legend -->
+            <div style="position:absolute;bottom:12px;left:12px;background:rgba(255,255,255,0.92);border:1px solid var(--border);border-radius:var(--r);padding:8px 12px;font-size:0.68rem;backdrop-filter:blur(4px);">
+              <div style="font-weight:700;color:var(--navy);margin-bottom:5px;">Legend</div>
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <div style="display:flex;align-items:center;gap:6px;"><div style="width:20px;height:2px;background:var(--blue);"></div> FK Relationship</div>
+                <div style="display:flex;align-items:center;gap:6px;"><div style="width:20px;height:2px;background:var(--blue);border-top:2px dashed var(--blue);background:none;"></div> Implied FK</div>
+                <div style="display:flex;align-items:center;gap:6px;"><div style="width:20px;height:2px;background:var(--crit);"></div> Missing FK</div>
+                <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:10px;background:var(--navy);border-radius:2px;"></div> Table</div>
+                <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:10px;background:var(--crit);border-radius:2px;"></div> Critical issue</div>
+      </div></div>
+    </div></div>
+
+        <!-- RIGHT panel: filter + details -->
+        <div style="display:flex;flex-direction:column;gap:12px;">
+
+          <!-- Search tables -->
+          <div class="ts-card ts-card-sm">
+            <div class="ts-input-wrap">
+              <i class="fas fa-search ts-input-icon"></i>
+              <input class="ts-input" type="text" placeholder="Search tables…" oninput="filterTables(this.value)"/></div>
+    </div>
+
+          <!-- Schema filter -->
+          <div class="ts-card ts-card-sm">
+            <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-filter ci"></i> Schema Filter</div></div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.78rem;"><input type="checkbox" checked style="accent-color:var(--blue);"> <span style="font-weight:600;">public</span> <span style="margin-left:auto;color:var(--text-muted);">186 tables</span></label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.78rem;"><input type="checkbox" checked style="accent-color:var(--blue);"> <span style="font-weight:600;">analytics</span> <span style="margin-left:auto;color:var(--text-muted);">42 tables</span></label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.78rem;"><input type="checkbox" checked style="accent-color:var(--blue);"> <span style="font-weight:600;">audit</span> <span style="margin-left:auto;color:var(--text-muted);">20 tables</span></label></div>
+    </div>
+
+          <!-- ERD stats -->
+          <div class="ts-card ts-card-sm">
+            <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-info-circle ci"></i> Graph Stats</div></div>
+            <div class="erd-btn-row">
+              <div style="text-align:center;padding:8px;background:var(--bg);border-radius:var(--r-sm);">
+                <div style="font-size:1.3rem;font-weight:800;color:var(--navy);">248</div>
+                <div style="font-size:0.64rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Tables</div></div>
+              <div style="text-align:center;padding:8px;background:var(--bg);border-radius:var(--r-sm);">
+                <div style="font-size:1.3rem;font-weight:800;color:var(--blue);">312</div>
+                <div style="font-size:0.64rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Relationships</div></div>
+              <div style="text-align:center;padding:8px;background:var(--crit-bg);border-radius:var(--r-sm);">
+                <div style="font-size:1.3rem;font-weight:800;color:var(--crit);">4</div>
+                <div style="font-size:0.64rem;color:var(--crit);text-transform:uppercase;font-weight:700;">Missing FKs</div></div>
+              <div style="text-align:center;padding:8px;background:var(--high-bg);border-radius:var(--r-sm);">
+                <div style="font-size:1.3rem;font-weight:800;color:var(--high);">2</div>
+                <div style="font-size:0.64rem;color:var(--high);text-transform:uppercase;font-weight:700;">Circular Deps</div>
+      </div></div>
+    </div>
+
+          <!-- Tables list -->
+          <div class="ts-card" style="flex:1;">
+            <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-table ci"></i> Tables</div><span style="font-size:0.72rem;color:var(--text-muted);">248 total</span></div>
+            <div style="max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;" id="tablesList">
+              <div class="tbl-item" style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;border:1px solid var(--crit-border);background:var(--crit-bg);" onclick="openDrawer('orders')">
+                <span class="font-mono" style="font-size:0.76rem;font-weight:600;color:var(--navy);">orders</span>
+                <span class="chip chip-crit" style="font-size:0.6rem;">CRIT</span></div>
+              <div class="tbl-item" style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;border:1px solid var(--high-border);background:var(--high-bg);" onclick="openDrawer('order_items')">
+                <span class="font-mono" style="font-size:0.76rem;font-weight:600;color:var(--navy);">order_items</span>
+                <span class="chip chip-high" style="font-size:0.6rem;">HIGH</span></div>
+              <div class="tbl-item" style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;border:1px solid var(--border-2);background:var(--bg);" onclick="openDrawer('customers')">
+                <span class="font-mono" style="font-size:0.76rem;font-weight:600;color:var(--navy);">customers</span>
+                <span class="chip chip-ok" style="font-size:0.6rem;">PII</span></div>
+              <div class="tbl-item" style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;border:1px solid var(--med-border);background:var(--med-bg);" onclick="openDrawer('products')">
+                <span class="font-mono" style="font-size:0.76rem;font-weight:600;color:var(--navy);">products</span>
+                <span class="chip chip-med" style="font-size:0.6rem;">3NF</span></div>
+              <div class="tbl-item" style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;border:1px solid var(--border-2);background:var(--bg);">
+                <span class="font-mono" style="font-size:0.76rem;font-weight:600;color:var(--navy);">user_sessions</span>
+                <span class="chip chip-navy" style="font-size:0.6rem;">2NF</span></div>
+              <div class="tbl-item" style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;border:1px solid var(--border-2);background:var(--bg);">
+                <span class="font-mono" style="font-size:0.76rem;font-weight:600;color:var(--navy);">inventory</span>
+                <span class="chip chip-crit" style="font-size:0.6rem;">FK</span></div>
+              <div class="tbl-item" style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:var(--r-sm);cursor:pointer;border:1px solid var(--border-2);background:var(--bg);">
+                <span class="font-mono" style="font-size:0.76rem;font-weight:600;color:var(--navy);">audit_log</span>
+                <span class="chip chip-ok" style="font-size:0.6rem;">OK</span></div>
+              <div style="padding:6px 8px;font-size:0.72rem;color:var(--text-muted);text-align:center;">+241 more tables…</div>
+      </div></div>
+    </div></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- TABLE DETAIL DRAWER -->
+<div class="ts-drawer" id="tableDrawer">
+  <div class="ts-drawer-header">
+    <div>
+      <div class="ts-drawer-title" id="drawerTitle">orders</div>
+      <div style="font-size:0.7rem;color:rgba(255,255,255,0.45);margin-top:2px;" id="drawerSubtitle">public · 9 columns · Critical issue</div></div>
+    <button onclick="closeDrawer()" style="background:none;border:none;color:rgba(255,255,255,0.5);cursor:pointer;font-size:16px;"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="ts-drawer-body" id="drawerBody">
+    <!-- Populated by JS -->
+  </div>
+</div>
+<div id="drawerOverlay" style="display:none;position:fixed;inset:0;background:rgba(2,32,62,0.2);z-index:299;" onclick="closeDrawer()"></div>
+
+<script>
+const tableData = {
+  orders: {
+    subtitle: 'public · 9 columns · Critical issue',
+    issues: [{sev:'crit',msg:'customer_id not indexed — missing FK index causes full table scans on joins'}],
+    cols: [
+      {name:'id',type:'INT',flags:['PK']},{name:'customer_id',type:'INT',flags:['FK','⚠']},
+      {name:'total_amount',type:'DECIMAL(10,2)',flags:[]},{name:'status',type:'VARCHAR(20)',flags:[]},
+      {name:'created_at',type:'TIMESTAMPTZ',flags:[]},{name:'updated_at',type:'TIMESTAMPTZ',flags:[]},
+    ],
+    rowCount:'2.4M', size:'840 MB'
+  },
+  customers: {
+    subtitle: 'public · 8 columns · PII table',
+    issues: [{sev:'high',msg:'email, phone, full_name columns lack encryption-at-rest marker'}],
+    cols: [
+      {name:'id',type:'INT',flags:['PK']},{name:'email',type:'VARCHAR(255)',flags:['PII']},
+      {name:'full_name',type:'VARCHAR(100)',flags:['PII']},{name:'phone',type:'VARCHAR(20)',flags:['PII']},
+      {name:'created_at',type:'TIMESTAMPTZ',flags:[]},
+    ],
+    rowCount:'186K', size:'42 MB'
+  },
+  order_items: {
+    subtitle: 'public · 6 columns · Orphan rows detected',
+    issues: [{sev:'crit',msg:'2,341 orphaned rows — order_id references deleted orders'}],
+    cols: [
+      {name:'id',type:'INT',flags:['PK']},{name:'order_id',type:'INT',flags:['FK']},
+      {name:'product_id',type:'INT',flags:['FK']},{name:'quantity',type:'INT',flags:[]},
+      {name:'unit_price',type:'DECIMAL(8,2)',flags:[]},
+    ],
+    rowCount:'9.8M', size:'1.2 GB'
+  },
+  products: {
+    subtitle: 'public · 7 columns · 3NF violation',
+    issues: [{sev:'med',msg:'category_name creates transitive dependency via category_id (3NF violation)'}],
+    cols: [
+      {name:'id',type:'INT',flags:['PK']},{name:'name',type:'VARCHAR(200)',flags:[]},
+      {name:'category_id',type:'INT',flags:['FK']},{name:'category_name',type:'VARCHAR(100)',flags:['3NF⚠']},
+      {name:'price',type:'DECIMAL(10,2)',flags:[]},{name:'sku',type:'VARCHAR(50)',flags:['UNIQUE']},
+    ],
+    rowCount:'48K', size:'12 MB'
+  },
+  user_sessions: {
+    subtitle: 'public · 6 columns · 2NF violation',
+    issues: [{sev:'med',msg:'user_agent stored in sessions creates partial dependency (belongs in device_profiles)'}],
+    cols: [
+      {name:'id',type:'BIGINT',flags:['PK']},{name:'user_id',type:'INT',flags:['FK']},
+      {name:'session_token',type:'VARCHAR(255)',flags:['UNIQUE']},{name:'user_agent',type:'TEXT',flags:['2NF⚠']},
+      {name:'expires_at',type:'TIMESTAMPTZ',flags:[]},
+    ],
+    rowCount:'4.2M', size:'320 MB'
+  },
+  inventory: {
+    subtitle: 'public · 5 columns · Missing FK constraint',
+    issues: [{sev:'crit',msg:'product_id has no FK constraint to products table — data integrity at risk'}],
+    cols: [
+      {name:'id',type:'INT',flags:['PK']},{name:'product_id',type:'INT',flags:['missing FK!']},
+      {name:'quantity',type:'INT',flags:[]},{name:'warehouse',type:'VARCHAR(50)',flags:[]},
+      {name:'last_updated',type:'TIMESTAMPTZ',flags:[]},
+    ],
+    rowCount:'48K', size:'8 MB'
+  },
+  audit_log: {
+    subtitle: 'audit · 6 columns · OK',
+    issues: [],
+    cols: [
+      {name:'id',type:'BIGINT',flags:['PK']},{name:'table_name',type:'VARCHAR(100)',flags:[]},
+      {name:'action',type:'VARCHAR(20)',flags:[]},{name:'user_id',type:'INT',flags:['FK']},
+      {name:'record_id',type:'BIGINT',flags:[]},{name:'timestamp',type:'TIMESTAMPTZ',flags:[]},
+    ],
+    rowCount:'18.4M', size:'2.1 GB'
+  }
+};
+
+function openDrawer(tblName) {
+  const d = tableData[tblName] || { subtitle:'public', issues:[], cols:[], rowCount:'—', size:'—' };
+  document.getElementById('drawerTitle').textContent = tblName;
+  document.getElementById('drawerSubtitle').textContent = d.subtitle;
+
+  let html = '';
+  if (d.issues.length) {
+    html += `<div class="ts-drawer-section"><div class="ts-drawer-section-title">Issues</div>`;
+    d.issues.forEach(i => {
+      html += `<div style="background:var(--${i.sev==='crit'?'crit':i.sev==='high'?'high':'med'}-bg);border:1px solid var(--${i.sev==='crit'?'crit':i.sev==='high'?'high':'med'}-border);border-radius:var(--r);padding:10px 12px;margin-bottom:6px;font-size:0.76rem;color:var(--text-secondary);">
+        <span class="chip chip-${i.sev==='crit'?'crit':i.sev==='high'?'high':'med'}" style="margin-bottom:5px;display:inline-flex;">${i.sev.toUpperCase()}</span>
+        <div style="margin-top:4px;">${i.msg}</div>
+        <a href="issues" style="font-size:0.72rem;color:var(--blue);font-weight:600;display:inline-block;margin-top:6px;">View fix & SQL script →</a></div>`;
+    });
+    html += '</div>';
+  }
+
+  html += `<div class="ts-drawer-section"><div class="ts-drawer-section-title">Columns (${d.cols.length} shown)</div>
+  <table class="ts-table"><thead><tr><th>Column</th><th>Type</th><th>Flags</th></tr></thead><tbody>`;
+  d.cols.forEach(c => {
+    html += `<tr><td class="name-cell">${c.name}</td><td style="font-family:monospace;font-size:0.72rem;">${c.type}</td>
+    <td>${c.flags.map(f=>f.includes('PK')?`<span class="chip chip-navy" style="font-size:0.6rem;">PK</span>`:f.includes('FK')?`<span class="chip chip-blue" style="font-size:0.6rem;">FK</span>`:f.includes('PII')?`<span class="chip chip-high" style="font-size:0.6rem;">PII</span>`:f.includes('⚠')||f.includes('!')?`<span class="chip chip-crit" style="font-size:0.6rem;">${f}</span>`:`<span class="chip chip-navy" style="font-size:0.6rem;">${f}</span>`).join('')}</td></tr>`;
+  });
+  html += `</tbody></table></div>`;
+
+  html += `<div class="ts-drawer-section"><div class="ts-drawer-section-title">Statistics</div>
+  <div class="erd-btn-row">
+    <div style="text-align:center;padding:10px;background:var(--bg);border-radius:var(--r-sm);"><div style="font-size:1rem;font-weight:800;color:var(--navy);">${d.rowCount}</div><div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;">Row Count</div></div>
+    <div style="text-align:center;padding:10px;background:var(--bg);border-radius:var(--r-sm);"><div style="font-size:1rem;font-weight:800;color:var(--navy);">${d.size}</div><div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;">Table Size</div></div>
+  </div></div>`;
+
+  html += `<div style="display:flex;gap:8px;margin-top:4px;">
+    <a href="issues" class="btn3 btn3-outline btn3-sm w-full" style="justify-content:center;">View Issues</a>
+    <a href="schema" class="btn3 btn3-ghost btn3-sm w-full" style="justify-content:center;">Schema Details</a>
+  </div>`;
+
+  document.getElementById('drawerBody').innerHTML = html;
+  document.getElementById('tableDrawer').classList.add('open');
+  document.getElementById('drawerOverlay').style.display = 'block';
+}
+
+function closeDrawer() {
+  document.getElementById('tableDrawer').classList.remove('open');
+  document.getElementById('drawerOverlay').style.display = 'none';
+}
+
+/* ── ORTHOGONAL LINE ROUTING ── */
+/**
+ * Returns an SVG orthogonal (right-angle) path string connecting two rectangles.
+ * Strategy: exit the source from its right or left edge, travel horizontally to
+ * the midpoint between the two nodes, turn 90°, travel vertically, then turn 90°
+ * again and arrive at the target's left or right edge.
+ */
+function orthoPath(src, tgt) {
+  // src / tgt = { x, y, w, h }  (top-left corner + dimensions)
+  const srcCx = src.x + src.w / 2;
+  const srcCy = src.y + src.h / 2;
+  const tgtCx = tgt.x + tgt.w / 2;
+  const tgtCy = tgt.y + tgt.h / 2;
+
+  // Decide which horizontal edges to connect
+  let x1, x2;
+  if (srcCx < tgtCx) {
+    // source is to the LEFT of target
+    x1 = src.x + src.w;   // right edge of source
+    x2 = tgt.x;            // left edge of target
+  } else {
+    // source is to the RIGHT of target
+    x1 = src.x;            // left edge of source
+    x2 = tgt.x + tgt.w;   // right edge of target
+  }
+
+  // mid X is halfway between the two connection points
+  const midX = (x1 + x2) / 2;
+  const y1 = srcCy;
+  const y2 = tgtCy;
+
+  // Orthogonal path: H then V then H  (3-segment L-shaped path)
+  return `M ${x1} ${y1} H ${midX} V ${y2} H ${x2}`;
+}
+
+/**
+ * Build bounding-box objects from absolutely-positioned table-node elements
+ * relative to the erdWrap container.
+ */
+function getNodeRect(id) {
+  const wrap = document.getElementById('erdWrap');
+  const el   = document.getElementById(id);
+  if (!el || !wrap) return null;
+  const wRect = wrap.getBoundingClientRect();
+  const eRect = el.getBoundingClientRect();
+  return {
+    x: eRect.left - wRect.left,
+    y: eRect.top  - wRect.top,
+    w: eRect.width,
+    h: eRect.height
+  };
+}
+
+function drawERDLines() {
+  const svg = document.getElementById('erdSvg');
+  // Remove any previously drawn paths (keep <defs>)
+  svg.querySelectorAll('path.erd-line').forEach(p => p.remove());
+
+  const connections = [
+    // [sourceId, targetId, style]  style: 'fk' | 'implied' | 'missing'
+    ['tbl-orders',      'tbl-customers',   'fk'],
+    ['tbl-order_items', 'tbl-orders',      'fk'],
+    ['tbl-order_items', 'tbl-products',    'fk'],
+    ['tbl-user_sessions','tbl-customers',  'implied'],
+    ['tbl-inventory',   'tbl-products',    'missing'],
+  ];
+
+  connections.forEach(([srcId, tgtId, style]) => {
+    const src = getNodeRect(srcId);
+    const tgt = getNodeRect(tgtId);
+    if (!src || !tgt) return;
+
+    const d = orthoPath(src, tgt);
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', 'none');
+    path.classList.add('erd-line');
+
+    if (style === 'fk') {
+      path.setAttribute('stroke', '#1B6CA8');
+      path.setAttribute('stroke-width', '1.8');
+      path.setAttribute('marker-end', 'url(#arrow)');
+    } else if (style === 'implied') {
+      path.setAttribute('stroke', '#1B6CA8');
+      path.setAttribute('stroke-width', '1.5');
+      path.setAttribute('stroke-dasharray', '5,3');
+      path.setAttribute('marker-end', 'url(#arrow-dashed)');
+    } else if (style === 'missing') {
+      path.setAttribute('stroke', '#C41E3A');
+      path.setAttribute('stroke-width', '2');
+      path.setAttribute('stroke-dasharray', '6,3');
+      path.setAttribute('marker-end', 'url(#arrow-red)');
+    }
+    svg.appendChild(path);
+  });
+}
+
+/* Give nodes stable IDs expected by getNodeRect() */
+document.addEventListener('DOMContentLoaded', function() {
+  // Map table names → element IDs for nodes that lack explicit IDs
+  const idMap = {
+    'tbl-order_items':  el => el.querySelector('.ts-erd-table-header span')?.textContent.trim() === 'order_items',
+    'tbl-products':     el => el.querySelector('.ts-erd-table-header span')?.textContent.trim() === 'products',
+    'tbl-user_sessions':el => el.querySelector('.ts-erd-table-header span')?.textContent.trim() === 'user_sessions',
+    'tbl-inventory':    el => el.querySelector('.ts-erd-table-header span')?.textContent.trim() === 'inventory',
+    'tbl-audit_log':    el => el.querySelector('.ts-erd-table-header span')?.textContent.trim() === 'audit_log',
+  };
+  document.querySelectorAll('.ts-erd-table-node').forEach(node => {
+    for (const [id, test] of Object.entries(idMap)) {
+      if (!document.getElementById(id) && test(node)) {
+        node.id = id;
+      }
+    }
+  });
+
+  drawERDLines();
+  // Redraw on zoom so lines track node positions
+});
+
+let zoomLevel = 1;
+function zoom(delta) {
+  zoomLevel = Math.max(0.4, Math.min(2.5, zoomLevel + delta));
+  const canvas = document.getElementById('erdCanvas');
+  canvas.style.transform = `scale(${zoomLevel})`;
+  canvas.style.transformOrigin = 'top left';
+  document.getElementById('zoomLbl').textContent = Math.round(zoomLevel * 100) + '%';
+  // Redraw lines after zoom settles (transform causes layout shift)
+  requestAnimationFrame(() => requestAnimationFrame(drawERDLines));
+}
+function resetZoom() { zoomLevel = 1; zoom(0); }
+
+let gridOn = false;
+function toggleGrid() {
+  gridOn = !gridOn;
+  document.getElementById('erdWrap').style.backgroundImage = gridOn ? 'radial-gradient(circle, var(--border) 1px, transparent 1px)' : 'none';
+  document.getElementById('erdWrap').style.backgroundSize = gridOn ? '24px 24px' : '';
+  document.getElementById('gridBtn').classList.toggle('on', gridOn);
+}
+
+function filterView(mode) {
+  document.querySelectorAll('.ts-erd-ctrl-btn[id^="btn"]').forEach(b => b.classList.remove('on'));
+  document.getElementById('btn'+mode.charAt(0).toUpperCase()+mode.slice(1))?.classList.add('on');
+}
+
+function filterTables(q) {
+  document.querySelectorAll('.tbl-item').forEach(el => {
+    el.style.display = el.querySelector('.font-mono').textContent.includes(q) ? '' : 'none';
+  });
+}
+
+let overlayOn = false;
+function toggleOverlay() {
+  overlayOn = !overlayOn;
+  document.querySelectorAll('.ts-erd-table-node').forEach(n => {
+    n.style.opacity = overlayOn ? '0.7' : '1';
+  });
+}
+</script>
+
+<script>
+/* ── MOBILE SIDEBAR TOGGLE ── */
+function toggleSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if(btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+// Close sidebar on nav-link click (mobile)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.ts-nav-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+</script>
+
+<!-- ── DEMO MODE MODAL ── -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">
+      You're currently exploring ThunderScan in <strong>Demo Mode</strong> with sample data.<br><br>
+      To connect your real database and unlock live scanning, AI-powered insights, and full compliance reporting — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai">
+      <i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+<script>
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDemoModal();
+});
+// ── User dropdown ──
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('userDropdown');
+  dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+}
+document.addEventListener('click', () => {
+  const dd = document.getElementById('userDropdown');
+  if (dd) dd.style.display = 'none';
+});
+</script>
+</body>
+</html>

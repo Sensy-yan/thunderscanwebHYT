@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Investment Banking DB — Thor Business Insights</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    .ai-chat-area { flex:1; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+    .ai-welcome { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 24px; text-align:center; }
+    .ai-welcome h2 { font-size:1.6rem; font-weight:800; color:var(--navy); letter-spacing:-0.03em; margin-bottom:10px; }
+    .ai-welcome-sub { font-size:0.9rem; color:var(--text-muted); max-width:520px; line-height:1.6; margin-bottom:32px; }
+    .ai-welcome.hidden { display:none; }
+    .ai-starter-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; max-width:700px; width:100%; margin-bottom:28px; }
+    .ai-starter-card { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:16px 14px; cursor:pointer; text-align:left; transition:all var(--t); font-family:'Inter',sans-serif; }
+    .ai-starter-card:hover { border-color:#f59e0b; box-shadow:0 4px 16px rgba(245,158,11,0.12); transform:translateY(-1px); }
+    .ai-starter-card-icon { font-size:1.4rem; display:block; margin-bottom:8px; }
+    .ai-starter-card-title { font-size:0.82rem; font-weight:700; color:var(--navy); margin-bottom:4px; }
+    .ai-starter-card-desc { font-size:0.72rem; color:var(--text-muted); line-height:1.4; }
+    .ai-messages-wrap { flex:1; overflow-y:auto; padding:20px 24px; display:none; flex-direction:column; gap:20px; }
+    .ai-messages-wrap.visible { display:flex; }
+    .ai-msg-row { display:flex; gap:12px; align-items:flex-start; }
+    .ai-msg-row.user { flex-direction:row-reverse; }
+    .ai-msg-avatar-lg { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,#92400e,#f59e0b); display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:700; flex-shrink:0; }
+    .ai-msg-row.user .ai-msg-avatar-lg { background:linear-gradient(135deg,var(--navy),#1e40af); }
+    .ai-msg-content { max-width:72%; }
+    .ai-msg-row.user .ai-msg-content { align-items:flex-end; display:flex; flex-direction:column; }
+    .ai-msg-sender { font-size:0.7rem; font-weight:700; color:var(--text-muted); margin-bottom:4px; }
+    .ai-msg-bubble { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:12px 16px; font-size:0.84rem; line-height:1.6; color:var(--text); }
+    .ai-msg-row.user .ai-msg-bubble { background:linear-gradient(135deg,#92400e,#d97706); border:none; color:#fff; }
+    .ai-msg-time { font-size:0.65rem; color:var(--text-muted); margin-top:4px; }
+    .ai-input-zone { padding:16px 24px 20px; background:var(--white); border-top:1px solid var(--border); flex-shrink:0; }
+    .ai-quick-pills { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+    .ai-pill { background:var(--bg); border:1px solid var(--border); border-radius:999px; padding:5px 12px; font-size:0.75rem; font-weight:500; cursor:pointer; transition:all var(--t); font-family:'Inter',sans-serif; color:var(--text); }
+    .ai-pill:hover { border-color:#f59e0b; background:rgba(245,158,11,0.05); color:#92400e; }
+    .ai-input-box { display:flex; align-items:flex-end; gap:10px; background:var(--bg); border:1px solid var(--border); border-radius:14px; padding:10px 14px; transition:all var(--t); }
+    .ai-input-box:focus-within { border-color:rgba(245,158,11,0.5); box-shadow:0 0 0 3px rgba(245,158,11,0.08); }
+    .ai-textarea { flex:1; border:none; background:transparent; resize:none; font-family:'Inter',sans-serif; font-size:0.875rem; line-height:1.5; color:var(--text); outline:none; min-height:24px; max-height:140px; }
+    .ai-input-actions { display:flex; align-items:flex-end; gap:6px; }
+    .ai-attach-btn { width:30px; height:30px; border:none; background:transparent; cursor:pointer; color:var(--text-muted); border-radius:8px; display:flex; align-items:center; justify-content:center; transition:all var(--t); }
+    .ai-attach-btn:hover { background:var(--bg-2); }
+    .ai-send-btn { width:34px; height:34px; border:none; background:linear-gradient(135deg,#92400e,#d97706); border-radius:10px; cursor:pointer; color:#fff; display:flex; align-items:center; justify-content:center; transition:all var(--t); flex-shrink:0; box-shadow:0 2px 8px rgba(217,119,6,0.35); }
+    .ai-send-btn:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(217,119,6,0.45); }
+    .ai-input-footer { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+    .ai-input-hint { font-size:0.68rem; color:var(--text-muted); }
+    .ai-kbd { background:var(--bg-2); border:1px solid var(--border); border-radius:4px; padding:1px 5px; font-family:'JetBrains Mono',monospace; font-size:0.65rem; }
+    @media (max-width:768px) {
+      .ai-starter-grid { grid-template-columns:1fr 1fr; }
+      .ai-input-zone { padding:12px 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="ts-shell">
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- ══ THOR SIDEBAR — Investment Banking (amber theme) ══ -->
+  <aside class="ts-sidebar thor-sidebar" style="--thor-accent:#f59e0b;">
+    <div class="ts-logo-block">
+      <a href="thor-ib" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;">
+        <div class="ts-logo-icon" style="background:linear-gradient(135deg,#92400e,#f59e0b);"><i class="fas fa-landmark"></i></div>
+        <div>
+          <div class="ts-logo-name">Thor</div>
+          <div class="ts-logo-tag">Business Insights AI</div>
+        </div>
+      </a>
+    </div>
+
+    <nav class="ts-nav">
+      <div class="ts-nav-section" style="margin-top:6px;">Deal Insights</div>
+      <a href="#" class="ts-nav-link active" onclick="sidebarTopic(event,'pipeline','What is our current M&A deal pipeline? Show me by stage, sector, and deal value.')">
+        <span class="ico"><i class="fas fa-handshake"></i></span> M&A Pipeline
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'teams','Who are our top performing bankers this quarter by deal value, revenue, and pipeline strength?')">
+        <span class="ico"><i class="fas fa-users"></i></span> Deal Team Rankings
+        <span class="ts-nav-badge" style="margin-left:auto;">Top</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'retrade','Why is our retrade rate rising? Which deals are most affected and what are the root causes?')">
+        <span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Retrade Analysis
+        <span class="ts-nav-badge" style="margin-left:auto;background:rgba(200,35,51,0.2);color:#f87171;">Alert</span>
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'valuation','What are current EV/EBITDA multiples by sector and how do they compare to market benchmarks?')">
+        <span class="ico"><i class="fas fa-calculator"></i></span> Valuation Multiples
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'ecm','How are our ECM transactions performing post-IPO? Which IPOs outperformed their initial range?')">
+        <span class="ico"><i class="fas fa-chart-line"></i></span> ECM Performance
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'dcm','What is the status of our DCM deals? How is debt issuance volume trending?')">
+        <span class="ico"><i class="fas fa-university"></i></span> DCM Activity
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'revenue','What is our revenue by product line and sector? How are fee rates trending?')">
+        <span class="ico"><i class="fas fa-dollar-sign"></i></span> Fee Revenue by Line
+      </a>
+      <a href="#" class="ts-nav-link" onclick="sidebarTopic(event,'sector','Which sectors have the most active deal flow and fee revenue this year?')">
+        <span class="ico"><i class="fas fa-industry"></i></span> Sector Coverage
+      </a>
+
+      <div class="ts-nav-section" style="margin-top:6px;">Tools</div>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+
+    <div class="ts-sidebar-footer">
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div>
+        </div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+      </div>
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main class="ts-main" style="display:flex;flex-direction:column;overflow:hidden;">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="thor-db-dropdown" id="thorDbDropdown">
+          <button class="thor-db-trigger" onclick="toggleDbDropdown()" aria-haspopup="true">
+            <span class="thor-db-trigger-dot" style="background:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,0.2);"></span>
+            <div>
+              <div class="thor-topbar-title">Investment Banking DB</div>
+            </div>
+            <i class="fas fa-chevron-down thor-db-chevron"></i>
+          </button>
+          <div class="thor-db-menu" id="thorDbMenu">
+            <a href="thor-askdb" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#22c55e;"></span>
+              <span>Shopping DB</span>
+            </a>
+            <a href="thor-logistics" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+              <span>Logistics Co DB</span>
+            </a>
+            <a href="thor-realestate" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#8b5cf6;"></span>
+              <span>Real Estate DB</span>
+            </a>
+            <a href="thor-ib" class="thor-db-item active">
+              <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+              <span>Investment Banking DB</span>
+            </a>
+            <a href="thor-vc" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#10b981;"></span>
+              <span>Venture Capital DB</span>
+            </a>
+            <a href="thor-portcos" class="thor-db-item">
+              <span class="thor-db-item-dot" style="background:#06b6d4;"></span>
+              <span>GSV PortCos Performance</span>
+            </a>
+          </div>
+        </div>
+        <a href="thor-talk2db-ib" class="btn3 btn3-ghost btn3-sm" title="Fullscreen AI Chat" style="text-decoration:none;display:flex;align-items:center;gap:5px;"><i class="fas fa-expand-alt"></i></a>
+        <a href="thor-dashboard-ib" class="btn3 btn3-ghost btn3-sm" title="IB Dashboard" style="text-decoration:none;display:flex;align-items:center;gap:5px;"><i class="fas fa-chart-bar"></i></a>
+      </div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <div class="mod-toggle">
+          <a class="mod-btn" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn active-thor" href="thor-ib" style="text-decoration:none;">Thor</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="ai-chat-area">
+
+    <!-- Welcome screen -->
+    <div class="ai-welcome" id="aiWelcome">
+      <div class="thor-bot-icon" style="background:linear-gradient(135deg,#92400e,#f59e0b);"><i class="fas fa-landmark" style="color:#fff;font-size:22px;"></i></div>
+      <h2>What would you like to know<br>about your deals today?</h2>
+      <p class="ai-welcome-sub">Ask any question about M&A pipeline, ECM/DCM transactions, deal valuations, banker performance, or sector coverage — in plain English. I query your live Investment Banking DB instantly.</p>
+
+      <div class="ai-starter-grid">
+        <button class="ai-starter-card" onclick="sendMsg('Who are our top 5 bankers this quarter by deal value and fee revenue?')">
+          <span class="ai-starter-card-icon">🏆</span>
+          <div class="ai-starter-card-title">Top bankers this quarter</div>
+          <div class="ai-starter-card-desc">Deal value, revenue and pipeline strength</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which M&A deals in our pipeline are most at risk of not closing and why?')">
+          <span class="ai-starter-card-icon">⚠️</span>
+          <div class="ai-starter-card-title">At-risk pipeline deals</div>
+          <div class="ai-starter-card-desc">Close risk, regulatory and retrade flags</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which sectors have the highest EV/EBITDA multiples and most active deal flow right now?')">
+          <span class="ai-starter-card-icon">📊</span>
+          <div class="ai-starter-card-title">Hot sectors & multiples</div>
+          <div class="ai-starter-card-desc">EV/EBITDA by sector and deal activity</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('How are our ECM transactions performing post-IPO? Which deals outperformed their initial range?')">
+          <span class="ai-starter-card-icon">📈</span>
+          <div class="ai-starter-card-title">ECM post-IPO performance</div>
+          <div class="ai-starter-card-desc">Trading vs initial range and forecast</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Why is our retrade rate rising to 8.1%? Which deals were affected and what can we do?')">
+          <span class="ai-starter-card-icon">🔍</span>
+          <div class="ai-starter-card-title">Retrade rate analysis</div>
+          <div class="ai-starter-card-desc">Root causes, affected deals and fixes</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is our probability-weighted M&A pipeline value and which deals are most likely to close this quarter?')">
+          <span class="ai-starter-card-icon">🎯</span>
+          <div class="ai-starter-card-title">Weighted pipeline value</div>
+          <div class="ai-starter-card-desc">Probability-adjusted deal forecast</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="ai-messages-wrap" id="aiMessages"></div>
+
+    <div class="ai-input-zone">
+      <div class="ai-quick-pills" id="aiQuickPills">
+        <button class="ai-pill" onclick="sendMsg('Show me all M&A deals currently in due diligence.')">Deals in due diligence</button>
+        <button class="ai-pill" onclick="sendMsg('Which sectors have the most mandate wins this year?')">Top sectors by wins</button>
+        <button class="ai-pill" onclick="sendMsg('What is the average deal multiple in TMT vs Healthcare?')">TMT vs Healthcare multiples</button>
+        <button class="ai-pill" onclick="sendMsg('Which banker has the strongest pipeline for next quarter?')">Best pipeline banker</button>
+        <button class="ai-pill" onclick="sendMsg('Are there any deals at risk of regulatory block?')">Regulatory risks</button>
+      </div>
+      <div class="ai-input-box">
+        <textarea id="aiTextarea" class="ai-textarea" rows="3"
+          placeholder="Ask about deals, pipeline, bankers, valuations, sector trends, ECM/DCM…"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <div class="ai-input-actions">
+          <button class="ai-attach-btn" title="Attach context"><i class="fas fa-paperclip"></i></button>
+          <button class="ai-send-btn" id="aiSendBtn" onclick="sendFromInput()" aria-label="Send">
+            <i class="fas fa-paper-plane" style="font-size:13px;margin-left:1px;"></i>
+          </button>
+        </div>
+      </div>
+      <div class="ai-input-footer">
+        <div class="ai-input-hint">Press <span class="ai-kbd">Enter</span> to send &nbsp;·&nbsp; <span class="ai-kbd">Shift+Enter</span> for new line</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);"><i class="fas fa-lock" style="font-size:9px;"></i> Responses based on your Investment Banking DB data</div>
+      </div>
+    </div>
+  </div><!-- /chat area -->
+  </main>
+</div><!-- /ts-shell -->
+
+<!-- DEMO MODAL -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">You're currently in <strong>Demo Mode</strong>. Connect your real Investment Banking database to unlock live deal analytics and AI-powered insights.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai"><i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+
+<script>
+function toggleDbDropdown() {
+  const dd = document.getElementById("thorDbDropdown");
+  dd.classList.toggle("open");
+}
+document.addEventListener("click", function(e) {
+  const dd = document.getElementById("thorDbDropdown");
+  if (dd && !dd.contains(e.target)) dd.classList.remove("open");
+});
+
+const RESPONSES = {
+  pipeline: `<strong>M&A Pipeline — February 2026</strong><br><br>
+<strong>Active mandates: <span style="color:#d97706;">19</span></strong> &nbsp;·&nbsp; Total pipeline value: <strong>$3.2B</strong> &nbsp;·&nbsp; Win rate: <strong>61%</strong><br><br>
+<strong>By stage:</strong><br>
+• Due Diligence: 4 deals · $1.4B<br>
+• LOI / Exclusivity: 6 deals · $1.9B<br>
+• Definitive Agreement: 5 deals · $1.8B<br>
+• Regulatory Approval: 4 deals · $1.2B<br><br>
+<strong>Top deals by value:</strong><br>
+1. TechCo/NexaAI — $820M · Buy-Side · Due Diligence · Low risk<br>
+2. MedGroup/PharmaX — $675M · Sell-Side · LOI · Medium risk (DD extension req'd)<br>
+3. EnergyHold/GreenCo — $528M · Buy-Side · Def. Agreement · Low risk<br>
+4. RetailCorp/FastBuy — $418M · Sell-Side · Regulatory · High risk (FTC second request)<br><br>
+<strong>💡 Insight:</strong> RetailCorp/FastBuy is the highest-risk deal — FTC second request received. EnergyHold/GreenCo at definitive agreement stage is virtually certain to close this month (~$34M in fees). MedGroup/PharmaX DD extension may push close to Q3.`,
+
+  teams: `<strong>Deal Team Performance — YTD 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">#</th><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Banker (MD)</th><th style="text-align:right;">Value</th><th style="text-align:right;">Revenue</th><th style="text-align:right;">vs Target</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">1</td><td style="padding:5px 0;font-weight:600;">James Harrington</td><td style="text-align:right;color:#d97706;font-weight:700;">$1.42B</td><td style="text-align:right;">$74M</td><td style="text-align:right;color:#10b981;">+18%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">2</td><td style="padding:5px 0;font-weight:600;">Sophia Brennan</td><td style="text-align:right;color:#d97706;font-weight:700;">$1.08B</td><td style="text-align:right;">$58M</td><td style="text-align:right;color:#10b981;">+12%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">3</td><td style="padding:5px 0;font-weight:600;">Marcus Delgado</td><td style="text-align:right;color:#d97706;font-weight:700;">$874M</td><td style="text-align:right;">$46M</td><td style="text-align:right;color:var(--text-muted);">On track</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">4</td><td style="padding:5px 0;font-weight:600;">Victoria Chen</td><td style="text-align:right;color:#d97706;font-weight:700;">$712M</td><td style="text-align:right;">$38M</td><td style="text-align:right;color:#10b981;">+7%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;color:var(--text-muted);">5</td><td style="padding:5px 0;font-weight:600;">Andrew Patel</td><td style="text-align:right;color:#d97706;font-weight:700;">$594M</td><td style="text-align:right;">$31M</td><td style="text-align:right;color:#ef4444;">-9%</td></tr>
+</table>
+<strong>💡 Insight:</strong> Harrington and Brennan dominate (65% of deal value). Andrew Patel is -9% vs target — his Industrials pipeline is thin. Consider cross-staffing him on healthcare mandates. Victoria Chen is driving the 2 highest-value AI-related M&A deals despite being ranked #4 in volume — her cross-sector coverage is undervalued.`,
+
+  retrade: `<strong>Retrade Rate Analysis — 2026</strong><br><br>
+Current retrade rate: <strong style="color:#ef4444;">8.1%</strong> (+1.2pts vs Q4 2025)<br>
+Deals retraded this year: <strong>3</strong> (all post-LOI, pre-close stage)<br><br>
+<strong>Root cause breakdown:</strong><br>
+• IT infrastructure liabilities (not in CIM): 3 deals — 100% of retraded transactions<br>
+• Avg IT liability discovery: $18M per deal<br>
+• Avg price adjustment: −12.4% from original deal value<br><br>
+<strong>Common factors across all 3 retraded deals:</strong><br>
+1. IT systems undocumented in confidential information memorandum<br>
+2. Buyers applied 15–20% haircut to EV for discovered IT debt<br>
+3. All 3 retraded deals were in sectors with legacy IT infrastructure (Retail, Healthcare)<br><br>
+<strong>💡 Recommendation:</strong> The root cause is CIM disclosure quality, not market conditions. Implementing a mandatory IT systems audit before CIM publication would likely reduce retrade risk by 70%+ based on the pattern observed. Estimated impact: $8–12M in protected fee revenue per year.`,
+
+  valuation: `<strong>Valuation Multiples — 2026 (Closed Deals)</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Sector</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">EV/EBITDA</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">vs 2025</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Ctrl Premium</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Technology / TMT</td><td style="text-align:right;color:#d97706;font-weight:700;">18.4×</td><td style="text-align:right;color:#10b981;">+2.2×</td><td style="text-align:right;">38%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Healthcare / Life Sci</td><td style="text-align:right;color:#d97706;font-weight:700;">14.7×</td><td style="text-align:right;color:#10b981;">+1.6×</td><td style="text-align:right;">34%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Consumer / Retail</td><td style="text-align:right;color:#d97706;font-weight:700;">11.8×</td><td style="text-align:right;color:var(--text-muted);">+0.2×</td><td style="text-align:right;">28%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Energy / ESG</td><td style="text-align:right;color:#d97706;font-weight:700;">9.2×</td><td style="text-align:right;color:#ef4444;">-1.2×</td><td style="text-align:right;">22%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Industrials</td><td style="text-align:right;color:#d97706;font-weight:700;">10.4×</td><td style="text-align:right;color:var(--text-muted);">-0.1×</td><td style="text-align:right;">24%</td></tr>
+</table>
+<strong>Avg deal economics:</strong> Size $123M · Fee rate 6.6% · Close time 7.4 months<br><br>
+<strong>💡 Insight:</strong> TMT at 18.4× EV/EBITDA is near a 5-year high driven by AI scarcity premium. Buyers are paying 38% control premiums for AI-related targets. Energy multiples compressed to 9.2× on ESG headwinds — buyers are applying a 10-15% discount to carbon-heavy assets. Cross-border deals command a 6-8% additional premium.`,
+
+  ecm: `<strong>ECM Transactions — Post-Offering Performance (2026)</strong><br><br>
+Total ECM volume YTD: <strong style="color:#3b82f6;">$1.17B</strong> across 4 transactions<br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Transaction</th><th style="text-align:right;">Size</th><th style="text-align:right;">IPO Price</th><th style="text-align:right;">Current</th><th style="text-align:right;">Return</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">CloudData Inc IPO</td><td style="text-align:right;">$480M</td><td style="text-align:right;">$18.00</td><td style="text-align:right;">$22.14</td><td style="text-align:right;color:#10b981;font-weight:700;">+23%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">MedTech Follow-On</td><td style="text-align:right;">$297M</td><td style="text-align:right;">$42.50</td><td style="text-align:right;">$47.18</td><td style="text-align:right;color:#10b981;font-weight:700;">+11%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">GreenEnergy IPO</td><td style="text-align:right;">$231M</td><td style="text-align:right;">$12.00</td><td style="text-align:right;">$12.04</td><td style="text-align:right;color:var(--text-muted);">flat</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">FinTech Convert</td><td style="text-align:right;">$165M</td><td style="text-align:right;">$28.00</td><td style="text-align:right;">$26.88</td><td style="text-align:right;color:#ef4444;">-4%</td></tr>
+</table>
+<strong>💡 Insight:</strong> CloudData IPO (+23%) is the standout — priced at the top of range with strong AI data infrastructure demand from institutional buyers. GreenEnergy came in flat due to ESG investor sentiment headwinds. Q2 ECM pipeline: 3 more IPOs (~$680M combined) — the AI infrastructure sector is attracting strong demand.`,
+
+  dcm: `<strong>DCM Activity — YTD 2026</strong><br><br>
+Total DCM volume: <strong style="color:#10b981;">$1.44B</strong> across 4 transactions · Revenue: <strong>$68M</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Transaction</th><th style="text-align:right;">Size</th><th style="text-align:right;">Type</th><th style="text-align:right;">OAS/Spread</th><th style="text-align:right;">Book</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Utility Co IG Bond</td><td style="text-align:right;">$600M</td><td style="text-align:right;">IG</td><td style="text-align:right;color:#10b981;">+82 bps</td><td style="text-align:right;color:#10b981;">2.4×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">RetailCo HY Bond</td><td style="text-align:right;">$350M</td><td style="text-align:right;">HY</td><td style="text-align:right;color:#f59e0b;">+415 bps</td><td style="text-align:right;">1.2×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">TechAcq Lev Loan</td><td style="text-align:right;">$270M</td><td style="text-align:right;">Term B</td><td style="text-align:right;color:#f59e0b;">S+325</td><td style="text-align:right;">1.8×</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Healthcare IG Bond</td><td style="text-align:right;">$215M</td><td style="text-align:right;">IG</td><td style="text-align:right;color:#10b981;">+96 bps</td><td style="text-align:right;color:#10b981;">3.1×</td></tr>
+</table>
+<strong>💡 Insight:</strong> IG market is strong — both IG deals were oversubscribed (2.4× and 3.1×). The HY market is tighter; RetailCo HY bond came at the wide end of guidance (+415 bps). Leveraged loan market healthy for quality borrowers. Q2 DCM pipeline includes 4 more IG issuances — likely to be well-received given current credit appetite.`,
+
+  revenue: `<strong>Fee Revenue by Product Line — YTD 2026</strong><br><br>
+Total fee revenue: <strong style="color:#d97706;">$312M</strong> (+14% YoY vs $274M)<br><br>
+<strong>By product:</strong><br>
+• M&A Advisory: $142M (45%) &nbsp;<strong style="color:#10b981;">+21% YoY</strong><br>
+• Equity Capital Markets: $79M (25%) &nbsp;<strong style="color:#10b981;">+14% YoY</strong><br>
+• Debt Capital Markets: $68M (22%) &nbsp;<strong style="color:#10b981;">+9% YoY</strong><br>
+• Restructuring: $23M (7%) &nbsp;<strong style="color:#f59e0b;">+3% YoY</strong><br><br>
+<strong>By sector:</strong><br>
+• Technology / TMT: $98M (31%) &nbsp;↑<br>
+• Healthcare / Life Sci: $72M (23%) &nbsp;↑<br>
+• Energy / ESG: $50M (16%) &nbsp;flat<br>
+• Consumer / Retail: $41M (13%) &nbsp;flat<br>
+• Industrials: $28M (9%) &nbsp;↓<br><br>
+<strong>💡 Insight:</strong> M&A Advisory is the revenue engine at 45% of total. TMT's share grew from 22% to 31% of revenue — AI consolidation is the main driver. Fee compression risk in DCM: HY spreads widening could slow Q2 DCM revenue. Recommend front-loading the 4 pending IG issuances before rate sentiment shifts.`,
+
+  sector: `<strong>Sector Coverage & Deal Flow — YTD 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Sector</th><th style="text-align:right;">Deals</th><th style="text-align:right;">Deal Value</th><th style="text-align:right;">Revenue</th><th style="text-align:right;">YoY</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Technology / TMT</td><td style="text-align:right;font-weight:600;">12</td><td style="text-align:right;color:#d97706;font-weight:700;">$1.78B</td><td style="text-align:right;">$98M</td><td style="text-align:right;color:#10b981;">+34%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Healthcare</td><td style="text-align:right;font-weight:600;">9</td><td style="text-align:right;color:#d97706;font-weight:700;">$1.24B</td><td style="text-align:right;">$72M</td><td style="text-align:right;color:#10b981;">+18%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Energy / ESG</td><td style="text-align:right;font-weight:600;">7</td><td style="text-align:right;color:#d97706;font-weight:700;">$894M</td><td style="text-align:right;">$50M</td><td style="text-align:right;color:#f59e0b;">+4%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Consumer / Retail</td><td style="text-align:right;font-weight:600;">6</td><td style="text-align:right;color:#d97706;font-weight:700;">$612M</td><td style="text-align:right;">$41M</td><td style="text-align:right;color:#f59e0b;">+7%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;font-weight:600;">Industrials</td><td style="text-align:right;font-weight:600;">4</td><td style="text-align:right;color:#d97706;font-weight:700;">$484M</td><td style="text-align:right;">$28M</td><td style="text-align:right;color:#ef4444;">-6%</td></tr>
+</table>
+<strong>💡 Insight:</strong> TMT is your fastest-growing sector at +34% YoY — driven by AI consolidation (3 AI-related deals this quarter alone). Healthcare is strong on pharma consolidation. Industrials is lagging (-6%); consider redirecting coverage toward advanced manufacturing and defense tech which are showing early-stage M&A activity.`
+};
+
+function getResponse(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('pipeline') || m.includes('mandate') || m.includes('m&a') || m.includes('deal stage') || m.includes('under contract')) return RESPONSES.pipeline;
+  if (m.includes('banker') || m.includes('team') || m.includes('harrington') || m.includes('brennan') || m.includes('patel') || m.includes('performer')) return RESPONSES.teams;
+  if (m.includes('retrade') || m.includes('repric') || m.includes('fall through') || m.includes('root cause')) return RESPONSES.retrade;
+  if (m.includes('multiple') || m.includes('ebitda') || m.includes('valuation') || m.includes('premium') || m.includes('ebitda')) return RESPONSES.valuation;
+  if (m.includes('ecm') || m.includes('ipo') || m.includes('follow-on') || m.includes('equity offering') || m.includes('convertible')) return RESPONSES.ecm;
+  if (m.includes('dcm') || m.includes('bond') || m.includes('debt') || m.includes('leveraged loan') || m.includes('hy') || m.includes('ig bond')) return RESPONSES.dcm;
+  if (m.includes('revenue') || m.includes('fee') || m.includes('advisory') || m.includes('product line')) return RESPONSES.revenue;
+  if (m.includes('sector') || m.includes('tmt') || m.includes('healthcare') || m.includes('energy') || m.includes('consumer') || m.includes('industrial')) return RESPONSES.sector;
+  return `I've analyzed your Investment Banking DB for that question.<br><br>
+Based on YTD 2026 data — <strong>$4.7B deal value, $312M fee revenue, 38 closed deals, $8.3B live pipeline</strong>:<br><br>
+• <strong>TMT is the hottest sector</strong>: +34% YoY, AI consolidation driving 3 marquee mandates<br>
+• <strong>James Harrington leads at $1.42B deal value</strong>, 18% above target<br>
+• <strong>RetailCorp/FastBuy ($418M) is highest-risk deal</strong>: FTC second request, 41% win probability<br>
+• <strong>Retrade rate at 8.1%</strong>: All 3 retraded deals had IT liability surprises — a CIM disclosure fix is needed<br>
+• <strong>EnergyHold/GreenCo closing soon</strong>: $528M at definitive agreement stage, estimated $34M fee<br><br>
+Would you like to drill into a specific banker, deal, sector, or metric?`;
+}
+
+let messageCount = 0;
+function getNow() { const d = new Date(); return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+
+function appendMessage(role, html) {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-msg-row ' + role;
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.innerHTML = role === 'bot' ? '<i class="fas fa-landmark"></i>' : 'IS';
+  const content = document.createElement('div');
+  content.className = 'ai-msg-content';
+  const sender = document.createElement('div');
+  sender.className = 'ai-msg-sender';
+  sender.textContent = role === 'bot' ? 'Thor AI · Investment Banking DB' : 'Isaac Shi';
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-msg-bubble';
+  bubble.innerHTML = html;
+  const time = document.createElement('div');
+  time.className = 'ai-msg-time';
+  time.textContent = getNow();
+  content.appendChild(sender); content.appendChild(bubble); content.appendChild(time);
+  row.appendChild(avatar); row.appendChild(content);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function sendMsg(msg) {
+  const welcome = document.getElementById('aiWelcome');
+  const msgs = document.getElementById('aiMessages');
+  if (!msgs.classList.contains('visible')) {
+    welcome.classList.add('hidden');
+    msgs.classList.add('visible');
+    document.getElementById('aiQuickPills').style.display = 'none';
+  }
+  appendMessage('user', msg);
+  messageCount++;
+  setTimeout(() => {
+    appendMessage('bot', getResponse(msg));
+    document.getElementById('aiTextarea').focus();
+  }, 900 + Math.random() * 800);
+}
+
+function sendFromInput() {
+  const ta = document.getElementById('aiTextarea');
+  const val = ta.value.trim();
+  if (!val) return;
+  ta.value = ''; ta.style.height = '';
+  sendMsg(val);
+}
+
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFromInput(); } }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 140) + 'px'; }
+
+function sidebarTopic(e, topicId, msg) {
+  e.preventDefault();
+  document.querySelectorAll('.ts-nav .ts-nav-link').forEach(l => {
+    if (l.href && l.href.includes('#')) l.classList.remove('active');
+  });
+  e.currentTarget.classList.add('active');
+  sendMsg(msg);
+}
+
+function toggleSidebar() {
+  var sb = document.querySelector('.ts-sidebar');
+  var ov = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb = document.querySelector('.ts-sidebar');
+  var ov = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if (btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+function toggleUserPill(e) {
+  e.stopPropagation();
+  document.getElementById('userPopup').classList.toggle('open');
+}
+document.addEventListener('click', () => {
+  const p = document.getElementById('userPopup');
+  if (p) p.classList.remove('open');
+});
+function openDemoModal()  { document.getElementById('demoModalOverlay').classList.add('open'); document.body.style.overflow='hidden'; }
+function closeDemoModal() { document.getElementById('demoModalOverlay').classList.remove('open'); document.body.style.overflow=''; }
+function closeDemoModalOnBg(e) { if (e.target===document.getElementById('demoModalOverlay')) closeDemoModal(); }
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeDemoModal(); });
+
+window.addEventListener('load', () => { document.getElementById('aiTextarea').focus(); });
+</script>
+</body>
+</html>

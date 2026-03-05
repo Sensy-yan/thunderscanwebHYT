@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Thor AI — Real Estate DB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+
+    /* ── FULL-PAGE LAYOUT ── */
+    .ai-page {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* ── LEFT CONTEXT PANEL — light theme ── */
+    .ai-context-panel {
+      width: 35%;
+      flex-shrink: 0;
+      background: var(--white);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ai-context-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border-2);
+    }
+    .ai-context-logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .ai-context-logo-icon {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, #6d28d9, #8b5cf6);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(139,92,246,0.3);
+    }
+    .ai-context-logo-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+    .ai-context-logo-tag {
+      font-size: 0.65rem;
+      color: var(--text-tertiary);
+      font-weight: 500;
+      margin-top: 1px;
+    }
+
+    /* DB selector */
+    .ai-db-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: all var(--t);
+    }
+    .ai-db-selector:hover { background: rgba(139,92,246,0.05); border-color: rgba(109,40,217,0.3); }
+    .ai-db-dot { width: 8px; height: 8px; border-radius: 50%; background: #8b5cf6; flex-shrink: 0; box-shadow: 0 0 0 2px rgba(139,92,246,0.2); }
+    .ai-db-name { font-size: 0.8rem; font-weight: 600; color: var(--navy); flex: 1; }
+    .ai-db-sub  { font-size: 0.68rem; color: var(--text-tertiary); }
+
+    /* KPI tiles — 2×2 grid */
+    .ai-context-scores {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-2);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .ai-score-tile {
+      background: var(--bg);
+      border-radius: var(--r-lg);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all var(--t);
+      border: 1px solid transparent;
+    }
+    .ai-score-tile:hover { border-color: rgba(139,92,246,0.25); background: rgba(139,92,246,0.05); }
+    .ai-score-tile.active { border-color: #8b5cf6; background: rgba(139,92,246,0.06); }
+    .ai-score-val { font-size: 1.3rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+    .ai-score-lbl { font-size: 0.62rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); margin-top: 3px; }
+    .ai-score-trend { font-size: 0.63rem; margin-top: 2px; }
+
+    /* Topic nav */
+    .ai-context-topics {
+      padding: 12px 14px 8px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .ai-context-topics::-webkit-scrollbar { width: 3px; }
+    .ai-context-topics::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .ai-topic-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 4px 4px 6px;
+    }
+    .ai-topic-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: var(--r-lg);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: all var(--t);
+      margin-bottom: 2px;
+      font-family: 'Inter', sans-serif;
+    }
+    .ai-topic-btn:hover { background: var(--bg-2); }
+    .ai-topic-btn.active { background: rgba(139,92,246,0.08); }
+    .ai-topic-icon {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .ai-topic-text { flex: 1; }
+    .ai-topic-name { font-size: 0.8rem; font-weight: 600; color: var(--navy); }
+    .ai-topic-desc { font-size: 0.68rem; color: var(--text-tertiary); margin-top: 1px; }
+    .ai-topic-badge {
+      font-size: 0.62rem; font-weight: 700;
+      padding: 2px 7px; border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Context footer */
+    .ai-context-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border-2);
+    }
+    .ai-back-btn {
+      display: flex; align-items: center; gap: 8px;
+      text-decoration: none;
+      color: var(--text-tertiary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: var(--r-lg);
+      transition: all var(--t);
+    }
+    .ai-back-btn:hover { background: var(--bg-2); color: var(--navy); }
+
+    /* ── RIGHT CHAT AREA ── */
+    .ai-chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .ai-chat-topbar {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .ai-chat-topbar-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #6d28d9, #8b5cf6);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .ai-chat-topbar h1 {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+      flex: 1;
+    }
+    .ai-model-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-full);
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .ai-model-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #8b5cf6;
+      animation: pulse-purple 2s infinite;
+    }
+    @keyframes pulse-purple {
+      0%,100% { box-shadow: 0 0 0 0 rgba(139,92,246,0.4); }
+      50%      { box-shadow: 0 0 0 4px rgba(139,92,246,0); }
+    }
+
+    .ai-clear-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      display: flex; align-items: center; gap: 5px;
+      transition: all var(--t);
+      font-family: 'Inter', sans-serif;
+      text-decoration: none;
+    }
+    .ai-clear-btn:hover { border-color: var(--crit-border); color: var(--crit); background: var(--crit-bg); }
+
+    /* ── WELCOME SCREEN ── */
+    .ai-welcome {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px 0;
+      overflow-y: auto;
+    }
+    .ai-welcome.hidden { display: none; }
+
+    .ai-welcome-orb {
+      width: 72px; height: 72px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #6d28d9, #8b5cf6);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 36px rgba(139,92,246,0.28);
+      position: relative;
+    }
+    .ai-welcome-orb::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 26px;
+      border: 1.5px solid rgba(139,92,246,0.25);
+      animation: orbRing 3s ease-in-out infinite;
+    }
+    @keyframes orbRing {
+      0%,100% { opacity: 0.6; transform: scale(1); }
+      50%      { opacity: 1;   transform: scale(1.04); }
+    }
+
+    .ai-welcome h2 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .ai-welcome-sub {
+      font-size: 0.85rem;
+      color: var(--text-tertiary);
+      text-align: center;
+      max-width: 440px;
+      line-height: 1.65;
+      margin-bottom: 32px;
+    }
+
+    .ai-starter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 600px;
+      margin-bottom: 28px;
+    }
+    .ai-starter-card {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: left;
+      font-family: 'Inter', sans-serif;
+    }
+    .ai-starter-card:hover {
+      border-color: #8b5cf6;
+      box-shadow: 0 4px 16px rgba(139,92,246,0.15);
+      transform: translateY(-2px);
+    }
+    .ai-starter-card-icon { font-size: 18px; margin-bottom: 8px; display: block; }
+    .ai-starter-card-title { font-size: 0.82rem; font-weight: 700; color: var(--navy); margin-bottom: 3px; }
+    .ai-starter-card-desc { font-size: 0.72rem; color: var(--text-tertiary); line-height: 1.5; }
+
+    /* ── MESSAGES AREA ── */
+    .ai-messages-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 24px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+    }
+    .ai-messages-wrap.visible { display: flex; }
+    .ai-messages-wrap::-webkit-scrollbar { width: 5px; }
+    .ai-messages-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .ai-msg-row {
+      display: flex; gap: 12px;
+      align-items: flex-start; max-width: 780px;
+    }
+    .ai-msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
+    .ai-msg-row.bot  { align-self: flex-start; }
+
+    .ai-msg-avatar-lg {
+      width: 32px; height: 32px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; flex-shrink: 0; margin-top: 2px;
+    }
+    .ai-msg-row.bot  .ai-msg-avatar-lg { background: linear-gradient(135deg,#6d28d9,#8b5cf6); color: #fff; }
+    .ai-msg-row.user .ai-msg-avatar-lg { background: var(--bg-3); color: var(--text-secondary); font-size: 0.65rem; font-weight: 700; }
+
+    .ai-msg-content { flex: 1; }
+    .ai-msg-sender {
+      font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-muted); margin-bottom: 5px;
+    }
+    .ai-msg-row.user .ai-msg-sender { text-align: right; }
+
+    .ai-msg-bubble {
+      padding: 12px 16px; border-radius: 14px;
+      font-size: 0.85rem; line-height: 1.7; word-break: break-word;
+    }
+    .ai-msg-row.bot .ai-msg-bubble {
+      background: var(--white); color: var(--text-primary);
+      border: 1px solid var(--border-2); border-top-left-radius: 4px;
+      box-shadow: var(--shadow-xs);
+    }
+    .ai-msg-row.user .ai-msg-bubble {
+      background: linear-gradient(135deg, #6d28d9, #7c3aed);
+      color: #fff; border-top-right-radius: 4px;
+    }
+    .ai-msg-bubble code {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+      background: rgba(109,40,217,0.08); padding: 1px 5px;
+      border-radius: 4px; color: #6d28d9;
+    }
+    .ai-msg-row.user .ai-msg-bubble code { background: rgba(255,255,255,0.2); color: #fff; }
+    .ai-msg-time { font-size: 0.65rem; color: var(--text-muted); margin-top: 5px; }
+    .ai-msg-row.user .ai-msg-time { text-align: right; }
+
+    .ai-typing-row { display: flex; gap: 12px; align-items: flex-start; align-self: flex-start; }
+    .ai-typing-bubble {
+      background: var(--white); border: 1px solid var(--border-2);
+      border-radius: 14px; border-top-left-radius: 4px;
+      padding: 14px 16px; display: flex; gap: 5px; align-items: center;
+      box-shadow: var(--shadow-xs);
+    }
+    .ai-typing-bubble span {
+      width: 7px; height: 7px; border-radius: 50%; background: #8b5cf6;
+      animation: aiDot 1.3s infinite ease-in-out;
+    }
+    .ai-typing-bubble span:nth-child(2) { animation-delay: 0.18s; }
+    .ai-typing-bubble span:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes aiDot {
+      0%,80%,100% { transform: scale(0.55); opacity: 0.35; }
+      40%          { transform: scale(1);    opacity: 1; }
+    }
+
+    /* ── INPUT AREA ── */
+    .ai-input-zone {
+      padding: 16px 24px 20px;
+      background: var(--white); border-top: 1px solid var(--border-2); flex-shrink: 0;
+    }
+    .ai-input-box {
+      display: flex; align-items: flex-end; gap: 10px;
+      background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 16px; padding: 10px 10px 10px 16px;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .ai-input-box:focus-within {
+      border-color: #8b5cf6;
+      box-shadow: 0 0 0 3px rgba(139,92,246,0.12);
+      background: var(--white);
+    }
+    .ai-textarea {
+      flex: 1; border: none; background: transparent;
+      font-size: 0.87rem; font-family: 'Inter', sans-serif;
+      color: var(--text-primary); resize: none; outline: none;
+      line-height: 1.55; max-height: 200px; min-height: 60px; padding: 4px 0;
+    }
+    .ai-textarea::placeholder { color: var(--text-muted); }
+    .ai-input-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .ai-attach-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: none;
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; transition: all var(--t);
+    }
+    .ai-attach-btn:hover { background: var(--bg-2); color: var(--text-secondary); }
+    .ai-send-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #6d28d9, #7c3aed);
+      color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; transition: all var(--t);
+      box-shadow: 0 2px 8px rgba(109,40,217,0.3);
+    }
+    .ai-send-btn:hover { opacity: 0.88; transform: scale(1.05); }
+    .ai-send-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    .ai-input-footer {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      margin-top: 8px; padding: 0 4px;
+    }
+    .ai-input-hint { font-size: 0.68rem; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+    .ai-kbd {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: 4px; padding: 1px 5px;
+      font-size: 0.62rem; font-weight: 600; color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .ai-quick-pills { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+    .ai-pill {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: var(--r-full); padding: 5px 13px;
+      font-size: 0.73rem; font-weight: 600; color: var(--text-secondary);
+      cursor: pointer; transition: all var(--t);
+      font-family: 'Inter', sans-serif; white-space: nowrap;
+    }
+    .ai-pill:hover { background: rgba(139,92,246,0.06); border-color: rgba(139,92,246,0.4); color: #6d28d9; }
+
+    @media (max-width: 900px) { .ai-context-panel { display: none; } }
+    @media (max-width: 600px) {
+      .ai-chat-topbar { padding: 0 14px; }
+      .ai-welcome { padding: 24px 14px 0; }
+      .ai-starter-grid { grid-template-columns: 1fr; }
+      .ai-messages-wrap { padding: 16px 14px; }
+      .ai-input-zone { padding: 12px 14px 16px; }
+    }
+
+  </style>
+</head>
+<body>
+<div class="ai-page">
+
+  <!-- LEFT CONTEXT PANEL -->
+  <div class="ai-context-panel">
+
+    <div class="ai-context-header">
+      <div class="ai-context-logo">
+        <a href="thor-realestate" style="display:flex;align-items:center;gap:9px;text-decoration:none;">
+          <div class="ai-context-logo-icon"><i class="fas fa-building" style="color:#fff;font-size:13px;"></i></div>
+          <div>
+            <div class="ai-context-logo-name">Thor</div>
+            <div class="ai-context-logo-tag">Real Estate AI</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- KPI tiles -->
+    <div class="ai-context-scores">
+      <div class="ai-score-tile" onclick="askAbout('What is our total gross commission income this month and how does it compare to last month?')">
+        <div class="ai-score-val" style="color:#8b5cf6;">$3.1M</div>
+        <div class="ai-score-lbl">GCI MTD</div>
+        <div class="ai-score-trend" style="color:#10b981;">↑8% vs last mo</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('How many properties closed escrow this month and what is the average days on market?')">
+        <div class="ai-score-val" style="color:#8b5cf6;">47</div>
+        <div class="ai-score-lbl">Closings MTD</div>
+        <div class="ai-score-trend" style="color:#10b981;">↑12% vs last mo</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('What is the average days on market for active listings this month?')">
+        <div class="ai-score-val" style="color:#f59e0b;">28</div>
+        <div class="ai-score-lbl">Avg DOM</div>
+        <div class="ai-score-trend" style="color:#ef4444;">↑4 days vs last mo</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('How many active listings do we have and what is the total portfolio value?')">
+        <div class="ai-score-val" style="color:#8b5cf6;">184</div>
+        <div class="ai-score-lbl">Active Listings</div>
+        <div class="ai-score-trend">→ stable</div>
+      </div>
+    </div>
+
+    <!-- Topic nav -->
+    <div class="ai-context-topics">
+      <div class="ai-topic-label">Ask about</div>
+
+      <button class="ai-topic-btn active" id="topic-agents" onclick="setTopic(this,'Who are our top agents this month by gross commission income, number of closings, and average sale price?')">
+        <div class="ai-topic-icon" style="background:rgba(139,92,246,0.15);color:#8b5cf6;"><i class="fas fa-user-tie"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Top Agents</div>
+          <div class="ai-topic-desc">GCI, closings & avg sale price</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(139,92,246,0.15);color:#8b5cf6;">Hot</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-listings" onclick="setTopic(this,'What is the current active listing inventory by price range and property type? Which segments have the most listings?')">
+        <div class="ai-topic-icon" style="background:rgba(59,130,246,0.12);color:#3b82f6;"><i class="fas fa-home"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Active Listings</div>
+          <div class="ai-topic-desc">Inventory by price range & type</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(59,130,246,0.12);color:#3b82f6;">184</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-closings" onclick="setTopic(this,'How many properties closed this month? What is the average sale price and average days on market by property type?')">
+        <div class="ai-topic-icon" style="background:rgba(16,185,129,0.1);color:#10b981;"><i class="fas fa-handshake"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Closings & DOM</div>
+          <div class="ai-topic-desc">Sales velocity by property type</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(16,185,129,0.12);color:#10b981;">↑12%</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-pipeline" onclick="setTopic(this,'What is our current pipeline? How many properties are under contract, pending, and in escrow?')">
+        <div class="ai-topic-icon" style="background:rgba(245,158,11,0.12);color:#f59e0b;"><i class="fas fa-funnel-dollar"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Pipeline</div>
+          <div class="ai-topic-desc">Under contract, pending & escrow</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-market" onclick="setTopic(this,'How does our listing price compare to final sale price? What is our list-to-sale ratio and how has it trended?')">
+        <div class="ai-topic-icon" style="background:rgba(239,68,68,0.1);color:#ef4444;"><i class="fas fa-chart-line"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Price & Market Trends</div>
+          <div class="ai-topic-desc">List-to-sale ratio & price trends</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-leads" onclick="setTopic(this,'How many new buyer and seller leads came in this month? What is the lead-to-close conversion rate?')">
+        <div class="ai-topic-icon" style="background:rgba(99,102,241,0.1);color:#6366f1;"><i class="fas fa-user-plus"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Leads & Conversions</div>
+          <div class="ai-topic-desc">Buyer & seller lead pipeline</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-neighborhoods" onclick="setTopic(this,'Which neighborhoods or zip codes have the highest sales volume and price appreciation this quarter?')">
+        <div class="ai-topic-icon" style="background:rgba(139,92,246,0.1);color:#8b5cf6;"><i class="fas fa-map-marker-alt"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Neighborhoods</div>
+          <div class="ai-topic-desc">Top zip codes by volume & appreciation</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-expired" onclick="setTopic(this,'Which listings have been on the market the longest? How many listings have expired or been withdrawn this month?')">
+        <div class="ai-topic-icon" style="background:rgba(239,68,68,0.1);color:#ef4444;"><i class="fas fa-calendar-times"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Stale & Expired Listings</div>
+          <div class="ai-topic-desc">Long DOM, price reductions, withdrawals</div>
+        </div>
+      </button>
+
+    </div>
+
+    <div class="ai-context-footer">
+      <a href="thor-realestate" class="ai-back-btn">
+        <i class="fas fa-bars" style="font-size:11px;"></i> Menu</a>
+    </div>
+  </div>
+
+  <!-- RIGHT CHAT AREA -->
+  <div class="ai-chat-area">
+
+    <div class="ai-chat-topbar">
+      <div class="ai-chat-topbar-icon">
+        <i class="fas fa-robot" style="color:#fff;font-size:15px;"></i>
+      </div>
+      <div class="thor-db-dropdown" id="thorDbDropdown">
+        <button class="thor-db-trigger" onclick="toggleDbDropdown()" aria-haspopup="true" style="background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0;font-family:'Inter',sans-serif;">
+          <span class="thor-db-trigger-dot" style="background:#8b5cf6;box-shadow:0 0 0 2px rgba(139,92,246,0.2);"></span>
+          <div>
+            <div class="thor-topbar-title" style="font-size:0.96rem;font-weight:800;color:var(--navy);letter-spacing:-0.02em;">Real Estate DB</div>
+          </div>
+          <i class="fas fa-chevron-down thor-db-chevron" style="font-size:10px;color:var(--text-muted);margin-left:2px;"></i>
+        </button>
+        <div class="thor-db-menu" id="thorDbMenu">
+          <a href="thor-talk2db" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#22c55e;"></span>
+            <span>Shopping DB</span>
+          </a>
+          <a href="thor-talk2db-logistics" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+            <span>Logistics Co DB</span>
+          </a>
+          <a href="thor-talk2db-realestate" class="thor-db-item active">
+            <span class="thor-db-item-dot" style="background:#8b5cf6;"></span>
+            <span>Real Estate DB</span>
+          </a>
+          <a href="thor-talk2db-ib" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+            <span>Investment Banking DB</span>
+          </a>
+          <a href="thor-talk2db-vc" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#10b981;"></span>
+            <span>Venture Capital DB</span>
+          </a>
+          <a href="thor-talk2db-gsv" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#10b981;"></span>
+            <span>Golden Section VC</span>
+          </a>
+          <a href="thor-talk2db-portcos" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#06b6d4;"></span>
+            <span>GSV PortCos Performance</span>
+          </a>
+        </div>
+      </div>
+      <a href="thor-realestate" class="btn3 btn3-ghost btn3-sm" style="text-decoration:none;display:flex;align-items:center;gap:6px;">
+        <i class="fas fa-compress-alt"></i>
+      </a>
+      <a href="thor-dashboard-realestate" class="btn3 btn3-ghost btn3-sm" style="text-decoration:none;display:flex;align-items:center;gap:6px;">
+        <i class="fas fa-chart-bar"></i> Dashboard
+      </a>
+      <div style="flex:1;"></div>
+      <div class="demo-pill" title="Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+      <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+      <div class="mod-toggle">
+        <a class="mod-btn" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+        <a class="mod-btn active-thor" href="thor-talk2db-realestate" style="text-decoration:none;">Thor</a>
+      </div>
+    </div>
+
+    <!-- Welcome screen -->
+    <div class="ai-welcome" id="aiWelcome">
+      <h2>What do you want to know<br>about your properties?</h2>
+      <p class="ai-welcome-sub">I have full context of your Real Estate DB — live listings, agent performance, closings, pipeline, and market trends. Ask me anything in plain English.</p>
+
+      <div class="ai-starter-grid">
+        <button class="ai-starter-card" onclick="sendMsg('Who are our top agents this month by gross commission income, number of closings, and average sale price?')">
+          <span class="ai-starter-card-icon">🏅</span>
+          <div class="ai-starter-card-title">Top agents this month</div>
+          <div class="ai-starter-card-desc">GCI, closings and average sale price</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('How many properties closed this month? What is the average sale price and average days on market by property type?')">
+          <span class="ai-starter-card-icon">🔑</span>
+          <div class="ai-starter-card-title">Closings & days on market</div>
+          <div class="ai-starter-card-desc">Sales velocity and avg price by type</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is our current pipeline? How many properties are under contract, pending, and in escrow?')">
+          <span class="ai-starter-card-icon">📋</span>
+          <div class="ai-starter-card-title">Pipeline status</div>
+          <div class="ai-starter-card-desc">Under contract, pending and escrow</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which neighborhoods or zip codes have the highest sales volume and price appreciation this quarter?')">
+          <span class="ai-starter-card-icon">📍</span>
+          <div class="ai-starter-card-title">Hottest neighborhoods</div>
+          <div class="ai-starter-card-desc">Top zip codes by volume & appreciation</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('How does our listing price compare to final sale price? What is our list-to-sale ratio?')">
+          <span class="ai-starter-card-icon">📈</span>
+          <div class="ai-starter-card-title">List-to-sale price ratio</div>
+          <div class="ai-starter-card-desc">Are we pricing above or below market?</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which listings have been on the market the longest? How many listings have expired or been withdrawn this month?')">
+          <span class="ai-starter-card-icon">⏳</span>
+          <div class="ai-starter-card-title">Stale & expired listings</div>
+          <div class="ai-starter-card-desc">Long DOM, price reductions, withdrawals</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="ai-messages-wrap" id="aiMessages"></div>
+
+    <!-- Input zone -->
+    <div class="ai-input-zone">
+      <div class="ai-quick-pills" id="aiQuickPills">
+        <button class="ai-pill" onclick="sendMsg('Who are our top 5 agents by GCI this month?')">🏅 Top agents</button>
+        <button class="ai-pill" onclick="sendMsg('What neighborhoods have the most closings this quarter?')">📍 Hot neighborhoods</button>
+        <button class="ai-pill" onclick="sendMsg('How many new leads came in this month?')">🧲 New leads</button>
+        <button class="ai-pill" onclick="sendMsg('What is our current list-to-sale price ratio?')">💰 List-to-sale ratio</button>
+        <button class="ai-pill" onclick="sendMsg('Which listings have been active more than 60 days?')">⏳ Stale listings</button>
+      </div>
+      <div class="ai-input-box">
+        <textarea id="aiTextarea" class="ai-textarea" rows="3"
+          placeholder="Ask anything about your listings, agents, closings, pipeline, or market trends…"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <div class="ai-input-actions">
+          <button class="ai-attach-btn" title="Attach context"><i class="fas fa-paperclip"></i></button>
+          <button class="ai-send-btn" id="aiSendBtn" onclick="sendFromInput()" aria-label="Send">
+            <i class="fas fa-paper-plane" style="font-size:13px;margin-left:1px;"></i>
+          </button>
+        </div>
+      </div>
+      <div class="ai-input-footer">
+        <div class="ai-input-hint">
+          Press <span class="ai-kbd">Enter</span> to send &nbsp;·&nbsp; <span class="ai-kbd">Shift+Enter</span> for new line
+        </div>
+        <div style="font-size:0.65rem;color:var(--text-muted);">
+          <i class="fas fa-lock" style="font-size:9px;"></i> Answers drawn from your live Real Estate DB data
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const RESPONSES = {
+
+  agents: `<strong>Top Agents — February 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Agent</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">GCI</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Closings</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Avg Sale Price</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Sarah K. Thornton</td><td style="text-align:right;color:#8b5cf6;font-weight:700;">$148,200</td><td style="text-align:right;">7</td><td style="text-align:right;">$892K</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Marcus D. Rivera</td><td style="text-align:right;color:#8b5cf6;font-weight:700;">$124,800</td><td style="text-align:right;">9</td><td style="text-align:right;">$584K</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Jennifer L. Park</td><td style="text-align:right;color:#8b5cf6;font-weight:700;">$112,400</td><td style="text-align:right;">6</td><td style="text-align:right;">$786K</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">David W. Chen</td><td style="text-align:right;color:#8b5cf6;font-weight:700;">$98,700</td><td style="text-align:right;">11</td><td style="text-align:right;">$377K</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Amanda T. Brooks</td><td style="text-align:right;color:#8b5cf6;font-weight:700;">$87,300</td><td style="text-align:right;">5</td><td style="text-align:right;">$732K</td></tr>
+</table>
+<strong>💡 Insight:</strong> Sarah Thornton dominates luxury ($800K+) while David Chen leads in volume. These are complementary strengths — consider pairing them on team listings. Your top 5 agents represent 53% of total GCI despite being 12% of active agents.`,
+
+  listings: `<strong>Active Listing Inventory — February 2026</strong><br><br>
+Total active listings: <strong style="color:#8b5cf6;">184</strong> &nbsp;·&nbsp; Total portfolio value: <strong>$124.8M</strong><br><br>
+<strong>By price range:</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Price Range</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Listings</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Avg DOM</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">vs. Last Mo</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Under $300K</td><td style="text-align:right;font-weight:600;">28</td><td style="text-align:right;color:#10b981;">14 days</td><td style="text-align:right;color:#10b981;">↑ +6</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">$300K – $500K</td><td style="text-align:right;font-weight:600;">64</td><td style="text-align:right;color:#10b981;">22 days</td><td style="text-align:right;color:var(--text-muted);">→ flat</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">$500K – $800K</td><td style="text-align:right;font-weight:600;">51</td><td style="text-align:right;color:#f59e0b;">31 days</td><td style="text-align:right;color:#ef4444;">↓ -4</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">$800K – $1.2M</td><td style="text-align:right;font-weight:600;">29</td><td style="text-align:right;color:#f59e0b;">34 days</td><td style="text-align:right;color:#ef4444;">↓ -3</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Over $1.2M</td><td style="text-align:right;font-weight:600;">12</td><td style="text-align:right;color:#ef4444;">58 days</td><td style="text-align:right;color:#ef4444;">↓ -8</td></tr>
+</table>
+<strong>💡 Insight:</strong> The $300K–$500K segment is the fastest-moving (22 days avg DOM). The luxury tier ($1.2M+) is slowing — 58 avg DOM is a caution signal. Consider reviewing pricing strategy on the 4 luxury listings that have been active 60+ days.`,
+
+  closings: `<strong>Closings & Days on Market — February 2026</strong><br><br>
+Total closings MTD: <strong style="color:#8b5cf6;">47</strong> &nbsp;·&nbsp; Total sales volume: <strong>$32.4M</strong> &nbsp;·&nbsp; Avg sale price: <strong>$689K</strong><br><br>
+<strong>By property type:</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Type</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Closings</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Avg Sale Price</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Avg DOM</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Single Family</td><td style="text-align:right;font-weight:600;">26</td><td style="text-align:right;color:#8b5cf6;font-weight:600;">$742K</td><td style="text-align:right;">24 days</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Condo/Townhome</td><td style="text-align:right;font-weight:600;">14</td><td style="text-align:right;color:#8b5cf6;font-weight:600;">$498K</td><td style="text-align:right;">19 days</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Multi-Family</td><td style="text-align:right;font-weight:600;">5</td><td style="text-align:right;color:#8b5cf6;font-weight:600;">$1.24M</td><td style="text-align:right;">38 days</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Land / Lot</td><td style="text-align:right;font-weight:600;">2</td><td style="text-align:right;color:#8b5cf6;font-weight:600;">$187K</td><td style="text-align:right;">61 days</td></tr>
+</table>
+<strong>💡 Insight:</strong> Condos are moving fastest (19 days) with strong first-time buyer activity. Multi-family is your highest GCI-per-transaction type — worth growing inventory here. Condos + Single Family = 85% of volume.`,
+
+  pipeline: `<strong>Current Pipeline — February 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Stage</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Properties</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Est. Value</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Avg Close (days)</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🔵 Active Listing</td><td style="text-align:right;font-weight:600;">184</td><td style="text-align:right;">$124.8M</td><td style="text-align:right;">—</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🟡 Offer Received</td><td style="text-align:right;font-weight:600;">22</td><td style="text-align:right;">$16.2M</td><td style="text-align:right;">7 days</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🟠 Under Contract</td><td style="text-align:right;font-weight:600;">38</td><td style="text-align:right;">$28.4M</td><td style="text-align:right;">24 days</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">🟢 In Escrow</td><td style="text-align:right;font-weight:600;">29</td><td style="text-align:right;">$21.7M</td><td style="text-align:right;">14 days</td></tr>
+</table>
+<strong>Projected closings next 30 days:</strong> <strong style="color:#8b5cf6;">67 properties · $50.1M est. volume</strong><br><br>
+<strong>💡 Insight:</strong> You have $66.3M in active pipeline (offers + under contract + escrow). Escrow-to-close has a 94% success rate — $21.7M is essentially locked in. The 22 properties with offers received need quick response — 30% of offers fall through if not accepted within 72 hours.`,
+
+  market: `<strong>Pricing & Market Trends — Q1 2026</strong><br><br>
+List-to-sale ratio: <strong style="color:#8b5cf6;">97.8%</strong> (properties selling at 97.8 cents per listed dollar)<br>
+vs. Q4 2025: 96.2% &nbsp;<strong style="color:#10b981;">↑ +1.6pts</strong> — market gaining strength<br><br>
+<strong>Avg price per sq ft by type:</strong><br>
+• Single Family: $287/sqft &nbsp;<strong style="color:#10b981;">↑ +5% YoY</strong><br>
+• Condo/Townhome: $341/sqft &nbsp;<strong style="color:#10b981;">↑ +8% YoY</strong><br>
+• Multi-Family: $198/sqft &nbsp;<strong style="color:#10b981;">↑ +11% YoY</strong><br><br>
+<strong>Price reduction activity this month:</strong><br>
+• 31 listings had price reductions (17% of active inventory)<br>
+• Avg reduction: -4.2% from original list price<br>
+• Price-reduced properties are taking 41 days avg DOM vs. 22 for non-reduced<br><br>
+<strong>💡 Insight:</strong> The 17% price reduction rate signals slight overpricing at initial list. Agents reducing prices are seeing 2× longer DOM and lower final GCI. A tighter pre-listing CMA process could recover $280K+ in annual commission leakage.`,
+
+  leads: `<strong>Lead Volume & Conversion — February 2026</strong><br><br>
+Total new leads: <strong style="color:#8b5cf6;">412</strong> &nbsp;·&nbsp; vs. January: 374 &nbsp;<strong style="color:#10b981;">↑ +10.2%</strong><br><br>
+<strong>By lead type:</strong><br>
+• Buyer leads: 284 (69%)<br>
+• Seller leads: 128 (31%)<br><br>
+<strong>By source:</strong><br>
+• Zillow/Realtor.com: 187 (45%)<br>
+• Referrals: 124 (30%)<br>
+• Website/Organic: 68 (16.5%)<br>
+• Open Houses: 33 (8%)<br><br>
+<strong>Conversion rates:</strong><br>
+• Lead → Showing: 38%<br>
+• Showing → Offer: 22%<br>
+• Offer → Close: 71%<br>
+• Overall lead → close: <strong style="color:#8b5cf6;">6.0%</strong><br><br>
+<strong>💡 Insight:</strong> Referral leads convert at 2.4× the rate of portal leads (14% vs. 5.8% lead-to-close). Yet referrals are only 30% of volume. A structured referral program targeting past clients and sphere of influence could significantly shift your mix and lower CAC.`,
+
+  neighborhoods: `<strong>Top Neighborhoods — Q1 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Neighborhood / Zip</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Closings</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Avg Price</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">YoY Appreciation</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Memorial (77024)</td><td style="text-align:right;font-weight:600;">34</td><td style="text-align:right;color:#8b5cf6;font-weight:600;">$1.14M</td><td style="text-align:right;color:#10b981;">+9.2%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Heights (77008)</td><td style="text-align:right;font-weight:600;">28</td><td style="text-align:right;color:#8b5cf6;font-weight:600;">$682K</td><td style="text-align:right;color:#10b981;">+14.1%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Katy (77494)</td><td style="text-align:right;font-weight:600;">41</td><td style="text-align:right;color:#8b5cf6;font-weight:600;">$428K</td><td style="text-align:right;color:#10b981;">+7.4%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Sugar Land (77479)</td><td style="text-align:right;font-weight:600;">26</td><td style="text-align:right;color:#8b5cf6;font-weight:600;">$512K</td><td style="text-align:right;color:#10b981;">+6.1%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Midtown (77002)</td><td style="text-align:right;font-weight:600;">18</td><td style="text-align:right;color:#8b5cf6;font-weight:600;">$387K</td><td style="text-align:right;color:#ef4444;">-1.2%</td></tr>
+</table>
+<strong>💡 Insight:</strong> Heights (77008) has the highest YoY appreciation (+14.1%) but limited inventory — only 12 active listings. This is an acquisition opportunity. Katy leads in volume (41 closings) — consider adding another agent specializing in that zip code.`,
+
+  expired: `<strong>Stale & Expired Listings — February 2026</strong><br><br>
+Listings active 60+ days: <strong style="color:#ef4444;">27</strong> (14.7% of active inventory)<br>
+Listings expired this month: <strong style="color:#ef4444;">8</strong> &nbsp;·&nbsp; Withdrawn: <strong>4</strong><br><br>
+<strong>Top stale listings needing attention:</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Property</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">DOM</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">List Price</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Reductions</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">4821 Westheimer Rd</td><td style="text-align:right;color:#ef4444;font-weight:600;">94 days</td><td style="text-align:right;">$1.48M</td><td style="text-align:right;">2 (-6.2%)</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">128 Kirby Dr #4A</td><td style="text-align:right;color:#ef4444;font-weight:600;">87 days</td><td style="text-align:right;">$895K</td><td style="text-align:right;">1 (-3.1%)</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">2241 Montrose Blvd</td><td style="text-align:right;color:#f59e0b;font-weight:600;">71 days</td><td style="text-align:right;">$642K</td><td style="text-align:right;">0</td></tr>
+</table>
+<strong>💡 Insight:</strong> The 3 longest-stale listings all share a pattern: priced 8–12% above recent comparable sales. A seller conversation about a 5–7% reduction would likely generate offers within 2 weeks. The 94-day listing at $1.48M needs immediate action — carrying costs and buyer perception risk increase weekly.`
+
+};
+
+function getResponse(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('agent') || m.includes('gci') || m.includes('commission')) return RESPONSES.agents;
+  if (m.includes('listing') && (m.includes('active') || m.includes('inventory') || m.includes('price range'))) return RESPONSES.listings;
+  if (m.includes('clos') || m.includes('dom') || m.includes('days on market') || m.includes('sale price')) return RESPONSES.closings;
+  if (m.includes('pipeline') || m.includes('under contract') || m.includes('escrow') || m.includes('pending')) return RESPONSES.pipeline;
+  if (m.includes('list-to-sale') || m.includes('price trend') || m.includes('appreciation') && m.includes('market') || m.includes('reduction')) return RESPONSES.market;
+  if (m.includes('lead') || m.includes('conversion') || m.includes('referral') || m.includes('buyer lead') || m.includes('seller lead')) return RESPONSES.leads;
+  if (m.includes('neighborhood') || m.includes('zip') || m.includes('hottest') || m.includes('appreciation')) return RESPONSES.neighborhoods;
+  if (m.includes('stale') || m.includes('expired') || m.includes('withdrawn') || m.includes('60 days') || m.includes('longest')) return RESPONSES.expired;
+  return `I've looked at your Real Estate DB for that question.<br><br>Based on your current portfolio — $3.1M GCI MTD, 47 closings, 184 active listings, 28-day avg DOM — here's what stands out:<br><br>• <strong>Closings are up 12% MoM</strong> — strong momentum heading into spring selling season.<br>• <strong>Heights (77008) is your hottest market</strong> at +14.1% YoY appreciation with limited inventory — great upsell opportunity.<br>• <strong>27 stale listings (60+ days)</strong> need attention — nearly all are overpriced vs. comparable sales by 8–12%.<br><br>What would you like to go deeper on?`;
+}
+
+let messageCount = 0;
+function getNow() { const d = new Date(); return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+
+function appendMessage(role, html) {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-msg-row ' + role;
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.innerHTML = role === 'bot' ? '<i class="fas fa-robot"></i>' : 'IS';
+  const content = document.createElement('div');
+  content.className = 'ai-msg-content';
+  const sender = document.createElement('div');
+  sender.className = 'ai-msg-sender';
+  sender.textContent = role === 'bot' ? 'Thor AI' : 'Isaac Shi';
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-msg-bubble';
+  bubble.innerHTML = html;
+  const time = document.createElement('div');
+  time.className = 'ai-msg-time';
+  time.textContent = getNow();
+  content.appendChild(sender); content.appendChild(bubble); content.appendChild(time);
+  row.appendChild(avatar); row.appendChild(content);
+  wrap.appendChild(row); wrap.scrollTop = wrap.scrollHeight;
+  return row;
+}
+
+function showTyping() {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-typing-row'; row.id = 'typingIndicator';
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.style.background = 'linear-gradient(135deg,#6d28d9,#8b5cf6)'; avatar.style.color = '#fff';
+  avatar.innerHTML = '<i class="fas fa-robot"></i>';
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-typing-bubble';
+  bubble.innerHTML = '<span></span><span></span><span></span>';
+  row.appendChild(avatar); row.appendChild(bubble);
+  wrap.appendChild(row); wrap.scrollTop = wrap.scrollHeight;
+}
+
+function removeTyping() { const t = document.getElementById('typingIndicator'); if (t) t.remove(); }
+
+function activateChatArea() {
+  if (messageCount === 0) {
+    document.getElementById('aiWelcome').classList.add('hidden');
+    document.getElementById('aiMessages').classList.add('visible');
+  }
+}
+
+function sendMsg(text) {
+  activateChatArea();
+  document.getElementById('aiQuickPills').style.display = 'none';
+  appendMessage('user', text); messageCount++;
+  document.getElementById('aiSendBtn').disabled = true;
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    appendMessage('bot', getResponse(text));
+    document.getElementById('aiSendBtn').disabled = false;
+    document.getElementById('aiTextarea').focus();
+  }, 900 + Math.random() * 800);
+}
+
+function sendFromInput() {
+  const ta = document.getElementById('aiTextarea');
+  const val = ta.value.trim(); if (!val) return;
+  ta.value = ''; ta.style.height = ''; sendMsg(val);
+}
+
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFromInput(); } }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 140) + 'px'; }
+
+function setTopic(btn, msg) {
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); sendMsg(msg);
+}
+
+function askAbout(msg) { sendMsg(msg); document.getElementById('aiTextarea').focus(); }
+
+function clearChat() {
+  document.getElementById('aiMessages').innerHTML = '';
+  document.getElementById('aiMessages').classList.remove('visible');
+  document.getElementById('aiWelcome').classList.remove('hidden');
+  document.getElementById('aiQuickPills').style.display = 'flex';
+  messageCount = 0;
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('topic-agents').classList.add('active');
+}
+
+window.addEventListener('load', () => { document.getElementById('aiTextarea').focus(); });
+
+function toggleDbDropdown() {
+  const dd = document.getElementById('thorDbDropdown');
+  dd.classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+  const dd = document.getElementById('thorDbDropdown');
+  if (dd && !dd.contains(e.target)) dd.classList.remove('open');
+});
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeDemoModal(); });
+</script>
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">You're currently exploring in <strong>Demo Mode</strong> with sample data.<br><br>To connect your real database and unlock live insights — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai"><i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+</body>
+</html>

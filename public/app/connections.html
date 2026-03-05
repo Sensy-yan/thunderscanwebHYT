@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Connections — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <script src="sidebar.js" defer></script>
+  <style>
+    @media (max-width: 768px) {
+      /* Connection stat grids collapse to 2 cols */
+      .conn-stat-grid { grid-template-columns: repeat(2,1fr) !important; }
+      /* DB list grid to single col */
+      .conn-list-meta { grid-template-columns: 1fr 1fr !important; flex-wrap: wrap; }
+      /* Form grids */
+      .conn-form-grid { grid-template-columns: 1fr !important; }
+    }
+  </style>
+
+<style>
+/* CONNECTIONS mobile */
+.conn-stat-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.conn-add-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.conn-form-2  { display:grid; grid-template-columns:3fr 1fr; gap:10px; }
+.conn-ssl-2   { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+@media(max-width:900px){
+  .conn-stat-4 { grid-template-columns:repeat(2,1fr); }
+}
+@media(max-width:768px){
+  .conn-stat-4  { grid-template-columns:repeat(2,1fr); }
+  .conn-add-grid{ grid-template-columns:repeat(2,1fr); }
+  .conn-form-2  { grid-template-columns:1fr; }
+  .conn-ssl-2   { grid-template-columns:1fr; }
+}
+@media(max-width:480px){
+  .conn-stat-4  { grid-template-columns:1fr 1fr; }
+  .conn-add-grid{ grid-template-columns:1fr 1fr; }
+}
+
+/* Connection card header (name+chips row vs action buttons) */
+.conn-card-hd { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.conn-card-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; flex-wrap:wrap; }
+@media(max-width:600px){
+  .conn-card-actions { width:100%; justify-content:flex-start; }
+}
+/* Connection hostname — allow wrap/truncate */
+.conn-host { font-size:0.76rem; color:var(--text-tertiary); margin-top:3px; font-family:'JetBrains Mono',monospace; word-break:break-all; }
+</style>
+</head>
+<body>
+<div class="ts-shell">
+  <!-- MOBILE SIDEBAR OVERLAY -->
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="ts-sidebar">
+    <!-- Logo -->
+    <div class="ts-logo-block">
+      <a href="dashboard" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;"><div class="ts-logo-icon"><i class="fas fa-bolt"></i></div>
+      <div><div class="ts-logo-name">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div></a></div>
+    <!-- ══ THUNDERSCAN NAV ══ -->
+    <nav class="ts-nav" id="mod-nav-ts">
+      <div class="ts-nav-section">Main</div>
+      <a href="dashboard" class="ts-nav-link"><span class="ico"><i class="fas fa-th-large"></i></span> Dashboard</a>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="scan-configure" class="ts-nav-link"><span class="ico"><i class="fas fa-bolt"></i></span> New Scan</a>
+      <a href="reports" class="ts-nav-link"><span class="ico"><i class="fas fa-chart-bar"></i></span> Reports</a>
+      <div class="ts-nav-section">Analysis</div>
+      <a href="erd" class="ts-nav-link"><span class="ico"><i class="fas fa-project-diagram"></i></span> ERD View</a>
+      <a href="normalization" class="ts-nav-link"><span class="ico"><i class="fas fa-layer-group"></i></span> Normalization</a>
+      <a href="schema" class="ts-nav-link"><span class="ico"><i class="fas fa-sitemap"></i></span> Schema Quality</a>
+      <a href="security" class="ts-nav-link"><span class="ico"><i class="fas fa-shield-alt"></i></span> Security <span class="ts-nav-badge">3</span></a>
+      <a href="ai-readiness" class="ts-nav-link"><span class="ico"><i class="fas fa-robot"></i></span> AI Readiness</a>
+      <div class="ts-nav-section">AI Assistant</div>
+      <a href="ai-assistant" class="ts-nav-link" style="background:linear-gradient(135deg,rgba(27,108,168,0.12),rgba(45,140,196,0.08));border:1px solid rgba(27,108,168,0.18);"><span class="ico"><i class="fas fa-robot"></i></span> Ask AI <span class="ts-nav-badge blue">New</span></a>
+      <div class="ts-nav-section">Tools</div>
+      <a href="issues" class="ts-nav-link"><span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Issues <span class="ts-nav-badge">7</span></a>
+      <a href="history" class="ts-nav-link"><span class="ico"><i class="fas fa-history"></i></span> Scan History</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+
+    <div class="ts-sidebar-footer">
+      <!-- User popup (opens upward) -->
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div></div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="history" class="ts-user-pop-item"><i class="fas fa-history"></i> Scan History</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a></div>
+      <!-- User pill trigger -->
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i></div>
+    </div>
+  </aside>
+
+  <main class="ts-main">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="ts-breadcrumb">
+          <a href="dashboard">Workspace</a>
+          <span class="sep"><i class="fas fa-chevron-right"></i></span>
+          <strong>Connections</strong></div>
+      </div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="You are viewing sample data in Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <button class="ts-icon-btn notif"><i class="fas fa-bell"></i></button>
+        <button class="ts-icon-btn"><i class="fas fa-question-circle"></i></button>
+        <!-- Module toggle -->
+        <div class="mod-toggle">
+          <a class="mod-btn active-ts" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn" href="thor-talk2db" style="text-decoration:none;">Thor</a>
+        </div>
+      </div></div>
+
+
+    <div class="ts-body">
+      <!-- PAGE HEADER -->
+      <div class="ts-page-hd">
+        <div>
+          <div class="ts-page-title">Database Connections</div>
+          <div class="ts-page-sub">Manage secure read-only connections to your databases</div></div>
+        <div class="ts-page-hd-r">
+          <button class="btn3 btn3-blue btn3-sm" onclick="openNewConn()"><i class="fas fa-plus"></i> Add Connection</button></div>
+      </div>
+
+      <!-- SECURITY TRUST BAR -->
+      <div class="ts-card ts-card-flat mb-16" style="background:linear-gradient(135deg,rgba(61,139,107,0.04),rgba(27,108,168,0.04));border-color:rgba(61,139,107,0.2);">
+        <div class="conn-trust-bar" style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+          <div class="flex-center" style="gap:7px;"><div style="width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px rgba(45,122,85,0.4);"></div><span style="font-size:0.76rem;font-weight:600;color:var(--ok);">Read-Only Access Enforced</span></div>
+          <div class="flex-center" style="gap:7px;"><i class="fas fa-lock" style="color:var(--blue);font-size:11px;"></i><span style="font-size:0.76rem;color:var(--text-secondary);">TLS 1.3 Encrypted in Transit</span></div>
+          <div class="flex-center" style="gap:7px;"><i class="fas fa-shield-alt" style="color:var(--blue);font-size:11px;"></i><span style="font-size:0.76rem;color:var(--text-secondary);">AES-256 Credentials at Rest</span></div>
+          <div class="flex-center" style="gap:7px;"><i class="fas fa-user-secret" style="color:var(--blue);font-size:11px;"></i><span style="font-size:0.76rem;color:var(--text-secondary);">Zero Data Retention Policy</span></div>
+          <div class="flex-center" style="gap:7px;"><i class="fas fa-certificate" style="color:var(--green);font-size:11px;"></i><span style="font-size:0.76rem;color:var(--text-secondary);">SOC 2 Type II Compliant</span></div>
+      </div></div>
+
+
+      <!-- STATS ROW -->
+      <div class="ts-stats ts-stats-4 mb-16">
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-blue"><i class="fas fa-database"></i></div>
+          <div class="ts-stat-label">Total Connections</div>
+          <div class="ts-stat-val blue">4</div>
+          <div class="ts-stat-meta">3 active · 1 inactive</div></div>
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-green"><i class="fas fa-check-circle"></i></div>
+          <div class="ts-stat-label">Connected</div>
+          <div class="ts-stat-val green">3</div>
+          <div class="ts-stat-meta">Last tested 4 min ago</div></div>
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-orange"><i class="fas fa-clock"></i></div>
+          <div class="ts-stat-label">Total Scans Run</div>
+          <div class="ts-stat-val">47</div>
+          <div class="ts-stat-meta">Across all connections</div></div>
+        <div class="ts-stat">
+          <div class="ts-stat-icon ts-si-navy"><i class="fas fa-table"></i></div>
+          <div class="ts-stat-label">Total Tables</div>
+          <div class="ts-stat-val">384</div>
+          <div class="ts-stat-meta">142 · 89 · 98 · 55</div>
+      </div></div>
+
+
+      <!-- CONNECTIONS LIST -->
+      <div class="ts-card" style="padding:0;overflow:hidden;">
+        <div class="ts-card-header" style="padding:16px 20px;border-bottom:1px solid var(--border-2);">
+          <div class="ts-card-title"><span class="ci"><i class="fas fa-plug"></i></span> Active Connections</div>
+          <div class="flex-center">
+            <div class="ts-input-wrap" style="width:220px;">
+              <i class="ts-input-icon fas fa-search"></i>
+              <input type="text" class="ts-input" placeholder="Search connections..." style="font-size:0.78rem;padding:6px 10px 6px 32px;"></div>
+            <button class="ts-icon-btn" title="Filter"><i class="fas fa-filter"></i></button></div>
+    </div>
+
+        <!-- CONNECTION CARDS -->
+        <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;">
+
+          <!-- PRODUCTION DB -->
+          <div class="conn-card" style="border:1.5px solid var(--border-2);border-radius:var(--r-lg);padding:16px 18px;background:var(--white);transition:all var(--t);cursor:pointer;" onmouseenter="this.style.borderColor='var(--blue-18)';this.style.background='var(--blue-05)'" onmouseleave="this.style.borderColor='var(--border-2)';this.style.background='var(--white)'">
+            <div class="conn-card-hd">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:40px;height:40px;border-radius:var(--r-md);background:linear-gradient(135deg,var(--blue),var(--blue-l));display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  <i class="fas fa-database" style="color:#fff;font-size:14px;"></i></div>
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:0.9rem;font-weight:700;color:var(--navy);">Production DB</span>
+                    <span class="chip chip-ok"><i class="fas fa-circle" style="font-size:6px;"></i> Connected</span>
+                    <span class="chip chip-navy">PostgreSQL 15</span></div>
+                  <div class="conn-host">prod-db.golden-section.internal:5432 · saas_prod</div>
+      </div></div>
+
+              <div class="conn-card-actions">
+                <button class="btn3 btn3-blue btn3-sm" onclick="event.stopPropagation();startScan()"><i class="fas fa-bolt"></i> Scan Now</button>
+                <button class="ts-icon-btn" onclick="event.stopPropagation();testConn('prod')"><i class="fas fa-plug"></i></button>
+                <button class="ts-icon-btn" onclick="event.stopPropagation();editConn('prod')"><i class="fas fa-edit"></i></button>
+                <button class="ts-icon-btn" onclick="event.stopPropagation();" style="color:var(--crit);"><i class="fas fa-trash"></i></button></div>
+    </div>
+            <div class="conn-stat-4" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border-2);">
+              <div><div style="font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">Tables</div><div style="font-size:0.88rem;font-weight:700;color:var(--navy);">142</div></div>
+              <div><div style="font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">Last Scan</div><div style="font-size:0.88rem;font-weight:700;color:var(--navy);">2h ago</div></div>
+              <div><div style="font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">Health Score</div><div style="font-size:0.88rem;font-weight:700;color:var(--med);">67/100</div></div>
+              <div><div style="font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">Open Issues</div><div style="font-size:0.88rem;font-weight:700;color:var(--crit);">7 critical</div></div>
+      </div></div>
+
+
+          <!-- STAGING DB -->
+          <div class="conn-card" style="border:1.5px solid var(--border-2);border-radius:var(--r-lg);padding:16px 18px;background:var(--white);transition:all var(--t);cursor:pointer;" onmouseenter="this.style.borderColor='var(--blue-18)';this.style.background='var(--blue-05)'" onmouseleave="this.style.borderColor='var(--border-2)';this.style.background='var(--white)'">
+            <div class="conn-card-hd">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:40px;height:40px;border-radius:var(--r-md);background:linear-gradient(135deg,#7C3AED,#A78BFA);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  <i class="fas fa-database" style="color:#fff;font-size:14px;"></i></div>
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:0.9rem;font-weight:700;color:var(--navy);">Staging DB</span>
+                    <span class="chip chip-ok"><i class="fas fa-circle" style="font-size:6px;"></i> Connected</span>
+                    <span class="chip chip-navy">MySQL 8.0</span></div>
+                  <div class="conn-host">staging-db.golden-section.internal:3306 · saas_staging</div>
+      </div></div>
+
+              <div class="conn-card-actions">
+                <button class="btn3 btn3-blue btn3-sm" onclick="event.stopPropagation();startScan()"><i class="fas fa-bolt"></i> Scan Now</button>
+                <button class="ts-icon-btn" onclick="event.stopPropagation();"><i class="fas fa-plug"></i></button>
+                <button class="ts-icon-btn" onclick="event.stopPropagation();"><i class="fas fa-edit"></i></button>
+                <button class="ts-icon-btn" onclick="event.stopPropagation();" style="color:var(--crit);"><i class="fas fa-trash"></i></button></div>
+    </div>
+            <div class="conn-stat-4" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border-2);">
+              <div><div style="font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">Tables</div><div style="font-size:0.88rem;font-weight:700;color:var(--navy);">89</div></div>
+              <div><div style="font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">Last Scan</div><div style="font-size:0.88rem;font-weight:700;color:var(--navy);">1d ago</div></div>
+              <div><div style="font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">Health Score</div><div style="font-size:0.88rem;font-weight:700;color:var(--ok);">82/100</div></div>
+              <div><div style="font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">Open Issues</div><div style="font-size:0.88rem;font-weight:700;color:var(--med);">3 medium</div></div>
+      </div></div>
+
+
+          <!-- DATA WAREHOUSE -->
+          <div class="conn-card" style="border:1.5px solid var(--border-2);border-radius:var(--r-lg);padding:16px 18px;background:var(--white);transition:all var(--t);cursor:pointer;" onmouseenter="this.style.borderColor='var(--blue-18)';this.style.background='var(--blue-05)'" onmouseleave="this.style.borderColor='var(--border-2)';this.style.background='var(--white)'">
+            <div class="conn-card-hd">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:40px;height:40px;border-radius:var(--r-md);background:linear-gradient(135deg,var(--gold),#E8B84B);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  <i class="fas fa-warehouse" style="color:#fff;font-size:14px;"></i></div>
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:0.9rem;font-weight:700;color:var(--navy);">Data Warehouse</span>
+                    <span class="chip chip-ok"><i class="fas fa-circle" style="font-size:6px;"></i> Connected</span>
+                    <span class="chip chip-navy">SQL Server 2022</span></div>
+                  <div class="conn-host">dw-sql.golden-section.internal:1433 · analytics_dw</div>
+      </div></div>
+
+              <div class="conn-card-actions">
+                <button class="btn3 btn3-blue btn3-sm" onclick="event.stopPropagation();startScan()"><i class="fas fa-bolt"></i> Scan Now</button>
+                <button class="ts-icon-btn" onclick="event.stopPropagation();"><i class="fas fa-plug"></i></button>
+                <button class="ts-icon-btn" onclick="event.stopPropagation();"><i class="fas fa-edit"></i></button>
+                <button class="ts-icon-btn" onclick="event.stopPropagation();" style="color:var(--crit);"><i class="fas fa-trash"></i></button></div>
+    </div>
+            <div class="conn-stat-4" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border-2);">
+              <div><div style="font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">Tables</div><div style="font-size:0.88rem;font-weight:700;color:var(--navy);">98</div></div>
+              <div><div style="font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">Last Scan</div><div style="font-size:0.88rem;font-weight:700;color:var(--navy);">3d ago</div></div>
+              <div><div style="font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">Health Score</div><div style="font-size:0.88rem;font-weight:700;color:var(--blue);">74/100</div></div>
+              <div><div style="font-size:0.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px;">Open Issues</div><div style="font-size:0.88rem;font-weight:700;color:var(--high);">5 high</div></div>
+      </div></div>
+
+
+          <!-- DEV DB - INACTIVE -->
+          <div class="conn-card" style="border:1.5px dashed var(--border-2);border-radius:var(--r-lg);padding:16px 18px;background:var(--bg-2);transition:all var(--t);cursor:pointer;opacity:0.75;" onmouseenter="this.style.borderColor='var(--border)';this.style.opacity='1'" onmouseleave="this.style.borderColor='var(--border-2)';this.style.opacity='0.75'">
+            <div class="conn-card-hd">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:40px;height:40px;border-radius:var(--r-md);background:var(--bg-3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  <i class="fas fa-database" style="color:var(--text-muted);font-size:14px;"></i></div>
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:0.9rem;font-weight:700;color:var(--text-secondary);">Dev Database</span>
+                    <span class="chip chip-med"><i class="fas fa-circle" style="font-size:6px;"></i> Inactive</span>
+                    <span class="chip chip-navy">PostgreSQL 14</span></div>
+                  <div class="conn-host">dev-db.local:5432 · saas_dev</div>
+      </div></div>
+
+              <div class="conn-card-actions">
+                <button class="btn3 btn3-outline btn3-sm" onclick="event.stopPropagation();reconnect()"><i class="fas fa-plug"></i> Reconnect</button>
+                <button class="ts-icon-btn" onclick="event.stopPropagation();"><i class="fas fa-edit"></i></button>
+                <button class="ts-icon-btn" onclick="event.stopPropagation();" style="color:var(--crit);"><i class="fas fa-trash"></i></button></div>
+    </div>
+            <div style="font-size:0.76rem;color:var(--text-muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--border-2);display:flex;align-items:center;gap:6px;">
+              <i class="fas fa-exclamation-circle" style="color:var(--med);"></i>
+              Connection timed out — last seen 12 days ago. Check if the host is reachable.</div>
+      </div></div>
+    </div></div><!-- /ts-body -->
+  </main>
+</div>
+
+
+
+<script>
+  function openNewConn(){ window.location.href = 'connections-add'; }
+  function startScan(){ window.location.href = 'scan-configure'; }
+  function reconnect(){ window.location.href = 'connections-add'; }
+  function editConn(id){ window.location.href = 'connections-add'; }
+</script>
+
+<script>
+/* ── MOBILE SIDEBAR TOGGLE ── */
+function toggleSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if(btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+// Close sidebar on nav-link click (mobile)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.ts-nav-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+</script>
+
+<!-- ── DEMO MODE MODAL ── -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">
+      You're currently exploring ThunderScan in <strong>Demo Mode</strong> with sample data.<br><br>
+      To connect your real database and unlock live scanning, AI-powered insights, and full compliance reporting — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai">
+      <i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+<script>
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDemoModal();
+});
+// ── User dropdown ──
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('userDropdown');
+  dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+}
+document.addEventListener('click', () => {
+  const dd = document.getElementById('userDropdown');
+  if (dd) dd.style.display = 'none';
+});
+</script>
+</body>
+</html>

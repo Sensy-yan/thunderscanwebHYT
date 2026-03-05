@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>AI Assistant — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+
+    /* ── FULL-PAGE LAYOUT: sidebar + main split ── */
+    .ai-page {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* ── LEFT CONTEXT PANEL ── */
+    .ai-context-panel {
+      width: 300px;
+      flex-shrink: 0;
+      background: var(--white);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ai-context-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border-2);
+    }
+    .ai-context-logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .ai-context-logo-icon {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, var(--navy), #0a3a6b);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ai-context-logo-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+
+    /* DB selector */
+    .ai-db-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: all var(--t);
+    }
+    .ai-db-selector:hover { border-color: var(--blue-30); background: var(--blue-05); }
+    .ai-db-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; box-shadow: 0 0 0 2px rgba(61,139,107,0.2); }
+    .ai-db-name { font-size: 0.8rem; font-weight: 600; color: var(--navy); flex: 1; }
+    .ai-db-sub  { font-size: 0.68rem; color: var(--text-tertiary); }
+
+    /* Score summary cards */
+    .ai-context-scores {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-2);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .ai-score-tile {
+      background: var(--bg);
+      border-radius: var(--r-lg);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all var(--t);
+      border: 1px solid transparent;
+    }
+    .ai-score-tile:hover { border-color: var(--blue-18); background: var(--blue-05); }
+    .ai-score-tile.active { border-color: var(--blue); background: var(--blue-05); }
+    .ai-score-val { font-size: 1.4rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+    .ai-score-lbl { font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); margin-top: 3px; }
+    .ai-score-trend { font-size: 0.65rem; margin-top: 2px; }
+
+    /* Topic nav */
+    .ai-context-topics {
+      padding: 12px 14px 8px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .ai-context-topics::-webkit-scrollbar { width: 3px; }
+    .ai-context-topics::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .ai-topic-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 4px 4px 6px;
+    }
+    .ai-topic-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: var(--r-lg);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: all var(--t);
+      margin-bottom: 2px;
+      font-family: 'Inter', sans-serif;
+    }
+    .ai-topic-btn:hover { background: var(--bg-2); }
+    .ai-topic-btn.active { background: var(--blue-10); }
+    .ai-topic-icon {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .ai-topic-text { flex: 1; }
+    .ai-topic-name { font-size: 0.8rem; font-weight: 600; color: var(--navy); }
+    .ai-topic-desc { font-size: 0.68rem; color: var(--text-tertiary); margin-top: 1px; }
+    .ai-topic-badge {
+      font-size: 0.62rem; font-weight: 700;
+      padding: 2px 7px; border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Context footer — nav back */
+    .ai-context-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border-2);
+    }
+    .ai-back-btn {
+      display: flex; align-items: center; gap: 8px;
+      text-decoration: none;
+      color: var(--text-tertiary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: var(--r-lg);
+      transition: all var(--t);
+    }
+    .ai-back-btn:hover { background: var(--bg-2); color: var(--navy); }
+
+    /* ── RIGHT CHAT AREA ── */
+    .ai-chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* Top bar */
+    .ai-chat-topbar {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .ai-chat-topbar-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #1B6CA8, #2D8CC4);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .ai-chat-topbar h1 {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+      flex: 1;
+    }
+    .ai-topbar-sub {
+      font-size: 0.72rem;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ai-model-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-full);
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .ai-model-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse-green 2s infinite;
+    }
+    @keyframes pulse-green {
+      0%,100% { box-shadow: 0 0 0 0 rgba(61,139,107,0.4); }
+      50%      { box-shadow: 0 0 0 4px rgba(61,139,107,0); }
+    }
+
+    .ai-clear-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      display: flex; align-items: center; gap: 5px;
+      transition: all var(--t);
+      font-family: 'Inter', sans-serif;
+    }
+    .ai-clear-btn:hover { border-color: var(--crit-border); color: var(--crit); background: var(--crit-bg); }
+
+    /* ── WELCOME SCREEN (shown before first message) ── */
+    .ai-welcome {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px 0;
+      overflow-y: auto;
+    }
+    .ai-welcome.hidden { display: none; }
+
+    .ai-welcome-orb {
+      width: 72px; height: 72px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #1B6CA8, #2D8CC4);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 36px rgba(27,108,168,0.28);
+      position: relative;
+    }
+    .ai-welcome-orb::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 26px;
+      border: 1.5px solid rgba(27,108,168,0.18);
+      animation: orbRing 3s ease-in-out infinite;
+    }
+    @keyframes orbRing {
+      0%,100% { opacity: 0.6; transform: scale(1); }
+      50%      { opacity: 1;   transform: scale(1.04); }
+    }
+
+    .ai-welcome h2 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .ai-welcome-sub {
+      font-size: 0.85rem;
+      color: var(--text-tertiary);
+      text-align: center;
+      max-width: 440px;
+      line-height: 1.65;
+      margin-bottom: 32px;
+    }
+
+    /* Starter prompt grid */
+    .ai-starter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 600px;
+      margin-bottom: 28px;
+    }
+    .ai-starter-card {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: left;
+      font-family: 'Inter', sans-serif;
+    }
+    .ai-starter-card:hover {
+      border-color: var(--blue);
+      box-shadow: var(--shadow-blue);
+      transform: translateY(-2px);
+    }
+    .ai-starter-card-icon {
+      font-size: 18px;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .ai-starter-card-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 3px;
+    }
+    .ai-starter-card-desc {
+      font-size: 0.72rem;
+      color: var(--text-tertiary);
+      line-height: 1.5;
+    }
+
+    /* ── MESSAGES AREA ── */
+    .ai-messages-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 24px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+    }
+    .ai-messages-wrap.visible {
+      display: flex;
+    }
+    .ai-messages-wrap::-webkit-scrollbar { width: 5px; }
+    .ai-messages-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* Message rows */
+    .ai-msg-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      max-width: 780px;
+    }
+    .ai-msg-row.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+    .ai-msg-row.bot { align-self: flex-start; }
+
+    .ai-msg-avatar-lg {
+      width: 32px; height: 32px;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .ai-msg-row.bot  .ai-msg-avatar-lg { background: linear-gradient(135deg,#1B6CA8,#2D8CC4); color: #fff; }
+    .ai-msg-row.user .ai-msg-avatar-lg { background: var(--bg-3); color: var(--text-secondary); font-size: 0.65rem; font-weight: 700; }
+
+    .ai-msg-content { flex: 1; }
+    .ai-msg-sender {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .ai-msg-row.user .ai-msg-sender { text-align: right; }
+
+    .ai-msg-bubble {
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.85rem;
+      line-height: 1.7;
+      word-break: break-word;
+    }
+    .ai-msg-row.bot .ai-msg-bubble {
+      background: var(--white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-2);
+      border-top-left-radius: 4px;
+      box-shadow: var(--shadow-xs);
+    }
+    .ai-msg-row.user .ai-msg-bubble {
+      background: linear-gradient(135deg, #1B6CA8, #2D8CC4);
+      color: #fff;
+      border-top-right-radius: 4px;
+    }
+    .ai-msg-bubble code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      background: rgba(27,108,168,0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--blue);
+    }
+    .ai-msg-row.user .ai-msg-bubble code {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+    .ai-msg-time {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+    .ai-msg-row.user .ai-msg-time { text-align: right; }
+
+    /* Typing indicator */
+    .ai-typing-row { display: flex; gap: 12px; align-items: flex-start; align-self: flex-start; }
+    .ai-typing-bubble {
+      background: var(--white);
+      border: 1px solid var(--border-2);
+      border-radius: 14px;
+      border-top-left-radius: 4px;
+      padding: 14px 16px;
+      display: flex; gap: 5px; align-items: center;
+      box-shadow: var(--shadow-xs);
+    }
+    .ai-typing-bubble span {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--blue-xl);
+      animation: aiDot 1.3s infinite ease-in-out;
+    }
+    .ai-typing-bubble span:nth-child(2) { animation-delay: 0.18s; }
+    .ai-typing-bubble span:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes aiDot {
+      0%,80%,100% { transform: scale(0.55); opacity: 0.35; }
+      40%          { transform: scale(1);    opacity: 1; }
+    }
+
+    /* ── INPUT AREA ── */
+    .ai-input-zone {
+      padding: 16px 24px 20px;
+      background: var(--white);
+      border-top: 1px solid var(--border-2);
+      flex-shrink: 0;
+    }
+
+    .ai-input-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 10px 10px 16px;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .ai-input-box:focus-within {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(27,108,168,0.10);
+      background: var(--white);
+    }
+
+    .ai-textarea {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 0.87rem;
+      font-family: 'Inter', sans-serif;
+      color: var(--text-primary);
+      resize: none;
+      outline: none;
+      line-height: 1.55;
+      max-height: 140px;
+      min-height: 24px;
+      padding: 2px 0;
+    }
+    .ai-textarea::placeholder { color: var(--text-muted); }
+
+    .ai-input-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .ai-attach-btn {
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      transition: all var(--t);
+    }
+    .ai-attach-btn:hover { background: var(--bg-2); color: var(--text-secondary); }
+
+    .ai-send-btn {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #1B6CA8, #2D8CC4);
+      color: #fff;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      transition: all var(--t);
+      box-shadow: 0 2px 8px rgba(27,108,168,0.28);
+    }
+    .ai-send-btn:hover { opacity: 0.88; transform: scale(1.05); }
+    .ai-send-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    .ai-input-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding: 0 4px;
+    }
+    .ai-input-hint {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ai-kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-3);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Quick topic pills below input */
+    .ai-quick-pills {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .ai-pill {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--r-full);
+      padding: 5px 13px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--t);
+      font-family: 'Inter', sans-serif;
+      white-space: nowrap;
+    }
+    .ai-pill:hover { background: var(--blue-05); border-color: var(--blue-30); color: var(--blue); }
+
+    /* ── MOBILE ── */
+    @media (max-width: 900px) {
+      .ai-context-panel { display: none; }
+    }
+    @media (max-width: 600px) {
+      .ai-chat-topbar { padding: 0 14px; }
+      .ai-welcome { padding: 24px 14px 0; }
+      .ai-starter-grid { grid-template-columns: 1fr; }
+      .ai-messages-wrap { padding: 16px 14px; }
+      .ai-input-zone { padding: 12px 14px 16px; }
+    }
+
+  </style>
+</head>
+<body>
+<div class="ai-page">
+
+  <!-- ══════════════════════════════
+       LEFT CONTEXT PANEL
+  ═══════════════════════════════════ -->
+  <div class="ai-context-panel">
+
+    <div class="ai-context-header">
+      <!-- Logo -->
+      <div class="ai-context-logo">
+        <div class="ai-context-logo-icon"><i class="fas fa-bolt" style="color:#fff;font-size:13px;"></i></div>
+        <div class="ai-context-logo-name">ThunderScan</div></div>
+      <!-- Active DB -->
+      <div class="ai-db-selector">
+        <div class="ai-db-dot"></div>
+        <div>
+          <div class="ai-db-name">Production DB</div>
+          <div class="ai-db-sub">Last scan 2 hrs ago · 142 tables</div></div>
+        <i class="fas fa-chevron-down" style="font-size:10px;color:var(--text-muted);"></i></div>
+    </div>
+
+    <!-- Score tiles -->
+    <div class="ai-context-scores">
+      <div class="ai-score-tile" onclick="askAbout('What is my overall database health score and what is dragging it down?')">
+        <div class="ai-score-val" style="color:var(--blue);">67</div>
+        <div class="ai-score-lbl">Overall Health</div>
+        <div class="ai-score-trend" style="color:var(--high);">↓2 this week</div></div>
+      <div class="ai-score-tile" onclick="askAbout('What is my schema quality score and what are the main schema problems?')">
+        <div class="ai-score-val" style="color:var(--green);">74</div>
+        <div class="ai-score-lbl">Schema Quality</div>
+        <div class="ai-score-trend" style="color:var(--text-muted);">→ stable</div></div>
+      <div class="ai-score-tile" onclick="askAbout('What is my normalization score and which tables need normalization work?')">
+        <div class="ai-score-val" style="color:var(--med);">61</div>
+        <div class="ai-score-lbl">Normalization</div>
+        <div class="ai-score-trend" style="color:var(--crit);">↓3 regressions</div></div>
+      <div class="ai-score-tile" onclick="askAbout('How AI-ready is my database and what are the specific gaps blocking AI readiness?')">
+        <div class="ai-score-val" style="color:var(--high);">52</div>
+        <div class="ai-score-lbl">AI Readiness</div>
+        <div class="ai-score-trend" style="color:var(--text-muted);">→ no change</div>
+      </div></div>
+
+
+    <!-- Topic nav -->
+    <div class="ai-context-topics">
+      <div class="ai-topic-label">Ask about</div>
+
+      <button class="ai-topic-btn active" id="topic-issues" onclick="setTopic(this,'What are all my open database issues sorted by severity?')">
+        <div class="ai-topic-icon" style="background:var(--crit-bg);color:var(--crit);"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Open Issues</div>
+          <div class="ai-topic-desc">Critical, high & medium</div></div>
+        <span class="ai-topic-badge" style="background:var(--crit-bg);color:var(--crit);">7</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-schema" onclick="setTopic(this,'Give me a detailed breakdown of my schema quality issues.')">
+        <div class="ai-topic-icon" style="background:var(--blue-10);color:var(--blue);"><i class="fas fa-sitemap"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Schema Quality</div>
+          <div class="ai-topic-desc">Structure & integrity</div></div>
+        <span class="ai-topic-badge" style="background:var(--blue-10);color:var(--blue);">74</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-norm" onclick="setTopic(this,'Explain my normalization level in plain English and what I should fix first.')">
+        <div class="ai-topic-icon" style="background:var(--med-bg);color:var(--med);"><i class="fas fa-layer-group"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Normalization</div>
+          <div class="ai-topic-desc">Normal forms & anti-patterns</div></div>
+        <span class="ai-topic-badge" style="background:var(--med-bg);color:var(--med);">61</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-ai" onclick="setTopic(this,'What specific changes do I need to make my database AI-ready for RAG and ML pipelines?')">
+        <div class="ai-topic-icon" style="background:var(--high-bg);color:var(--high);"><i class="fas fa-robot"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">AI Readiness</div>
+          <div class="ai-topic-desc">RAG, embeddings, ML pipelines</div></div>
+        <span class="ai-topic-badge" style="background:var(--high-bg);color:var(--high);">52</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-perf" onclick="setTopic(this,'What are my biggest database performance bottlenecks and missing indexes?')">
+        <div class="ai-topic-icon" style="background:var(--green-05);color:var(--green);"><i class="fas fa-tachometer-alt"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Performance</div>
+          <div class="ai-topic-desc">Indexes, joins & query speed</div></div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-sec" onclick="setTopic(this,'What security vulnerabilities did the scan find in my database?')">
+        <div class="ai-topic-icon" style="background:rgba(196,30,58,0.07);color:var(--crit);"><i class="fas fa-shield-alt"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Security</div>
+          <div class="ai-topic-desc">Access control & exposure</div></div>
+        <span class="ai-topic-badge" style="background:var(--crit-bg);color:var(--crit);">3</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-fk" onclick="setTopic(this,'Show me all foreign key violations and orphaned rows in my database.')">
+        <div class="ai-topic-icon" style="background:var(--bg-2);color:var(--text-secondary);"><i class="fas fa-link"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">FK Integrity</div>
+          <div class="ai-topic-desc">Violations & orphaned data</div></div>
+        <span class="ai-topic-badge" style="background:var(--high-bg);color:var(--high);">3</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-fix" onclick="setTopic(this,'Give me a prioritized action plan — what should I fix first to get the biggest improvement?')">
+        <div class="ai-topic-icon" style="background:var(--green-05);color:var(--green);"><i class="fas fa-list-check"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Fix Roadmap</div>
+          <div class="ai-topic-desc">Prioritized action plan</div></div>
+      </button></div>
+
+    <!-- Back to dashboard -->
+    <div class="ai-context-footer">
+      <a href="dashboard" class="ai-back-btn">
+        <i class="fas fa-arrow-left" style="font-size:11px;"></i> Back to Dashboard</a>
+    </div></div><!-- /context panel -->
+
+
+  <!-- ══════════════════════════════
+       RIGHT CHAT AREA
+  ═══════════════════════════════════ -->
+  <div class="ai-chat-area">
+
+    <!-- Top bar -->
+    <div class="ai-chat-topbar">
+      <div class="ai-chat-topbar-icon">
+        <i class="fas fa-robot" style="color:#fff;font-size:15px;"></i></div>
+      <div style="flex:1;">
+        <h1>Database AI Assistant</h1>
+        <div class="ai-topbar-sub">
+          <i class="fas fa-database" style="font-size:10px;"></i>
+          Production DB · 142 tables · 7 open issues</div>
+      </div>
+      <div class="ai-model-pill">
+        <div class="ai-model-dot"></div>
+        ThunderScan AI · Online</div>
+      <button class="ai-clear-btn" onclick="clearChat()">
+        <i class="fas fa-trash-alt" style="font-size:11px;"></i> Clear
+      </button>
+      <a href="dashboard" class="btn3 btn3-ghost btn3-sm" style="text-decoration:none;display:flex;align-items:center;gap:6px;">
+        <i class="fas fa-th-large"></i> Dashboard</a>
+    </div>
+
+    <!-- Welcome screen -->
+    <div class="ai-welcome" id="aiWelcome">
+      <div class="ai-welcome-orb">
+        <i class="fas fa-robot" style="color:#fff;font-size:28px;"></i></div>
+      <h2>What do you want to know<br>about your database?</h2>
+      <p class="ai-welcome-sub">I have full context of your Production DB scan — 142 tables, 7 open issues, and all quality scores. Ask me anything in plain English.</p>
+
+      <div class="ai-starter-grid">
+        <button class="ai-starter-card" onclick="sendMsg('What are my top critical issues and how do I fix them?')">
+          <span class="ai-starter-card-icon">🔴</span>
+          <div class="ai-starter-card-title">Top critical issues</div>
+          <div class="ai-starter-card-desc">What needs immediate attention and why</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Why is my AI Readiness score only 52 and what do I need to change?')">
+          <span class="ai-starter-card-icon">🤖</span>
+          <div class="ai-starter-card-title">Why is AI Readiness 52?</div>
+          <div class="ai-starter-card-desc">Specific gaps blocking RAG and ML pipelines</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Explain my normalization level in plain English. What is 2.4NF and what tables need fixing?')">
+          <span class="ai-starter-card-icon">📐</span>
+          <div class="ai-starter-card-title">Normalization explained</div>
+          <div class="ai-starter-card-desc">Plain-English breakdown of your schema structure</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Give me a prioritized 30-day fix roadmap for my database.')">
+          <span class="ai-starter-card-icon">🗺</span>
+          <div class="ai-starter-card-title">30-day fix roadmap</div>
+          <div class="ai-starter-card-desc">What to fix first for maximum score improvement</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What are all the missing indexes in my database and which ones hurt performance most?')">
+          <span class="ai-starter-card-icon">⚡</span>
+          <div class="ai-starter-card-title">Missing indexes</div>
+          <div class="ai-starter-card-desc">Performance bottlenecks and query optimizations</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What security vulnerabilities did the scan find? Which ones are most urgent?')">
+          <span class="ai-starter-card-icon">🛡</span>
+          <div class="ai-starter-card-title">Security vulnerabilities</div>
+          <div class="ai-starter-card-desc">Exposure risks found in this scan</div>
+        </button></div>
+    </div>
+
+    <!-- Messages -->
+    <div class="ai-messages-wrap" id="aiMessages"></div>
+
+    <!-- Input zone -->
+    <div class="ai-input-zone">
+      <div class="ai-quick-pills" id="aiQuickPills">
+        <button class="ai-pill" onclick="sendMsg('Summarize my full scan results.')">📋 Scan summary</button>
+        <button class="ai-pill" onclick="sendMsg('Which tables are in the worst shape?')">📊 Worst tables</button>
+        <button class="ai-pill" onclick="sendMsg('Show me all FK violations.')">🔗 FK violations</button>
+        <button class="ai-pill" onclick="sendMsg('How do I improve my normalization score?')">📐 Improve normalization</button>
+        <button class="ai-pill" onclick="sendMsg('What will improve my score the most in the least time?')">🎯 Quick wins</button></div>
+      <div class="ai-input-box">
+        <textarea id="aiTextarea" class="ai-textarea" rows="1"
+          placeholder="Ask anything about your database scan — issues, normalization, AI readiness, performance…"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <div class="ai-input-actions">
+          <button class="ai-attach-btn" title="Attach schema snippet"><i class="fas fa-paperclip"></i></button>
+          <button class="ai-send-btn" id="aiSendBtn" onclick="sendFromInput()" aria-label="Send">
+            <i class="fas fa-paper-plane" style="font-size:13px;margin-left:1px;"></i>
+          </button></div>
+      </div>
+      <div class="ai-input-footer">
+        <div class="ai-input-hint">
+          Press <span class="ai-kbd">Enter</span> to send &nbsp;·&nbsp; <span class="ai-kbd">Shift+Enter</span> for new line</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);">
+          <i class="fas fa-lock" style="font-size:9px;"></i> Responses based on your scan data only</div>
+      </div></div>
+
+
+  </div><!-- /chat area -->
+</div><!-- /ai-page -->
+
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   RESPONSE LIBRARY
+═══════════════════════════════════════════════════════════ */
+const RESPONSES = {
+  critical: `Here are your <strong>top critical issues</strong> from the latest scan:<br><br>
+<strong style="color:#C41E3A;">🔴 Critical — Orphaned rows in <code>order_items</code></strong><br>
+1,247 rows in <code>order_items</code> reference orders that no longer exist. This breaks any AI training pipeline that joins these tables and will produce corrupted feature vectors.<br>
+<em>Fix:</em> Run <code>DELETE FROM order_items WHERE order_id NOT IN (SELECT id FROM orders)</code> and add a FK constraint with CASCADE DELETE.<br><br>
+<strong style="color:#C41E3A;">🔴 Critical — Missing FK index on <code>orders.customer_id</code></strong><br>
+Every query that joins orders to customers triggers a full table scan (30,200 rows). Estimated 4–6× query overhead on your most frequent joins.<br>
+<em>Fix:</em> <code>CREATE INDEX idx_orders_customer_id ON orders(customer_id)</code> — zero downtime, takes &lt;30 seconds.<br><br>
+<strong style="color:#D4600A;">🟠 High — Destructive UPDATE on <code>users.subscription_status</code></strong><br>
+Plan changes overwrite the previous value — you're permanently losing churn trajectory signals. Any churn prediction model trained on this schema will be blind to how users downgraded.<br>
+<em>Fix:</em> Add a <code>subscription_events</code> table with <code>user_id, old_status, new_status, changed_at</code> and write new events instead of updating in-place.`,
+
+  ai_readiness: `Your AI Readiness score is <strong>52/100</strong> — below the enterprise benchmark of 70+. Here's exactly what's holding it back:<br><br>
+<strong>🔴 Blocking gaps (must fix to enable AI):</strong><br>
+• <strong>No temporal event tables</strong> — you overwrite state instead of recording changes. Churn, upsell, and engagement models all need historical trajectories.<br>
+• <strong>No embedding infrastructure</strong> — no designated table or column for vector embeddings. RAG pipelines have nowhere to store them.<br>
+• <strong>38 unindexed <code>created_at</code> columns</strong> — feature pipelines doing time-window queries (<em>"usage in last 30 days"</em>) will full-scan every table.<br><br>
+<strong>🟠 High-impact gaps:</strong><br>
+• <code>user_profiles</code> — repeating attribute groups block feature extraction<br>
+• <code>event_log</code> — unstructured JSON blobs with no schema enforcement<br><br>
+<strong>✅ Quick wins (high impact, low effort):</strong><br>
+1. Add <code>CREATE INDEX idx_{table}_entity_time ON {table}(entity_id, created_at)</code> on your top 10 event tables<br>
+2. Create an <code>embeddings</code> table: <code>id, entity_type, entity_id, model_version, vector BLOB, created_at, updated_at</code><br>
+3. Add a <code>subscription_events</code> append-only table to replace destructive status updates`,
+
+  normalization: `Your schema averages <strong>2.4NF</strong> across 142 tables. Here's what that means in practice:<br><br>
+<strong>What 2.4NF means:</strong> Your core tables are mostly in 2NF (no partial dependencies on composite keys), but you have scattered 3NF violations where non-key columns depend on other non-key columns — meaning derived or duplicated data you'll have to maintain manually.<br><br>
+<strong>📋 Breakdown by area:</strong><br>
+• <strong>Good (3NF):</strong> <code>users</code>, <code>orders</code>, <code>products</code>, <code>payments</code> — clean, normalized structure<br>
+• <strong>1NF violation:</strong> <code>user_profiles</code> — 6 repeating attribute groups (phone_1, phone_2, phone_3…)<br>
+• <strong>3NF violation:</strong> <code>reports_cache</code> — 14 calculated columns that duplicate data already in source tables<br>
+• <strong>No enforcement:</strong> <code>event_log</code> — JSON blobs with zero schema validation, varies per row<br><br>
+<strong>3 regressions detected this week:</strong><br>
+• New <code>metrics_snapshot</code> table has denormalized totals<br>
+• <code>user_activity</code> added a <code>username</code> column (already in <code>users</code>)<br>
+• <code>invoices</code> now stores customer address (should join to <code>customers</code>)<br><br>
+<strong>Recommended first fix:</strong> Refactor <code>user_profiles</code> into a proper <code>user_contact_methods(user_id, type, value, is_primary)</code> table. Estimated improvement: +6 normalization score points.`,
+
+  roadmap: `Here's your <strong>prioritized 30-day fix roadmap</strong> based on score impact vs. effort:<br><br>
+<strong>🗓 Week 1 — Zero-downtime quick wins (+12 pts estimated)</strong><br>
+□ Add FK index on <code>orders.customer_id</code> (30 sec, no downtime)<br>
+□ Add composite indexes <code>(entity_id, created_at)</code> on top 10 event tables<br>
+□ Clean 1,247 orphaned rows in <code>order_items</code><br>
+□ Add FK constraint on <code>payments.order_id</code><br><br>
+<strong>🗓 Week 2 — Schema fixes (+9 pts estimated)</strong><br>
+□ Create <code>subscription_events</code> table (append-only pattern)<br>
+□ Migrate destructive UPDATE on <code>users.subscription_status</code> to event inserts<br>
+□ Refactor <code>user_profiles</code> repeating groups into <code>user_contact_methods</code><br><br>
+<strong>🗓 Week 3–4 — AI infrastructure (+8 pts estimated)</strong><br>
+□ Create <code>embeddings</code> table with FK back to all major entities<br>
+□ Add JSON schema validation to <code>event_log</code><br>
+□ Audit and remove 14 calculated columns from <code>reports_cache</code><br><br>
+<strong>📈 Projected score after 30 days:</strong><br>
+Overall: 67 → ~88 &nbsp;·&nbsp; AI Readiness: 52 → ~72 &nbsp;·&nbsp; Normalization: 61 → ~75`,
+
+  indexes: `ThunderScan found <strong>17 missing or suboptimal indexes</strong>:<br><br>
+<strong>🔴 Critical (query blocking):</strong><br>
+• <code>orders.customer_id</code> — FK join, no index, high cardinality. Every order lookup full-scans 30K rows.<br>
+• <code>user_sessions.user_id</code> — unindexed FK, affects login and session queries<br><br>
+<strong>🟠 High (performance degradation):</strong><br>
+• <code>events.user_id + created_at</code> — composite needed for all time-window aggregations<br>
+• <code>audit_log.entity_id + timestamp</code> — full scan on every compliance report<br>
+• <code>payments.created_at</code> — monthly billing reports take 8–12s instead of &lt;1s<br><br>
+<strong>🤖 AI pipeline blockers (unindexed temporal):</strong><br>
+• <code>sessions.created_at</code>, <code>activity.created_at</code>, <code>usage_metrics.recorded_at</code> — 38 total unindexed temporal columns across your schema<br><br>
+<strong>Quick add for biggest gain:</strong><br>
+<code style="font-size:0.78rem;display:block;margin-top:6px;">CREATE INDEX CONCURRENTLY idx_orders_customer ON orders(customer_id);<br>CREATE INDEX CONCURRENTLY idx_events_user_time ON events(user_id, created_at DESC);</code>`,
+
+  security: `Your scan flagged <strong>3 security issues</strong>:<br><br>
+<strong>🔴 High — Unprotected admin tables</strong><br>
+<code>admin_users</code> and <code>api_keys</code> have no row-level security policies. Any application user with DB access can read all admin credentials.<br>
+<em>Fix:</em> Implement RLS policies or move these to a separate schema with restricted grants.<br><br>
+<strong>🟠 Medium — PII in unencrypted columns</strong><br>
+<code>users.ssn_partial</code>, <code>users.dob</code>, and <code>payments.card_last4</code> are stored as plain text with no encryption at rest. Flagged as SOC 2 CC6.1 risk.<br>
+<em>Fix:</em> Use <code>pgcrypto</code> or application-layer encryption; add column-level audit logging.<br><br>
+<strong>🟡 Medium — Overprivileged application role</strong><br>
+Your application DB role has DDL privileges (CREATE, DROP, ALTER). A SQL injection vulnerability could drop tables.<br>
+<em>Fix:</em> Create a least-privilege role with only SELECT/INSERT/UPDATE/DELETE on specific tables.`,
+
+  fk: `ThunderScan found <strong>3 FK integrity violations</strong>:<br><br>
+<strong>🔴 Critical — 1,247 orphaned rows in <code>order_items</code></strong><br>
+These rows reference orders in <code>orders.id</code> that were deleted without CASCADE. They are invisible in the UI but pollute every join and will corrupt ML training data.<br>
+<code style="font-size:0.76rem;">SELECT COUNT(*) FROM order_items WHERE order_id NOT IN (SELECT id FROM orders); -- returns 1,247</code><br><br>
+<strong>🟠 High — Missing constraint on <code>payments.order_id</code></strong><br>
+The column logically references <code>orders.id</code> but no FOREIGN KEY constraint is defined. 3 payments currently reference deleted orders.<br><br>
+<strong>🟡 Medium — Implicit FK on <code>user_sessions.user_id</code></strong><br>
+References <code>users.id</code> in practice but has no constraint or index. Will create orphans if users are deleted.<br><br>
+<strong>Fix in order:</strong><br>
+1. Clean orphaned <code>order_items</code> rows<br>
+2. Add FK constraint on <code>payments.order_id</code> with ON DELETE SET NULL<br>
+3. Add FK + index on <code>user_sessions.user_id</code> with ON DELETE CASCADE`,
+
+  scan_summary: `<strong>Production DB — Latest Scan Summary</strong> (2 hours ago)<br><br>
+📊 <strong>142 tables</strong> · <strong>1.2M rows</strong> scanned · scan duration 4m 12s<br><br>
+<strong>Score overview:</strong><br>
+Overall Health: <strong style="color:#1B6CA8;">67/100</strong> ↓2 from last week<br>
+Schema Quality: <strong style="color:#3D8B6B;">74/100</strong> → stable<br>
+Normalization: <strong style="color:#B07D00;">61/100</strong> ↓3 (3 regressions detected)<br>
+AI Readiness: <strong style="color:#D4600A;">52/100</strong> → no change<br>
+Security: <strong style="color:#D4600A;">58/100</strong> ↓5 (new finding)<br><br>
+<strong>Issue counts:</strong><br>
+🔴 Critical: 2 &nbsp;·&nbsp; 🟠 High: 3 &nbsp;·&nbsp; 🟡 Medium: 2<br><br>
+<strong>Most affected tables:</strong> <code>order_items</code>, <code>user_profiles</code>, <code>event_log</code>, <code>reports_cache</code><br><br>
+<strong>Biggest regression:</strong> Normalization score dropped 3 points — 3 new tables added this week were not reviewed for normal form compliance before deployment.`,
+
+  worst_tables: `Based on your scan, here are the <strong>5 tables in worst shape</strong>:<br><br>
+<strong>1. <code>user_profiles</code> — Score: 34/100</strong><br>
+1NF violation (repeating groups), 6 columns that should be a separate table, no temporal tracking, 3 NULL-heavy columns without sentinel values.<br><br>
+<strong>2. <code>event_log</code> — Score: 41/100</strong><br>
+Unstructured JSON with no schema enforcement, no composite index on <code>(entity_id, timestamp)</code>, missing FK constraints.<br><br>
+<strong>3. <code>reports_cache</code> — Score: 45/100</strong><br>
+14 calculated columns that duplicate source data (3NF violation), stale values not refreshed on source changes, no invalidation mechanism.<br><br>
+<strong>4. <code>order_items</code> — Score: 48/100</strong><br>
+1,247 orphaned rows, missing FK constraint to <code>orders</code>, no composite index for order-item aggregation queries.<br><br>
+<strong>5. <code>metrics_snapshot</code> — Score: 51/100</strong><br>
+Added this week — denormalized totals that duplicate <code>usage_metrics</code>, no updated_at timestamp for cache invalidation.`,
+
+  quick_wins: `Here are your <strong>5 highest-impact, lowest-effort fixes</strong>:<br><br>
+<strong>⚡ #1 — Add FK index on <code>orders.customer_id</code></strong><br>
+Time: 30 seconds · Downtime: none · Score impact: +4 Schema, +3 Overall<br>
+<code>CREATE INDEX CONCURRENTLY idx_orders_customer_id ON orders(customer_id);</code><br><br>
+<strong>⚡ #2 — Clean orphaned rows in <code>order_items</code></strong><br>
+Time: &lt;5 minutes · Downtime: none · Score impact: +5 Schema, +3 AI Readiness<br>
+<code>DELETE FROM order_items WHERE order_id NOT IN (SELECT id FROM orders);</code><br><br>
+<strong>⚡ #3 — Add composite temporal indexes (top 5 tables)</strong><br>
+Time: 10 minutes · Downtime: none · Score impact: +6 AI Readiness<br>
+Covers 30% of your unindexed <code>created_at</code> columns in one pass.<br><br>
+<strong>⚡ #4 — Add FK constraint on <code>payments.order_id</code></strong><br>
+Time: 2 minutes · Downtime: none · Score impact: +2 Schema, +2 Security<br><br>
+<strong>⚡ #5 — Remove 3 duplicate columns added this week</strong><br>
+Revert <code>user_activity.username</code>, <code>invoices.customer_address</code>, <code>metrics_snapshot.total_*</code><br>
+Time: 1 migration file · Score impact: +3 Normalization`,
+};
+
+function getResponse(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('critical') || m.includes('top issue') || m.includes('urgent') || m.includes('fix them')) return RESPONSES.critical;
+  if (m.includes('ai read') || m.includes('rag') || m.includes('ml pipeline') || m.includes('embedding') || m.includes('why is ai') || m.includes('52')) return RESPONSES.ai_readiness;
+  if (m.includes('normali') || m.includes('normal form') || m.includes('2.4') || m.includes('nf')) return RESPONSES.normalization;
+  if (m.includes('roadmap') || m.includes('30-day') || m.includes('30 day') || m.includes('plan') || m.includes('prioriti')) return RESPONSES.roadmap;
+  if (m.includes('index') || m.includes('bottleneck') || m.includes('performance') || m.includes('slow') || m.includes('query speed')) return RESPONSES.indexes;
+  if (m.includes('security') || m.includes('vulnerab') || m.includes('pii') || m.includes('encrypt') || m.includes('soc 2') || m.includes('access control')) return RESPONSES.security;
+  if (m.includes('fk') || m.includes('foreign key') || m.includes('orphan') || m.includes('violation') || m.includes('integrity')) return RESPONSES.fk;
+  if (m.includes('summar') || m.includes('overview') || m.includes('scan result') || m.includes('latest scan') || m.includes('full scan')) return RESPONSES.scan_summary;
+  if (m.includes('worst') || m.includes('worst table') || m.includes('bad shape') || m.includes('most problem')) return RESPONSES.worst_tables;
+  if (m.includes('quick win') || m.includes('fastest') || m.includes('least time') || m.includes('easiest') || m.includes('low effort')) return RESPONSES.quick_wins;
+  if (m.includes('health') || m.includes('overall') || m.includes('score') || m.includes('67') || m.includes('dragging')) return RESPONSES.scan_summary;
+  if (m.includes('schema') || m.includes('structure') || m.includes('quality') || m.includes('74')) return RESPONSES.normalization;
+  return `I've reviewed that against your Production DB scan.<br><br>Based on your current state — 142 tables, health score 67/100, AI Readiness 52/100, 7 open issues — the most actionable path depends on your immediate goal:<br><br>• <strong>Fastest score improvement:</strong> Start with the missing FK index on <code>orders.customer_id</code> and orphaned row cleanup in <code>order_items</code>. Both are zero-downtime and take under 10 minutes total.<br>• <strong>AI/ML enablement:</strong> Your biggest blocker is the lack of append-only event tables. The destructive UPDATE pattern on <code>users.subscription_status</code> is silently destroying training data every day.<br>• <strong>Normalization:</strong> The 3 regressions this week all came from tables added without normal form review — worth adding a schema review step to your deployment checklist.<br><br>What would you like to go deeper on?`;
+}
+
+/* ══════════════════════════════════════════════════════════
+   UI LOGIC
+═══════════════════════════════════════════════════════════ */
+let messageCount = 0;
+
+function getNow() {
+  const d = new Date();
+  return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+function appendMessage(role, html) {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-msg-row ' + role;
+
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.innerHTML = role === 'bot' ? '<i class="fas fa-robot"></i>' : 'IS';
+
+  const content = document.createElement('div');
+  content.className = 'ai-msg-content';
+
+  const sender = document.createElement('div');
+  sender.className = 'ai-msg-sender';
+  sender.textContent = role === 'bot' ? 'ThunderScan AI' : 'Isaac Shi';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-msg-bubble';
+  bubble.innerHTML = html;
+
+  const time = document.createElement('div');
+  time.className = 'ai-msg-time';
+  time.textContent = getNow();
+
+  content.appendChild(sender);
+  content.appendChild(bubble);
+  content.appendChild(time);
+  row.appendChild(avatar);
+  row.appendChild(content);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+  return row;
+}
+
+function showTyping() {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-typing-row';
+  row.id = 'typingIndicator';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.style.background = 'linear-gradient(135deg,#1B6CA8,#2D8CC4)';
+  avatar.style.color = '#fff';
+  avatar.innerHTML = '<i class="fas fa-robot"></i>';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-typing-bubble';
+  bubble.innerHTML = '<span></span><span></span><span></span>';
+
+  row.appendChild(avatar);
+  row.appendChild(bubble);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingIndicator');
+  if (t) t.remove();
+}
+
+function activateChatArea() {
+  if (messageCount === 0) {
+    document.getElementById('aiWelcome').classList.add('hidden');
+    document.getElementById('aiMessages').classList.add('visible');
+  }
+}
+
+function sendMsg(text) {
+  activateChatArea();
+  document.getElementById('aiQuickPills').style.display = 'none';
+  appendMessage('user', text);
+  messageCount++;
+  document.getElementById('aiSendBtn').disabled = true;
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    appendMessage('bot', getResponse(text));
+    document.getElementById('aiSendBtn').disabled = false;
+    document.getElementById('aiTextarea').focus();
+  }, 900 + Math.random() * 800);
+}
+
+function sendFromInput() {
+  const ta = document.getElementById('aiTextarea');
+  const val = ta.value.trim();
+  if (!val) return;
+  ta.value = '';
+  ta.style.height = '';
+  sendMsg(val);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFromInput(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function setTopic(btn, msg) {
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  sendMsg(msg);
+}
+
+function askAbout(msg) {
+  sendMsg(msg);
+  document.getElementById('aiTextarea').focus();
+}
+
+function clearChat() {
+  document.getElementById('aiMessages').innerHTML = '';
+  document.getElementById('aiMessages').classList.remove('visible');
+  document.getElementById('aiWelcome').classList.remove('hidden');
+  document.getElementById('aiQuickPills').style.display = 'flex';
+  messageCount = 0;
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('topic-issues').classList.add('active');
+}
+
+// Focus textarea on load
+window.addEventListener('load', () => {
+  document.getElementById('aiTextarea').focus();
+});
+</script>
+</body>
+</html>

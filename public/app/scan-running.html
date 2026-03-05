@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Scan In Progress — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <script src="sidebar.js" defer></script>
+  <style>
+    /* ── Scan-specific animations ── */
+    @keyframes spin-ring {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pulse-glow {
+      0%,100% { box-shadow: 0 0 0 0 rgba(27,108,168,0.35); }
+      50%      { box-shadow: 0 0 0 12px rgba(27,108,168,0); }
+    }
+
+    @keyframes fade-in-up {
+      from { opacity:0; transform:translateY(10px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    @keyframes shimmer-wave {
+      0%   { background-position: -400px 0; }
+      100% { background-position: 400px 0; }
+    }
+    @keyframes dot-bounce {
+      0%,80%,100% { transform: scale(0.6); opacity:0.4; }
+      40%          { transform: scale(1);   opacity:1; }
+    }
+    @keyframes scan-sweep {
+      0%   { left: -60%; opacity:0.7; }
+      100% { left: 110%; opacity:0; }
+    }
+    @keyframes count-up-flash {
+      0%   { background: rgba(27,108,168,0.18); }
+      100% { background: transparent; }
+    }
+
+    /* Outer ring spinner */
+    .scan-ring-wrap {
+      position: relative;
+      width: 120px; height: 120px;
+      flex-shrink: 0;
+    }
+    .scan-ring-outer {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 4px solid rgba(27,108,168,0.12);
+      border-top-color: var(--blue);
+      animation: spin-ring 1.1s linear infinite;
+    }
+    .scan-ring-inner {
+      position: absolute; inset: 10px;
+      border-radius: 50%;
+      border: 3px solid rgba(27,108,168,0.08);
+      border-bottom-color: rgba(27,108,168,0.45);
+      animation: spin-ring 1.8s linear infinite reverse;
+    }
+    .scan-ring-core {
+      position: absolute; inset: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue-05), var(--blue-10));
+      border: 2px solid var(--blue-18);
+      display: flex; align-items: center; justify-content: center;
+      animation: pulse-glow 2.4s ease-in-out infinite;
+    }
+    .scan-ring-icon { font-size: 22px; color: var(--blue); }
+
+    /* Progress bar with sweep shimmer */
+    .prog-bar-wrap {
+      position: relative;
+      height: 12px;
+      border-radius: 99px;
+      background: var(--bg-3);
+      overflow: hidden;
+    }
+    .prog-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--blue) 0%, #3B9EE8 100%);
+      transition: width 1.6s cubic-bezier(.4,0,.2,1);
+      position: relative;
+    }
+    .prog-bar-sweep {
+      position: absolute; top: 0; left: -60%;
+      width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+      animation: scan-sweep 2.2s ease-in-out infinite;
+    }
+
+
+
+    /* Waiting dots */
+    .wait-dots span {
+      display: inline-block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--blue);
+      margin: 0 2px;
+      animation: dot-bounce 1.4s infinite ease-in-out;
+    }
+    .wait-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .wait-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    /* Module rows */
+    .mod-row { animation: fade-in-up 0.4s ease both; }
+    .mod-row.complete  { border-color: var(--ok-border)!important;  background: var(--ok-bg)!important; }
+    .mod-row.running   { border-color: var(--blue-18)!important;    background: var(--blue-05)!important; }
+    .mod-row.queued    { border-color: var(--border-2)!important;   background: var(--bg)!important; }
+
+    /* Finding pop-in */
+    .finding-item { animation: fade-in-up 0.35s ease both; }
+    .finding-item.flash { animation: count-up-flash 0.6s ease; }
+
+    /* Phase label */
+    .phase-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 0.72rem; font-weight: 700;
+      background: rgba(27,108,168,0.1);
+      color: var(--blue);
+      border: 1px solid var(--blue-18);
+    }
+
+    /* Elapsed / ETA strip */
+    .time-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .time-cell {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .time-cell .tc-val {
+      font-size: 1.15rem; font-weight: 800;
+      color: var(--navy);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .time-cell .tc-lbl {
+      font-size: 0.65rem; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.07em;
+      margin-top: 2px;
+    }
+
+    /* Log terminal */
+    .log-terminal {
+      background: #0D1B2A;
+      border-radius: var(--r);
+      padding: 12px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.67rem;
+      line-height: 1.75;
+      color: #8FA8C8;
+      max-height: 210px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+    .log-terminal::-webkit-scrollbar { width: 4px; }
+    .log-terminal::-webkit-scrollbar-track { background: transparent; }
+    .log-terminal::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+    .log-line { animation: fade-in-up 0.25s ease; }
+    .log-ts   { color: #4A7DAA; }
+    .log-info { color: #4D9A6A; }
+    .log-warn { color: #E8A57A; }
+    .log-err  { color: #E05D5D; }
+    .log-cur  { color: #6AAFD6; }
+
+    /* Cancel confirm */
+    .cancel-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(2,32,62,0.55);
+      z-index: 200;
+      align-items: center; justify-content: center;
+    }
+    .cancel-overlay.show { display: flex; }
+    .cancel-box {
+      background: #fff;
+      border-radius: var(--r-lg);
+      padding: 32px 36px;
+      max-width: 420px; width: 90%;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+      animation: fade-in-up 0.25s ease;
+    }
+
+    /* Complete banner */
+    .complete-banner {
+      display: none;
+      animation: fade-in-up 0.5s ease;
+    }
+    .complete-banner.show { display: block; }
+
+    /* ── MOBILE ── */
+    @media (max-width: 768px) {
+      .time-strip { grid-template-columns: repeat(2, 1fr); }
+      /* Pipeline grid (inline style override) */
+      #scanPipelineGrid { grid-template-columns: 1fr !important; }
+      .sr-flex-row { flex-wrap: wrap !important; }
+      .sr-flex-row > * { min-width: 0 !important; flex: 1 1 140px !important; }
+    }
+    @media (max-width: 480px) {
+      .time-strip { grid-template-columns: 1fr 1fr; }
+      .time-cell .tc-val { font-size: 0.95rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="ts-shell">
+  <!-- MOBILE SIDEBAR OVERLAY -->
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="ts-sidebar">
+    <!-- Logo -->
+    <div class="ts-logo-block">
+      <a href="dashboard" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;"><div class="ts-logo-icon"><i class="fas fa-bolt"></i></div>
+      <div><div class="ts-logo-name">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div></a></div>
+    <!-- ══ THUNDERSCAN NAV ══ -->
+    <nav class="ts-nav" id="mod-nav-ts">
+      <div class="ts-nav-section">Main</div>
+      <a href="dashboard" class="ts-nav-link"><span class="ico"><i class="fas fa-th-large"></i></span> Dashboard</a>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="scan-configure" class="ts-nav-link"><span class="ico"><i class="fas fa-bolt"></i></span> New Scan</a>
+      <a href="reports" class="ts-nav-link"><span class="ico"><i class="fas fa-chart-bar"></i></span> Reports</a>
+      <div class="ts-nav-section">Analysis</div>
+      <a href="erd" class="ts-nav-link"><span class="ico"><i class="fas fa-project-diagram"></i></span> ERD View</a>
+      <a href="normalization" class="ts-nav-link"><span class="ico"><i class="fas fa-layer-group"></i></span> Normalization</a>
+      <a href="schema" class="ts-nav-link"><span class="ico"><i class="fas fa-sitemap"></i></span> Schema Quality</a>
+      <a href="security" class="ts-nav-link"><span class="ico"><i class="fas fa-shield-alt"></i></span> Security <span class="ts-nav-badge">3</span></a>
+      <a href="ai-readiness" class="ts-nav-link"><span class="ico"><i class="fas fa-robot"></i></span> AI Readiness</a>
+      <div class="ts-nav-section">AI Assistant</div>
+      <a href="ai-assistant" class="ts-nav-link" style="background:linear-gradient(135deg,rgba(27,108,168,0.12),rgba(45,140,196,0.08));border:1px solid rgba(27,108,168,0.18);"><span class="ico"><i class="fas fa-robot"></i></span> Ask AI <span class="ts-nav-badge blue">New</span></a>
+      <div class="ts-nav-section">Tools</div>
+      <a href="issues" class="ts-nav-link"><span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Issues <span class="ts-nav-badge">7</span></a>
+      <a href="history" class="ts-nav-link"><span class="ico"><i class="fas fa-history"></i></span> Scan History</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+
+    <div class="ts-sidebar-footer">
+      <!-- User popup (opens upward) -->
+      <div class="ts-user-popup" id="userPopup">
+        <div class="ts-user-pop-header">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Isaac Shi</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">Golden Section VC</div></div>
+        <a href="settings" class="ts-user-pop-item"><i class="fas fa-cog"></i> Settings</a>
+        <a href="history" class="ts-user-pop-item"><i class="fas fa-history"></i> Scan History</a>
+        <a href="connections" class="ts-user-pop-item"><i class="fas fa-plug"></i> DB Connections</a>
+        <div class="ts-user-pop-divider"></div>
+        <a href="login" class="ts-user-pop-item ts-user-pop-signout"><i class="fas fa-sign-out-alt"></i> Sign Out</a></div>
+      <!-- User pill trigger -->
+      <div class="ts-user-pill" id="userPill" onclick="toggleUserPill(event)">
+        <div class="ts-avatar">IS</div>
+        <div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div>
+        <i class="fas fa-chevron-up ts-user-pill-chevron"></i></div>
+    </div>
+  </aside>
+
+  <main class="ts-main">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="ts-breadcrumb">
+          <a href="dashboard">Dashboard</a><span class="sep"><i class="fas fa-chevron-right"></i></span>
+          <a href="scan-configure">New Scan</a><span class="sep"><i class="fas fa-chevron-right"></i></span>
+          <strong>Scan In Progress</strong></div>
+      </div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="You are viewing sample data in Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <div class="ts-db-pill"><div class="ts-db-dot"></div> Production DB</div>
+        <div class="ts-icon-btn notif"><i class="fas fa-bell"></i></div>
+        <!-- Module toggle -->
+        <div class="mod-toggle">
+          <a class="mod-btn active-ts" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn" href="thor-talk2db" style="text-decoration:none;">Thor</a>
+        </div>
+      </div></div>
+
+
+    <div class="ts-body">
+
+      <!-- ── FRIENDLY LEAVE MESSAGE ── -->
+      <div class="scan-leave-banner" style="display:flex;align-items:flex-start;gap:14px;padding:14px 20px;margin-bottom:16px;background:linear-gradient(90deg,#F0F7FF,#F7FBFF);border:1.5px solid var(--blue-18);border-radius:var(--r-lg);flex-wrap:wrap;">
+        <div style="font-size:24px;line-height:1;flex-shrink:0;">☕</div>
+        <div style="flex:1;min-width:180px;">
+          <div style="font-size:0.9rem;font-weight:700;color:var(--navy);">Feel free to step away — your scan is running safely in the background.</div>
+          <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:3px;">Deep scans can take <strong>up to 1 hour</strong>. You can close this tab, grab a coffee, and come back anytime. We'll send a summary to <strong>isaac@goldensection.vc</strong> the moment it's done. Your progress is always saved in <a href="history" style="color:var(--blue);text-decoration:none;font-weight:600;">Scan History</a>.</div></div>
+        <div style="flex-shrink:0;display:flex;gap:8px;align-self:flex-start;">
+          <a href="dashboard" class="btn3 btn3-ghost btn3-sm" style="white-space:nowrap;"><i class="fas fa-home"></i> Go to Dashboard</a>
+          <button class="btn3 btn3-ghost btn3-sm" onclick="this.closest('.scan-leave-banner').style.display='none'" style="color:var(--text-muted);"><i class="fas fa-times"></i></button></div>
+      </div>
+
+      <!-- ── HERO BANNER ── -->
+      <div class="ts-card mb-16" style="padding:24px 28px;background:linear-gradient(135deg,#EAF3FB 0%,#F5FAFF 100%);border:1.5px solid var(--blue-18);">
+        <div class="scan-hero-inner" style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+
+          <!-- Spinning ring -->
+          <div class="scan-ring-wrap">
+            <div class="scan-ring-outer"></div>
+            <div class="scan-ring-inner"></div>
+            <div class="scan-ring-core">
+              <span class="scan-ring-icon"><i class="fas fa-database"></i></span></div>
+    </div>
+
+          <!-- Title + meta -->
+          <div style="flex:1;min-width:200px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+              <h1 class="ts-page-title" style="margin:0;">Scan In Progress</h1>
+              <span class="phase-badge"><span class="wait-dots"><span></span><span></span><span></span></span> &nbsp;<span id="phaseLabel">Normalization</span></span></div>
+            <p class="ts-page-sub" style="margin:0 0 12px;">Production DB · <strong>portfolio_analytics</strong> · Started <strong id="startTime">09:14:32 AM</strong></p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <span style="font-size:0.75rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;"><i class="fas fa-table" style="color:var(--blue);"></i> 248 tables</span>
+              <span style="font-size:0.75rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;"><i class="fas fa-columns" style="color:var(--blue);"></i> 1,847 columns</span>
+              <span style="font-size:0.75rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;"><i class="fas fa-check-circle" style="color:var(--ok);"></i> <span id="tablesScanned">154</span> analyzed</span>
+              <span style="font-size:0.75rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;"><i class="fas fa-bug" style="color:var(--crit);"></i> <span id="issueCount">6</span> issues found</span></div>
+    </div>
+
+          <!-- Overall % -->
+          <div style="text-align:center;min-width:90px;">
+            <div style="font-size:2.8rem;font-weight:900;color:var(--blue);line-height:1;" id="bigPct">62%</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">overall complete</div></div>
+
+          <!-- Actions -->
+          <div style="display:flex;flex-direction:column;gap:8px;min-width:130px;">
+            <button class="btn3 btn3-ghost btn3-sm" onclick="window.location='dashboard'"><i class="fas fa-home"></i> Go to Dashboard</button>
+            <button class="btn3 btn3-danger btn3-sm" id="cancelBtn" onclick="showCancelDialog()"><i class="fas fa-stop-circle"></i> Cancel Scan</button></div>
+    </div>
+
+        <!-- Main progress bar -->
+        <div style="margin-top:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:0.77rem;font-weight:700;color:var(--navy);">Overall Progress</span>
+            <span style="font-size:0.77rem;color:var(--text-tertiary);">ETA: <strong id="etaLabel" style="color:var(--navy);">~26 min remaining</strong></span></div>
+          <div class="prog-bar-wrap">
+            <div class="prog-bar-fill" id="mainBar" style="width:62%;">
+              <div class="prog-bar-sweep"></div>
+      </div></div>
+    </div></div>
+
+      <!-- ── TIME STRIP ── -->
+      <div class="time-strip scan-stat-grid mb-16">
+        <div class="time-cell">
+          <div class="tc-val" id="elapsedVal">00:02:14</div>
+          <div class="tc-lbl">Elapsed</div></div>
+        <div class="time-cell">
+          <div class="tc-val" id="etaVal">~26:00</div>
+          <div class="tc-lbl">Est. Remaining</div></div>
+        <div class="time-cell">
+          <div class="tc-val" id="speedVal">1.2</div>
+          <div class="tc-lbl">Tables / sec</div></div>
+        <div class="time-cell">
+          <div class="tc-val" id="findVal" style="color:var(--crit);">6</div>
+          <div class="tc-lbl">Issues Found</div>
+      </div></div>
+
+
+
+      <!-- ── MAIN BODY GRID ── -->
+      <div id="scanPipelineGrid" style="display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start;overflow-x:hidden;">
+
+        <!-- LEFT: Module pipeline -->
+        <div style="display:flex;flex-direction:column;gap:12px;">
+
+          <div class="ts-card">
+            <div class="ts-card-header">
+              <div class="ts-card-title"><i class="fas fa-tasks ci"></i> Scan Pipeline</div>
+              <span class="phase-badge" id="activePhaseBadge"><i class="fas fa-bolt"></i> 3 of 5 active</span></div>
+            <div style="display:flex;flex-direction:column;gap:10px;" id="moduleList">
+
+              <!-- Schema Quality — complete -->
+              <div class="mod-row complete" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid;border-radius:var(--r);">
+                <div style="width:34px;height:34px;border-radius:50%;background:var(--ok);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  <i class="fas fa-check" style="color:#fff;font-size:12px;"></i></div>
+                <div style="flex:1;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-size:0.84rem;font-weight:700;color:var(--navy);">📐 Schema Quality</span>
+                    <span class="chip chip-ok">Complete</span></div>
+                  <div class="prog-bar-wrap" style="height:6px;">
+                    <div class="prog-bar-fill" style="width:100%;"></div></div>
+                  <div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;">Completed in 38 sec · 4 issues found</div>
+      </div></div>
+
+
+              <!-- Referential Integrity — complete -->
+              <div class="mod-row complete" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid;border-radius:var(--r);">
+                <div style="width:34px;height:34px;border-radius:50%;background:var(--ok);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  <i class="fas fa-check" style="color:#fff;font-size:12px;"></i></div>
+                <div style="flex:1;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-size:0.84rem;font-weight:700;color:var(--navy);">🔗 Referential Integrity</span>
+                    <span class="chip chip-ok">Complete</span></div>
+                  <div class="prog-bar-wrap" style="height:6px;">
+                    <div class="prog-bar-fill" style="width:100%;"></div></div>
+                  <div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;">Completed in 27 sec · 2 violations</div>
+      </div></div>
+
+
+              <!-- Normalization — running -->
+              <div class="mod-row running" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid;border-radius:var(--r);" id="mod-norm">
+                <div style="width:34px;height:34px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0;animation:pulse-glow 2s ease-in-out infinite;">
+                  <i class="fas fa-spinner fa-spin" style="color:#fff;font-size:12px;"></i></div>
+                <div style="flex:1;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-size:0.84rem;font-weight:700;color:var(--navy);">📊 Normalization Assessment</span>
+                    <span class="chip chip-blue" id="normChip">Running · <span id="normPct">74</span>%</span></div>
+                  <div class="prog-bar-wrap" style="height:6px;">
+                    <div class="prog-bar-fill" id="normBar" style="width:74%;">
+                      <div class="prog-bar-sweep"></div>
+      </div></div>
+
+                  <div style="font-size:0.7rem;color:var(--text-secondary);margin-top:4px;" id="normLog">
+                    Analyzing: <code style="font-family:monospace;">order_line_items</code> · Checking 2NF dependencies…</div>
+      </div></div>
+
+
+              <!-- Security — queued -->
+              <div class="mod-row queued" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid;border-radius:var(--r);" id="mod-sec">
+                <div style="width:34px;height:34px;border-radius:50%;background:var(--bg-3);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  <i class="fas fa-clock" style="color:var(--text-muted);font-size:12px;"></i></div>
+                <div style="flex:1;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-size:0.84rem;font-weight:600;color:var(--text-secondary);">🔒 Security & Compliance</span>
+                    <span class="chip chip-navy" id="secChip">Queued</span></div>
+                  <div class="prog-bar-wrap" style="height:6px;">
+                    <div class="prog-bar-fill" id="secBar" style="width:0%;background:var(--border);"></div></div>
+                  <div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;" id="secLog">Waiting for Normalization to complete…</div>
+      </div></div>
+
+
+              <!-- AI Readiness — queued -->
+              <div class="mod-row queued" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid;border-radius:var(--r);" id="mod-ai">
+                <div style="width:34px;height:34px;border-radius:50%;background:var(--bg-3);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  <i class="fas fa-clock" style="color:var(--text-muted);font-size:12px;"></i></div>
+                <div style="flex:1;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-size:0.84rem;font-weight:600;color:var(--text-secondary);">🤖 AI Readiness Evaluation</span>
+                    <span class="chip chip-navy" id="aiChip">Queued</span></div>
+                  <div class="prog-bar-wrap" style="height:6px;">
+                    <div class="prog-bar-fill" id="aiBar" style="width:0%;background:var(--border);"></div></div>
+                  <div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;" id="aiLog">Waiting for Security module…</div>
+      </div></div>
+    </div></div>
+
+          <!-- Live log terminal -->
+          <div class="ts-card">
+            <div class="ts-card-header">
+              <div class="ts-card-title"><i class="fas fa-terminal ci"></i> Live Scan Log</div>
+              <div style="display:flex;gap:6px;">
+                <span class="wait-dots" style="align-self:center;"><span></span><span></span><span></span></span>
+                <button class="btn3 btn3-ghost btn3-sm" onclick="toggleLog()" id="logToggleBtn"><i class="fas fa-chevron-down"></i></button></div>
+    </div>
+            <div class="log-terminal" id="logBox"></div>
+      </div></div>
+
+
+        <!-- RIGHT: Findings + tips -->
+        <div style="display:flex;flex-direction:column;gap:12px;">
+
+          <!-- Live findings -->
+          <div class="ts-card">
+            <div class="ts-card-header">
+              <div class="ts-card-title"><i class="fas fa-exclamation-triangle ci"></i> Live Findings</div>
+              <span class="chip chip-crit" id="findChip">6 found</span></div>
+            <div style="display:flex;flex-direction:column;gap:7px;max-height:340px;overflow-y:auto;" id="liveFindings"></div></div>
+
+          <!-- While you wait tips -->
+          <div class="ts-card">
+            <div class="ts-card-header">
+              <div class="ts-card-title"><i class="fas fa-lightbulb ci"></i> While You Wait</div></div>
+            <div style="display:flex;flex-direction:column;gap:8px;" id="tipBox">
+              <div style="padding:10px 12px;border-left:3px solid var(--blue);background:var(--blue-05);border-radius:0 var(--r) var(--r) 0;animation:fade-in-up 0.4s ease;">
+                <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:2px;">💡 Deep scans can take up to 1 hour</div>
+                <div style="font-size:0.72rem;color:var(--text-secondary);">ThunderScan checks every column dependency, FK chain, and NULL pattern. You'll get a full email notification when it's done.</div></div>
+              <div style="padding:10px 12px;border-left:3px solid var(--gold);background:var(--gold-bg);border-radius:0 var(--r) var(--r) 0;animation:fade-in-up 0.4s ease 0.15s both;">
+                <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:2px;">📬 Notification sent</div>
+                <div style="font-size:0.72rem;color:var(--text-secondary);">isaac@goldensection.vc will receive a summary report once all 5 modules complete.</div></div>
+              <div style="padding:10px 12px;border-left:3px solid var(--green);background:var(--ok-bg);border-radius:0 var(--r) var(--r) 0;animation:fade-in-up 0.4s ease 0.3s both;">
+                <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:2px;">🔒 Safe to close this tab</div>
+                <div style="font-size:0.72rem;color:var(--text-secondary);">The scan runs server-side. Come back anytime — progress is always saved in Scan History.</div>
+      </div></div>
+
+            <!-- Notification toggle -->
+            <div style="margin-top:12px;padding:10px 12px;background:var(--bg-2);border-radius:var(--r);display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:0.76rem;color:var(--text-secondary);"><i class="fas fa-bell" style="color:var(--blue);margin-right:5px;"></i> Email on completion</span>
+              <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
+                <input type="checkbox" checked style="opacity:0;width:0;height:0;" id="notifToggle">
+                <span style="position:absolute;inset:0;border-radius:10px;background:var(--blue);transition:0.2s;"></span>
+                <span style="position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:0.2s;transform:translateX(16px);"></span>
+              </label></div>
+    </div>
+
+          <!-- Mini module timeline -->
+          <div class="ts-card">
+            <div class="ts-card-header">
+              <div class="ts-card-title"><i class="fas fa-stream ci"></i> Module Timeline</div></div>
+            <div class="ts-timeline" style="margin-top:4px;">
+              <div class="ts-tl-item">
+                <div class="ts-tl-dot ok"></div>
+                <div><div class="ts-tl-title">Schema Quality</div><div class="ts-tl-meta">09:14:34 → 09:15:12 · 38 sec</div></div></div>
+              <div class="ts-tl-item">
+                <div class="ts-tl-dot ok"></div>
+                <div><div class="ts-tl-title">Referential Integrity</div><div class="ts-tl-meta">09:15:13 → 09:15:40 · 27 sec</div></div></div>
+              <div class="ts-tl-item">
+                <div class="ts-tl-dot warn" style="animation:pulse-glow 2s ease-in-out infinite;"></div>
+                <div><div class="ts-tl-title">Normalization <span style="color:var(--blue);font-size:0.72rem;font-weight:400;">· running</span></div><div class="ts-tl-meta">09:15:41 → <span id="tlNormEnd">in progress…</span></div></div></div>
+              <div class="ts-tl-item">
+                <div class="ts-tl-dot" style="background:var(--border);"></div>
+                <div><div class="ts-tl-title" style="color:var(--text-muted);">Security & Compliance</div><div class="ts-tl-meta">Starts after Normalization</div></div></div>
+              <div class="ts-tl-item">
+                <div class="ts-tl-dot" style="background:var(--border);"></div>
+                <div><div class="ts-tl-title" style="color:var(--text-muted);">AI Readiness Evaluation</div><div class="ts-tl-meta">Final module</div></div>
+      </div></div>
+    </div></div>
+    </div>
+
+
+      <!-- ── COMPLETION BANNER ── -->
+      <div class="complete-banner ts-card mt-16" id="completeBanner" style="margin-top:16px;">
+        <div style="padding:28px 32px;background:linear-gradient(135deg,var(--ok-bg),var(--blue-05));border-radius:var(--r-lg);display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+          <div style="font-size:44px;line-height:1;">✅</div>
+          <div style="flex:1;min-width:200px;">
+            <div style="font-size:1.2rem;font-weight:800;color:var(--navy);">Scan Complete!</div>
+            <div style="font-size:0.83rem;color:var(--text-secondary);margin-top:4px;" id="completeDetail">All 5 modules finished · 12 issues found</div></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a href="dashboard" class="btn3 btn3-ghost"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="reports" class="btn3 btn3-blue"><i class="fas fa-chart-bar"></i> View Full Report</a></div>
+      </div></div>
+
+
+    </div>
+  </main>
+</div>
+
+<!-- ── CANCEL DIALOG ── -->
+<div class="cancel-overlay" id="cancelOverlay">
+  <div class="cancel-box">
+    <div style="font-size:36px;margin-bottom:12px;">⚠️</div>
+    <div style="font-size:1.05rem;font-weight:800;color:var(--navy);margin-bottom:8px;">Cancel this scan?</div>
+    <div style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:24px;">Progress so far will be lost. Completed modules (Schema Quality, Referential Integrity) will still be available in Scan History.</div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button class="btn3 btn3-ghost" onclick="hideCancelDialog()">Keep Running</button>
+      <button class="btn3 btn3-danger" onclick="confirmCancel()"><i class="fas fa-stop-circle"></i> Yes, Cancel</button></div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────
+let pct          = 62;
+let normPct      = 74;
+let secPct       = 0;
+let aiPct        = 0;
+let issueCount   = 6;
+let tablesScanned= 154;
+let elapsedSecs  = 134;   // 2m 14s
+let cancelled    = false;
+
+const TOTAL_TABLES = 248;
+const START_EPOCH  = Date.now() - elapsedSecs * 1000;
+
+// ── Phase labels ───────────────────────────────────
+const phases = ['Normalization','Security','AI Readiness','Finishing…'];
+let phaseIdx = 0;
+
+// ── Ticker messages ────────────────────────────────
+
+
+// ── Log lines ──────────────────────────────────────
+const logLines = [
+  {cls:'log-info', ts:'09:14:32', msg:'Connecting to prod-db.goldensection.vc:5432…'},
+  {cls:'log-info', ts:'09:14:32', msg:'Connection established · TLS 1.3 · 42ms'},
+  {cls:'log-info', ts:'09:14:33', msg:'Enumerating schemas: public, analytics, audit'},
+  {cls:'log-info', ts:'09:14:33', msg:'Found 248 tables · 1,847 columns · 312 indexes'},
+  {cls:'log-info', ts:'09:14:34', msg:'Module: schema_quality → starting'},
+  {cls:'log-info', ts:'09:14:58', msg:'schema_quality complete · 4 issues · 38s'},
+  {cls:'log-info', ts:'09:15:01', msg:'Module: referential_integrity → starting'},
+  {cls:'log-warn', ts:'09:15:28', msg:'FK violation: orders.customer_id → customers.id (no index)'},
+  {cls:'log-warn', ts:'09:15:29', msg:'Orphan rows in order_items: 2,341 rows'},
+  {cls:'log-info', ts:'09:15:30', msg:'referential_integrity complete · 2 violations · 27s'},
+  {cls:'log-info', ts:'09:15:31', msg:'Module: normalization → starting (depth: standard)'},
+  {cls:'log-warn', ts:'09:16:14', msg:'2NF violation in user_sessions · partial dependency'},
+  {cls:'log-warn', ts:'09:16:22', msg:'3NF violation in products · transitive dep on category_name'},
+  {cls:'log-cur',  ts:'09:16:35', msg:'Analyzing: order_line_items · checking 2NF…'},
+];
+
+const dynamicLogs = [
+  {cls:'log-cur',  msg: 'Analyzing: inventory_snapshots · FK chains…'},
+  {cls:'log-cur',  msg: 'Analyzing: customer_segments · column dep scan…'},
+  {cls:'log-warn', msg: 'WARN: 1NF violation in customer_preferences · repeating groups'},
+  {cls:'log-cur',  msg: 'Analyzing: audit_log · surrogate key check…'},
+  {cls:'log-warn', msg: 'WARN: Composite key misuse in audit_log'},
+  {cls:'log-cur',  msg: 'Analyzing: product_variants · BCNF evaluation…'},
+  {cls:'log-info', msg: 'normalization complete · 14 violations · est. 52s'},
+  {cls:'log-info', msg: 'Module: security → starting'},
+  {cls:'log-cur',  msg: 'Scanning for PII columns · regex pattern match…'},
+  {cls:'log-warn', msg: 'WARN: Unencrypted PII: users.phone_number'},
+  {cls:'log-cur',  msg: 'Checking privilege escalation paths…'},
+  {cls:'log-info', msg: 'security complete · 3 issues · est. 44s'},
+  {cls:'log-info', msg: 'Module: ai_readiness → starting'},
+  {cls:'log-cur',  msg: 'Evaluating text-to-SQL surface · ambiguous columns…'},
+  {cls:'log-info', msg: 'ai_readiness complete · scan finished'},
+];
+let dynamicLogIdx = 0;
+
+function renderInitialLog() {
+  const box = document.getElementById('logBox');
+  box.innerHTML = logLines.map(l =>
+    `<div class="log-line"><span class="log-ts">[${l.ts}]</span> <span class="${l.cls}">${l.msg}</span></div>`
+  ).join('');
+  box.scrollTop = box.scrollHeight;
+}
+renderInitialLog();
+
+function appendLog(cls, msg) {
+  const box = document.getElementById('logBox');
+  const now = new Date(START_EPOCH + elapsedSecs * 1000);
+  const ts  = now.toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  div.innerHTML = `<span class="log-ts">[${ts}]</span> <span class="${cls}">${msg}</span>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  // trim old lines
+  while (box.children.length > 60) box.removeChild(box.firstChild);
+}
+
+// ── Findings pool ──────────────────────────────────
+const findingPool = [
+  {sev:'crit', label:'CRIT', bg:'var(--crit-bg)', bd:'var(--crit-border)', msg:'Missing FK: <code style="font-family:monospace;">orders.customer_id</code> not indexed'},
+  {sev:'high', label:'HIGH', bg:'var(--high-bg)', bd:'var(--high-border)', msg:'Orphan rows: <code style="font-family:monospace;">order_items</code> has 2,341 orphaned records'},
+  {sev:'med',  label:'MED',  bg:'var(--med-bg)',  bd:'var(--med-border)',  msg:'2NF violation: <code style="font-family:monospace;">user_sessions</code> partial dependency'},
+  {sev:'med',  label:'MED',  bg:'var(--med-bg)',  bd:'var(--med-border)',  msg:'3NF violation: <code style="font-family:monospace;">products</code> transitive dep on category_name'},
+  {sev:'high', label:'HIGH', bg:'var(--high-bg)', bd:'var(--high-border)', msg:'Composite key misuse: <code style="font-family:monospace;">audit_log</code> missing surrogate PK'},
+  {sev:'low',  label:'LOW',  bg:'var(--low-bg)',  bd:'var(--low-border)',  msg:'Index gap: <code style="font-family:monospace;">inventory</code> missing compound index'},
+];
+const laterFindings = [
+  {sev:'crit', label:'CRIT', bg:'var(--crit-bg)', bd:'var(--crit-border)', msg:'1NF violation: <code style="font-family:monospace;">customer_preferences</code> repeating groups'},
+  {sev:'high', label:'HIGH', bg:'var(--high-bg)', bd:'var(--high-border)', msg:'Unencrypted PII: <code style="font-family:monospace;">users.phone_number</code>'},
+  {sev:'med',  label:'MED',  bg:'var(--med-bg)',  bd:'var(--med-border)',  msg:'BCNF violation: <code style="font-family:monospace;">product_variants</code>'},
+  {sev:'high', label:'HIGH', bg:'var(--high-bg)', bd:'var(--high-border)', msg:'Privilege escalation path: analytics → public schema'},
+  {sev:'med',  label:'MED',  bg:'var(--med-bg)',  bd:'var(--med-border)',  msg:'Ambiguous column: <code style="font-family:monospace;">orders.flag</code> — no semantic comment'},
+  {sev:'low',  label:'LOW',  bg:'var(--low-bg)',  bd:'var(--low-border)',  msg:'Mixed naming: camelCase in analytics schema'},
+];
+let laterFindingIdx = 0;
+
+function renderFindings() {
+  const box = document.getElementById('liveFindings');
+  box.innerHTML = findingPool.map(f =>
+    `<div class="finding-item" style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:${f.bg};border:1px solid ${f.bd};border-radius:var(--r-sm);">
+      <span class="chip chip-${f.sev}" style="flex-shrink:0;margin-top:1px;">${f.label}</span>
+      <div style="font-size:0.75rem;color:var(--text-secondary);">${f.msg}</div></div>`
+  ).join('');
+}
+renderFindings();
+
+function addFinding(f) {
+  const box = document.getElementById('liveFindings');
+  const div = document.createElement('div');
+  div.className = 'finding-item';
+  div.style.cssText = `display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:${f.bg};border:1px solid ${f.bd};border-radius:var(--r-sm);`;
+  div.innerHTML = `<span class="chip chip-${f.sev}" style="flex-shrink:0;margin-top:1px;">${f.label}</span><div style="font-size:0.75rem;color:var(--text-secondary);">${f.msg}</div>`;
+  box.insertBefore(div, box.firstChild);
+  issueCount++;
+  document.getElementById('issueCount').textContent = issueCount;
+  document.getElementById('findChip').textContent   = issueCount + ' found';
+  document.getElementById('findVal').textContent    = issueCount;
+  // flash the count
+  document.getElementById('findVal').style.animation = 'none';
+  void document.getElementById('findVal').offsetHeight;
+  document.getElementById('findVal').style.animation = 'count-up-flash 0.6s ease';
+}
+
+// ── Elapsed timer ──────────────────────────────────
+function fmtTime(s) {
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+  if (h > 0) return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+  return `${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+}
+function fmtETA(remainPct) {
+  // rough: 62% took 134s → full ~216s, remaining = 216-134
+  const fullEst = (134 / 0.62);
+  const remSec  = Math.max(0, Math.round(fullEst * (1 - pct/100)));
+  if (remSec <= 0) return 'Complete!';
+  const m = Math.floor(remSec/60), s = remSec%60;
+  return m > 0 ? `~${m}m ${s}s` : `~${s}s`;
+}
+
+setInterval(() => {
+  if (cancelled) return;
+  elapsedSecs++;
+  document.getElementById('elapsedVal').textContent = fmtTime(elapsedSecs);
+}, 1000);
+
+// ── Main progress simulation ───────────────────────
+// Advance slowly to simulate a long-running scan
+const mainInterval = setInterval(() => {
+  if (cancelled) { clearInterval(mainInterval); return; }
+
+  // Tick overall
+  pct += 0.4 + Math.random() * 0.6;
+  if (pct > 100) pct = 100;
+
+  // Update UI
+  document.getElementById('mainBar').style.width    = pct + '%';
+  document.getElementById('bigPct').textContent     = Math.round(pct) + '%';
+  document.getElementById('etaLabel').textContent   = fmtETA();
+  document.getElementById('etaVal').textContent     = fmtETA();
+  document.getElementById('speedVal').textContent   = (0.8 + Math.random()*0.8).toFixed(1);
+
+  tablesScanned = Math.min(TOTAL_TABLES, Math.round(pct / 100 * TOTAL_TABLES));
+  document.getElementById('tablesScanned').textContent = tablesScanned;
+
+  // ── Phase: NORMALIZATION (pct 62–78) ──
+  if (pct <= 78) {
+    normPct = Math.min(100, 74 + (pct - 62) * 1.6);
+    document.getElementById('normBar').style.width  = normPct + '%';
+    document.getElementById('normPct').textContent  = Math.round(normPct);
+    document.getElementById('normChip').innerHTML   = `Running · <span id="normPct">${Math.round(normPct)}</span>%`;
+    const normMsgs = ['Checking 2NF dependencies…','BCNF evaluation on order_line_items…','Scanning composite keys…','Testing transitive deps on customer_segments…'];
+    document.getElementById('normLog').innerHTML    = `Analyzing: <code style="font-family:monospace;">${['order_line_items','product_variants','customer_segments','audit_log'][Math.floor(Math.random()*4)]}</code> · ${normMsgs[Math.floor(normPct/26)%normMsgs.length]}`;
+  }
+
+  // Normalization complete → start Security (pct ~78)
+  if (pct >= 78 && pct < 79) {
+    const modNorm = document.getElementById('mod-norm');
+    modNorm.classList.replace('running','complete');
+    modNorm.querySelector('.ts-tl-dot')?.classList.replace('warn','ok');
+    modNorm.querySelector('[style*="background:var(--blue)"]').innerHTML = '<i class="fas fa-check" style="color:#fff;font-size:12px;"></i>';
+    modNorm.querySelector('[style*="background:var(--blue)"]').style.background = 'var(--ok)';
+    modNorm.querySelector('[style*="background:var(--blue)"]').style.animation = '';
+    document.getElementById('normChip').innerHTML = '<span class="chip chip-ok">Complete</span>';
+    document.getElementById('normLog').textContent = 'Completed · 14 violations found';
+    document.getElementById('normBar').style.width = '100%';
+    document.getElementById('tlNormEnd').textContent = new Date(START_EPOCH + elapsedSecs*1000).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+
+    // Start security
+    const modSec = document.getElementById('mod-sec');
+    modSec.classList.replace('queued','running');
+    modSec.querySelector('[style*="background:var(--bg-3)"]').style.background = 'var(--blue)';
+    modSec.querySelector('[style*="background:var(--bg-3)"]').style.border = 'none';
+    modSec.querySelector('[style*="background:var(--bg-3)"]').style.animation = 'pulse-glow 2s ease-in-out infinite';
+    modSec.querySelector('[style*="background:var(--bg-3)"]').innerHTML = '<i class="fas fa-spinner fa-spin" style="color:#fff;font-size:12px;"></i>';
+    document.getElementById('secChip').className = 'chip chip-blue';
+    document.getElementById('secChip').textContent = 'Running · 0%';
+    document.getElementById('secLog').textContent = 'Scanning for PII columns and privilege paths…';
+    document.getElementById('secBar').style.background = '';
+    document.getElementById('phaseLabel').textContent = 'Security';
+    phaseIdx = 1;
+    appendLog('log-info', 'normalization complete · 14 violations · 52s');
+    appendLog('log-info', 'Module: security → starting');
+  }
+
+  // ── Phase: SECURITY (pct 78–91) ──
+  if (pct > 78 && pct <= 91) {
+    secPct = Math.min(100, ((pct - 78) / 13) * 100);
+    document.getElementById('secBar').style.width = secPct + '%';
+    document.getElementById('secChip').textContent = `Running · ${Math.round(secPct)}%`;
+    const secMsgs = ['Scanning PII columns…','Checking privilege escalation…','Auditing column-level permissions…','Verifying encryption patterns…'];
+    document.getElementById('secLog').textContent = secMsgs[Math.floor(secPct/26)%secMsgs.length];
+  }
+
+  // Security complete → start AI (pct ~91)
+  if (pct >= 91 && pct < 92) {
+    const modSec = document.getElementById('mod-sec');
+    modSec.classList.replace('running','complete');
+    const icon = modSec.querySelector('.fa-spinner');
+    if (icon) { icon.className='fas fa-check'; icon.parentElement.style.background='var(--ok)'; icon.parentElement.style.animation=''; }
+    document.getElementById('secChip').innerHTML = '<span class="chip chip-ok">Complete</span>';
+    document.getElementById('secLog').textContent = 'Completed · 3 issues found';
+    document.getElementById('secBar').style.width = '100%';
+
+    const modAI = document.getElementById('mod-ai');
+    modAI.classList.replace('queued','running');
+    const aiIcon = modAI.querySelector('[style*="background:var(--bg-3)"]');
+    if (aiIcon) { aiIcon.style.background='var(--blue)'; aiIcon.style.border='none'; aiIcon.style.animation='pulse-glow 2s ease-in-out infinite'; aiIcon.innerHTML='<i class="fas fa-spinner fa-spin" style="color:#fff;font-size:12px;"></i>'; }
+    document.getElementById('aiChip').className = 'chip chip-blue';
+    document.getElementById('aiChip').textContent = 'Running · 0%';
+    document.getElementById('aiLog').textContent = 'Evaluating text-to-SQL surface…';
+    document.getElementById('aiBar').style.background = '';
+    document.getElementById('phaseLabel').textContent = 'AI Readiness';
+    phaseIdx = 2;
+    appendLog('log-info', 'security complete · 3 issues · 44s');
+    appendLog('log-info', 'Module: ai_readiness → starting');
+  }
+
+  // ── Phase: AI READINESS (pct 91–100) ──
+  if (pct > 91 && pct < 100) {
+    aiPct = Math.min(100, ((pct - 91) / 9) * 100);
+    document.getElementById('aiBar').style.width = aiPct + '%';
+    document.getElementById('aiChip').textContent = `Running · ${Math.round(aiPct)}%`;
+    document.getElementById('aiLog').textContent = ['Evaluating text-to-SQL surface…','Scoring vectorization candidates…','Checking label consistency…','Calculating RAG suitability…'][Math.floor(aiPct/26)%4];
+  }
+
+  // ── COMPLETE ──
+  if (pct >= 100) {
+    clearInterval(mainInterval);
+    document.getElementById('phaseLabel').textContent = 'Complete!';
+    document.getElementById('mod-ai').classList.replace('running','complete');
+    document.getElementById('aiChip').innerHTML = '<span class="chip chip-ok">Complete</span>';
+    document.getElementById('aiBar').style.width = '100%';
+    document.getElementById('aiLog').textContent = 'Completed · 3 issues found';
+    document.getElementById('cancelBtn').style.display = 'none';
+    document.getElementById('completeBanner').classList.add('show');
+    document.getElementById('completeDetail').textContent = `All 5 modules finished · ${issueCount} issues found · Duration: ${fmtTime(elapsedSecs)}`;
+    appendLog('log-info', 'ai_readiness complete · scan finished · all modules done');
+  }
+
+}, 800); // ~0.8s tick — progress is slow, realistic for long scans
+
+// ── Dynamic log injector ───────────────────────────
+const logInterval = setInterval(() => {
+  if (cancelled || dynamicLogIdx >= dynamicLogs.length) { clearInterval(logInterval); return; }
+  const l = dynamicLogs[dynamicLogIdx++];
+  appendLog(l.cls, l.msg);
+}, 5200);
+
+// ── Findings injector ──────────────────────────────
+const findInterval = setInterval(() => {
+  if (cancelled || laterFindingIdx >= laterFindings.length) { clearInterval(findInterval); return; }
+  addFinding(laterFindings[laterFindingIdx++]);
+}, 11000);
+
+// ── Cancel dialog ──────────────────────────────────
+function showCancelDialog() { document.getElementById('cancelOverlay').classList.add('show'); }
+function hideCancelDialog() { document.getElementById('cancelOverlay').classList.remove('show'); }
+function confirmCancel() {
+  cancelled = true;
+  clearInterval(mainInterval);
+  clearInterval(logInterval);
+  clearInterval(findInterval);
+  document.getElementById('cancelBtn').textContent = 'Cancelling…';
+  hideCancelDialog();
+  setTimeout(() => { window.location = 'scan-configure'; }, 1200);
+}
+
+// ── Log toggle ─────────────────────────────────────
+function toggleLog() {
+  const box = document.getElementById('logBox');
+  const btn = document.getElementById('logToggleBtn');
+  if (box.style.display === 'none') {
+    box.style.display = 'block';
+    btn.innerHTML = '<i class="fas fa-chevron-down"></i>';
+  } else {
+    box.style.display = 'none';
+    btn.innerHTML = '<i class="fas fa-chevron-up"></i>';
+  }
+}
+</script>
+
+<script>
+/* ── MOBILE SIDEBAR TOGGLE ── */
+function toggleSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if(btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+// Close sidebar on nav-link click (mobile)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.ts-nav-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+</script>
+
+<!-- ── DEMO MODE MODAL ── -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">
+      You're currently exploring ThunderScan in <strong>Demo Mode</strong> with sample data.<br><br>
+      To connect your real database and unlock live scanning, AI-powered insights, and full compliance reporting — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai">
+      <i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+<script>
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDemoModal();
+});
+// ── User dropdown ──
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('userDropdown');
+  dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+}
+document.addEventListener('click', () => {
+  const dd = document.getElementById('userDropdown');
+  if (dd) dd.style.display = 'none';
+});
+</script>
+</body>
+</html>

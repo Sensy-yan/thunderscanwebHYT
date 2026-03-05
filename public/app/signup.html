@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Create Account — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    /* Signup page extra mobile tweaks */
+    @media (max-width: 480px) {
+      .auth-social-grid { grid-template-columns: 1fr !important; }
+    }
+    @media (max-width: 360px) {
+      .ts-auth-right { padding: 20px 12px !important; padding-top: 28px !important; }
+    }
+  </style>
+</head>
+<body style="background:var(--white);">
+<div class="ts-auth">
+
+  <!-- LEFT PANEL -->
+  <div class="ts-auth-left">
+    <!-- Logo — pinned to top, matching login page style -->
+    <div style="position:absolute;top:44px;left:40px;right:40px;z-index:2;">
+      <div style="display:inline-flex;align-items:center;background:#ffffff;border-radius:50px;padding:4px 24px 4px 16px;box-shadow:0 2px 16px rgba(0,0,0,0.18);">
+        <img src="/static/thunderscan-logo-wide.png" alt="Thor ThunderScan"
+             style="height:54px;width:auto;object-fit:contain;"
+             onerror="this.onerror=null;this.src='/static/thunderscan-logo.png'"/></div>
+    </div>
+    <div style="position:relative;z-index:1;max-width:460px;">
+      <div style="margin-bottom:52px;"></div>
+
+      <div style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:rgba(255,255,255,0.35);margin-bottom:12px;">Start your analysis</div>
+      <h1 style="font-size:2.4rem;font-weight:800;color:#fff;letter-spacing:-0.03em;line-height:1.12;margin-bottom:16px;">
+        Your first scan<br/>
+        <span style="background:linear-gradient(135deg,#6AAFD6,#5BAA88);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">in minutes.</span>
+      </h1>
+      <p style="font-size:0.88rem;color:rgba(255,255,255,0.5);line-height:1.75;margin-bottom:40px;">
+        Connect your database read-only credentials and ThunderScan will produce a comprehensive enterprise-grade diagnostic with zero data extraction.
+      </p>
+
+      <!-- Steps -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:flex-start;gap:14px;">
+          <div style="width:26px;height:26px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;color:#fff;flex-shrink:0;margin-top:2px;">1</div>
+          <div>
+            <div style="font-size:0.84rem;font-weight:700;color:#fff;">Create your account</div>
+            <div style="font-size:0.76rem;color:rgba(255,255,255,0.42);margin-top:2px;">Takes under 60 seconds</div>
+      </div></div>
+
+        <div style="display:flex;align-items:flex-start;gap:14px;">
+          <div style="width:26px;height:26px;border-radius:50%;background:rgba(27,108,168,0.35);border:1.5px solid rgba(27,108,168,0.5);display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;color:rgba(255,255,255,0.6);flex-shrink:0;margin-top:2px;">2</div>
+          <div>
+            <div style="font-size:0.84rem;font-weight:700;color:rgba(255,255,255,0.5);">Connect your database</div>
+            <div style="font-size:0.76rem;color:rgba(255,255,255,0.3);margin-top:2px;">PostgreSQL · MySQL · MSSQL · Oracle · and more</div>
+      </div></div>
+
+        <div style="display:flex;align-items:flex-start;gap:14px;">
+          <div style="width:26px;height:26px;border-radius:50%;background:rgba(27,108,168,0.2);border:1.5px solid rgba(27,108,168,0.3);display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:800;color:rgba(255,255,255,0.35);flex-shrink:0;margin-top:2px;">3</div>
+          <div>
+            <div style="font-size:0.84rem;font-weight:700;color:rgba(255,255,255,0.4);">Run your first scan</div>
+            <div style="font-size:0.76rem;color:rgba(255,255,255,0.25);margin-top:2px;">AI-powered analysis in 2–5 minutes</div>
+      </div></div>
+    </div>
+
+      <div style="display:flex;gap:16px;margin-top:44px;padding-top:32px;border-top:1px solid rgba(255,255,255,0.08);">
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:rgba(255,255,255,0.38);">
+          <i class="fas fa-eye-slash" style="font-size:11px;"></i> Read-only access</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:rgba(255,255,255,0.38);">
+          <i class="fas fa-lock" style="font-size:11px;"></i> AES-256 encrypted</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;color:rgba(255,255,255,0.38);">
+          <i class="fas fa-shield-alt" style="font-size:11px;"></i> SOC 2 Type II</div>
+      </div></div>
+
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="ts-auth-right">
+    <!-- Mobile-only logo -->
+    <div class="ts-auth-mobile-logo" style="display:none;align-items:center;gap:9px;margin-bottom:28px;">
+      <div class="ts-logo-icon" style="width:32px;height:32px;font-size:15px;"><i class="fas fa-bolt"></i></div>
+      <div><div class="ts-logo-name" style="font-size:1rem;">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div></div>
+    <div class="ts-auth-form-box">
+      <div style="margin-bottom:28px;">
+        <h2 style="font-size:1.5rem;font-weight:800;color:var(--navy);letter-spacing:-0.02em;margin-bottom:6px;">Create your account</h2>
+        <p style="font-size:0.84rem;color:var(--text-tertiary);">Start your 14-day free trial. No credit card required.</p></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" class="ob-form-2col">
+        <div class="ts-field">
+          <label class="ts-label">First Name</label>
+          <input class="ts-input" type="text" placeholder="First name" /></div>
+        <div class="ts-field">
+          <label class="ts-label">Last Name</label>
+          <input class="ts-input" type="text" placeholder="Last name" /></div>
+      </div>
+
+      <div class="ts-field">
+        <label class="ts-label">Work Email</label>
+        <div class="ts-input-wrap">
+          <i class="fas fa-envelope ts-input-icon"></i>
+          <input class="ts-input" type="email" placeholder="you@company.com" /></div>
+      </div>
+
+      <div class="ts-field">
+        <label class="ts-label">Company / Organization</label>
+        <div class="ts-input-wrap">
+          <i class="fas fa-building ts-input-icon"></i>
+          <input class="ts-input" type="text" placeholder="Your company" /></div>
+      </div>
+
+      <div class="ts-field">
+        <label class="ts-label">Password</label>
+        <div class="ts-input-wrap">
+          <i class="fas fa-lock ts-input-icon"></i>
+          <input class="ts-input" type="password" placeholder="Min. 10 characters" /></div>
+        <div style="margin-top:5px;display:flex;gap:4px;">
+          <div style="flex:1;height:3px;border-radius:2px;background:var(--ok);"></div>
+          <div style="flex:1;height:3px;border-radius:2px;background:var(--ok);"></div>
+          <div style="flex:1;height:3px;border-radius:2px;background:var(--med);"></div>
+          <div style="flex:1;height:3px;border-radius:2px;background:var(--border);"></div></div>
+        <div style="font-size:0.7rem;color:var(--med);margin-top:3px;">Password strength: Good</div></div>
+
+      <div style="display:flex;align-items:flex-start;gap:9px;margin-bottom:20px;">
+        <input type="checkbox" id="agree" style="accent-color:var(--blue);width:14px;height:14px;flex-shrink:0;margin-top:2px;">
+        <label for="agree" style="font-size:0.77rem;color:var(--text-secondary);cursor:pointer;line-height:1.5;">
+          I agree to the <a href="#" style="color:var(--blue);font-weight:600;">Terms of Service</a> and <a href="#" style="color:var(--blue);font-weight:600;">Privacy Policy</a>. I understand credentials are stored with AES-256 encryption.
+        </label></div>
+
+      <a href="onboarding-welcome" class="btn3 btn3-blue w-full" style="justify-content:center;padding:10px;font-size:0.9rem;margin-bottom:16px;">
+        Create Account <i class="fas fa-arrow-right" style="font-size:11px;margin-left:4px;"></i></a>
+
+      <div style="position:relative;text-align:center;margin-bottom:16px;">
+        <div style="height:1px;background:var(--border-2);"></div>
+        <span style="position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--white);padding:0 12px;font-size:0.72rem;color:var(--text-muted);">or sign up with</span></div>
+
+      <div class="auth-social-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px;">
+        <button class="btn3 btn3-ghost" style="justify-content:center;">
+          <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/google.svg" style="width:14px;height:14px;filter:invert(0.4);" alt="Google"/> Google
+        </button>
+        <button class="btn3 btn3-ghost" style="justify-content:center;">
+          <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/microsoft.svg" style="width:14px;height:14px;filter:invert(0.4);" alt="Microsoft"/> Microsoft
+        </button></div>
+
+      <p style="font-size:0.78rem;color:var(--text-tertiary);text-align:center;">
+        Already have an account? <a href="login" style="color:var(--blue);font-weight:700;">Sign in →</a>
+      </p></div>
+  </div>
+
+</div>
+</body>
+</html>

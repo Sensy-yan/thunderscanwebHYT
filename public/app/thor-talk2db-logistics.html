@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Thor AI — Logistics Co DB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+
+    /* ── FULL-PAGE LAYOUT ── */
+    .ai-page {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* ── LEFT CONTEXT PANEL — light theme ── */
+    .ai-context-panel {
+      width: 35%;
+      flex-shrink: 0;
+      background: var(--white);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ai-context-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border-2);
+    }
+    .ai-context-logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .ai-context-logo-icon {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, #b45309, #f59e0b);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(245,158,11,0.3);
+    }
+    .ai-context-logo-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+    .ai-context-logo-tag {
+      font-size: 0.65rem;
+      color: var(--text-tertiary);
+      font-weight: 500;
+      margin-top: 1px;
+    }
+
+    /* DB selector */
+    .ai-db-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: all var(--t);
+    }
+    .ai-db-selector:hover { background: rgba(245,158,11,0.05); border-color: rgba(180,83,9,0.3); }
+    .ai-db-dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; box-shadow: 0 0 0 2px rgba(245,158,11,0.2); }
+    .ai-db-name { font-size: 0.8rem; font-weight: 600; color: var(--navy); flex: 1; }
+    .ai-db-sub  { font-size: 0.68rem; color: var(--text-tertiary); }
+
+    /* KPI tiles — 2×2 grid */
+    .ai-context-scores {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-2);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .ai-score-tile {
+      background: var(--bg);
+      border-radius: var(--r-lg);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all var(--t);
+      border: 1px solid transparent;
+    }
+    .ai-score-tile:hover { border-color: rgba(245,158,11,0.25); background: rgba(245,158,11,0.05); }
+    .ai-score-tile.active { border-color: #f59e0b; background: rgba(245,158,11,0.06); }
+    .ai-score-val { font-size: 1.3rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+    .ai-score-lbl { font-size: 0.62rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); margin-top: 3px; }
+    .ai-score-trend { font-size: 0.63rem; margin-top: 2px; }
+
+    /* Topic nav */
+    .ai-context-topics {
+      padding: 12px 14px 8px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .ai-context-topics::-webkit-scrollbar { width: 3px; }
+    .ai-context-topics::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .ai-topic-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 4px 4px 6px;
+    }
+    .ai-topic-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: var(--r-lg);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: all var(--t);
+      margin-bottom: 2px;
+      font-family: 'Inter', sans-serif;
+    }
+    .ai-topic-btn:hover { background: var(--bg-2); }
+    .ai-topic-btn.active { background: rgba(245,158,11,0.08); }
+    .ai-topic-icon {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .ai-topic-text { flex: 1; }
+    .ai-topic-name { font-size: 0.8rem; font-weight: 600; color: var(--navy); }
+    .ai-topic-desc { font-size: 0.68rem; color: var(--text-tertiary); margin-top: 1px; }
+    .ai-topic-badge {
+      font-size: 0.62rem; font-weight: 700;
+      padding: 2px 7px; border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Context footer */
+    .ai-context-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border-2);
+    }
+    .ai-back-btn {
+      display: flex; align-items: center; gap: 8px;
+      text-decoration: none;
+      color: var(--text-tertiary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: var(--r-lg);
+      transition: all var(--t);
+    }
+    .ai-back-btn:hover { background: var(--bg-2); color: var(--navy); }
+
+    /* ── RIGHT CHAT AREA ── */
+    .ai-chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* Top bar */
+    .ai-chat-topbar {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .ai-chat-topbar-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #b45309, #f59e0b);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .ai-chat-topbar h1 {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+      flex: 1;
+    }
+    .ai-model-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-full);
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .ai-model-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #f59e0b;
+      animation: pulse-amber 2s infinite;
+    }
+    @keyframes pulse-amber {
+      0%,100% { box-shadow: 0 0 0 0 rgba(245,158,11,0.4); }
+      50%      { box-shadow: 0 0 0 4px rgba(245,158,11,0); }
+    }
+
+    .ai-clear-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      display: flex; align-items: center; gap: 5px;
+      transition: all var(--t);
+      font-family: 'Inter', sans-serif;
+      text-decoration: none;
+    }
+    .ai-clear-btn:hover { border-color: var(--crit-border); color: var(--crit); background: var(--crit-bg); }
+
+    /* ── WELCOME SCREEN ── */
+    .ai-welcome {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px 0;
+      overflow-y: auto;
+    }
+    .ai-welcome.hidden { display: none; }
+
+    .ai-welcome-orb {
+      width: 72px; height: 72px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #b45309, #f59e0b);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 36px rgba(245,158,11,0.28);
+      position: relative;
+    }
+    .ai-welcome-orb::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 26px;
+      border: 1.5px solid rgba(245,158,11,0.25);
+      animation: orbRing 3s ease-in-out infinite;
+    }
+    @keyframes orbRing {
+      0%,100% { opacity: 0.6; transform: scale(1); }
+      50%      { opacity: 1;   transform: scale(1.04); }
+    }
+
+    .ai-welcome h2 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .ai-welcome-sub {
+      font-size: 0.85rem;
+      color: var(--text-tertiary);
+      text-align: center;
+      max-width: 440px;
+      line-height: 1.65;
+      margin-bottom: 32px;
+    }
+
+    /* Starter prompt grid */
+    .ai-starter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 600px;
+      margin-bottom: 28px;
+    }
+    .ai-starter-card {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: left;
+      font-family: 'Inter', sans-serif;
+    }
+    .ai-starter-card:hover {
+      border-color: #f59e0b;
+      box-shadow: 0 4px 16px rgba(245,158,11,0.15);
+      transform: translateY(-2px);
+    }
+    .ai-starter-card-icon { font-size: 18px; margin-bottom: 8px; display: block; }
+    .ai-starter-card-title { font-size: 0.82rem; font-weight: 700; color: var(--navy); margin-bottom: 3px; }
+    .ai-starter-card-desc { font-size: 0.72rem; color: var(--text-tertiary); line-height: 1.5; }
+
+    /* ── MESSAGES AREA ── */
+    .ai-messages-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 24px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+    }
+    .ai-messages-wrap.visible { display: flex; }
+    .ai-messages-wrap::-webkit-scrollbar { width: 5px; }
+    .ai-messages-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .ai-msg-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      max-width: 780px;
+    }
+    .ai-msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
+    .ai-msg-row.bot  { align-self: flex-start; }
+
+    .ai-msg-avatar-lg {
+      width: 32px; height: 32px;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .ai-msg-row.bot  .ai-msg-avatar-lg { background: linear-gradient(135deg,#b45309,#f59e0b); color: #fff; }
+    .ai-msg-row.user .ai-msg-avatar-lg { background: var(--bg-3); color: var(--text-secondary); font-size: 0.65rem; font-weight: 700; }
+
+    .ai-msg-content { flex: 1; }
+    .ai-msg-sender {
+      font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-muted); margin-bottom: 5px;
+    }
+    .ai-msg-row.user .ai-msg-sender { text-align: right; }
+
+    .ai-msg-bubble {
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.85rem;
+      line-height: 1.7;
+      word-break: break-word;
+    }
+    .ai-msg-row.bot .ai-msg-bubble {
+      background: var(--white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-2);
+      border-top-left-radius: 4px;
+      box-shadow: var(--shadow-xs);
+    }
+    .ai-msg-row.user .ai-msg-bubble {
+      background: linear-gradient(135deg, #b45309, #d97706);
+      color: #fff;
+      border-top-right-radius: 4px;
+    }
+    .ai-msg-bubble code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      background: rgba(180,83,9,0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #b45309;
+    }
+    .ai-msg-row.user .ai-msg-bubble code { background: rgba(255,255,255,0.2); color: #fff; }
+    .ai-msg-time { font-size: 0.65rem; color: var(--text-muted); margin-top: 5px; }
+    .ai-msg-row.user .ai-msg-time { text-align: right; }
+
+    /* Typing indicator */
+    .ai-typing-row { display: flex; gap: 12px; align-items: flex-start; align-self: flex-start; }
+    .ai-typing-bubble {
+      background: var(--white);
+      border: 1px solid var(--border-2);
+      border-radius: 14px; border-top-left-radius: 4px;
+      padding: 14px 16px;
+      display: flex; gap: 5px; align-items: center;
+      box-shadow: var(--shadow-xs);
+    }
+    .ai-typing-bubble span {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #f59e0b;
+      animation: aiDot 1.3s infinite ease-in-out;
+    }
+    .ai-typing-bubble span:nth-child(2) { animation-delay: 0.18s; }
+    .ai-typing-bubble span:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes aiDot {
+      0%,80%,100% { transform: scale(0.55); opacity: 0.35; }
+      40%          { transform: scale(1);    opacity: 1; }
+    }
+
+    /* ── INPUT AREA ── */
+    .ai-input-zone {
+      padding: 16px 24px 20px;
+      background: var(--white);
+      border-top: 1px solid var(--border-2);
+      flex-shrink: 0;
+    }
+    .ai-input-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 10px 10px 16px;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .ai-input-box:focus-within {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245,158,11,0.12);
+      background: var(--white);
+    }
+    .ai-textarea {
+      flex: 1; border: none; background: transparent;
+      font-size: 0.87rem; font-family: 'Inter', sans-serif;
+      color: var(--text-primary); resize: none; outline: none;
+      line-height: 1.55; max-height: 200px; min-height: 60px; padding: 4px 0;
+    }
+    .ai-textarea::placeholder { color: var(--text-muted); }
+
+    .ai-input-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .ai-attach-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: none;
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; transition: all var(--t);
+    }
+    .ai-attach-btn:hover { background: var(--bg-2); color: var(--text-secondary); }
+
+    .ai-send-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #b45309, #d97706);
+      color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; transition: all var(--t);
+      box-shadow: 0 2px 8px rgba(180,83,9,0.3);
+    }
+    .ai-send-btn:hover { opacity: 0.88; transform: scale(1.05); }
+    .ai-send-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    .ai-input-footer {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      margin-top: 8px; padding: 0 4px;
+    }
+    .ai-input-hint { font-size: 0.68rem; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+    .ai-kbd {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: 4px; padding: 1px 5px;
+      font-size: 0.62rem; font-weight: 600;
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Quick topic pills */
+    .ai-quick-pills { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+    .ai-pill {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: var(--r-full); padding: 5px 13px;
+      font-size: 0.73rem; font-weight: 600;
+      color: var(--text-secondary); cursor: pointer;
+      transition: all var(--t); font-family: 'Inter', sans-serif; white-space: nowrap;
+    }
+    .ai-pill:hover { background: rgba(245,158,11,0.06); border-color: rgba(245,158,11,0.4); color: #b45309; }
+
+    /* ── MOBILE ── */
+    @media (max-width: 900px) { .ai-context-panel { display: none; } }
+    @media (max-width: 600px) {
+      .ai-chat-topbar { padding: 0 14px; }
+      .ai-welcome { padding: 24px 14px 0; }
+      .ai-starter-grid { grid-template-columns: 1fr; }
+      .ai-messages-wrap { padding: 16px 14px; }
+      .ai-input-zone { padding: 12px 14px 16px; }
+    }
+
+  </style>
+</head>
+<body>
+<div class="ai-page">
+
+  <!-- LEFT CONTEXT PANEL -->
+  <div class="ai-context-panel">
+
+    <div class="ai-context-header">
+      <div class="ai-context-logo">
+        <a href="thor-logistics" style="display:flex;align-items:center;gap:9px;text-decoration:none;">
+          <div class="ai-context-logo-icon"><i class="fas fa-truck" style="color:#fff;font-size:13px;"></i></div>
+          <div>
+            <div class="ai-context-logo-name">Thor</div>
+            <div class="ai-context-logo-tag">Logistics AI</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- KPI tiles -->
+    <div class="ai-context-scores">
+      <div class="ai-score-tile" onclick="askAbout('What is our on-time delivery rate this month and how does it compare to last month?')">
+        <div class="ai-score-val" style="color:#f59e0b;">87%</div>
+        <div class="ai-score-lbl">On-Time Rate</div>
+        <div class="ai-score-trend" style="color:var(--crit);">↓3pts vs last mo</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('How many active trucks do we have and what is the current fleet utilization rate?')">
+        <div class="ai-score-val" style="color:#f59e0b;">214</div>
+        <div class="ai-score-lbl">Active Trucks</div>
+        <div class="ai-score-trend" style="color:#f59e0b;">→ 79% utilized</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('What is our total fuel cost this month and cost per mile by route?')">
+        <div class="ai-score-val" style="color:var(--crit);">$1.8M</div>
+        <div class="ai-score-lbl">Fuel Cost MTD</div>
+        <div class="ai-score-trend" style="color:var(--crit);">↑9% vs last mo</div>
+      </div>
+      <div class="ai-score-tile" onclick="askAbout('Which shipping lanes generate the highest revenue and margin this quarter?')">
+        <div class="ai-score-val" style="color:#f59e0b;">$4.2M</div>
+        <div class="ai-score-lbl">Revenue MTD</div>
+        <div class="ai-score-trend" style="color:#10b981;">↑6% vs last mo</div>
+      </div>
+    </div>
+
+    <!-- Topic nav -->
+    <div class="ai-context-topics">
+      <div class="ai-topic-label">Ask about</div>
+
+      <button class="ai-topic-btn active" id="topic-ontime" onclick="setTopic(this,'What is our on-time delivery rate this month broken down by route and carrier? Which lanes have the most delays?')">
+        <div class="ai-topic-icon" style="background:rgba(245,158,11,0.15);color:#f59e0b;"><i class="fas fa-clock"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">On-Time Delivery</div>
+          <div class="ai-topic-desc">Rate by route & carrier</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(239,68,68,0.1);color:#ef4444;">↓3pts</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-fleet" onclick="setTopic(this,'What is the current utilization rate of our truck fleet? Which trucks are idle, in maintenance, or over-utilized?')">
+        <div class="ai-topic-icon" style="background:rgba(59,130,246,0.12);color:#3b82f6;"><i class="fas fa-truck"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Fleet Utilization</div>
+          <div class="ai-topic-desc">Idle, active & maintenance status</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(245,158,11,0.15);color:#f59e0b;">79%</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-fuel" onclick="setTopic(this,'What is our total fuel cost this month per route and per truck? Which routes have the worst fuel efficiency?')">
+        <div class="ai-topic-icon" style="background:rgba(239,68,68,0.1);color:#ef4444;"><i class="fas fa-gas-pump"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Fuel & Cost</div>
+          <div class="ai-topic-desc">Per-route & per-truck efficiency</div>
+        </div>
+        <span class="ai-topic-badge" style="background:rgba(239,68,68,0.1);color:#ef4444;">↑9%</span>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-drivers" onclick="setTopic(this,'Which drivers have the best and worst safety and delivery performance scores this month?')">
+        <div class="ai-topic-icon" style="background:rgba(99,102,241,0.1);color:#6366f1;"><i class="fas fa-id-badge"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Driver Performance</div>
+          <div class="ai-topic-desc">Safety & delivery scores</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-lanes" onclick="setTopic(this,'Which shipping lanes generate the highest revenue and margin this quarter? Which are unprofitable?')">
+        <div class="ai-topic-icon" style="background:rgba(16,185,129,0.1);color:#10b981;"><i class="fas fa-route"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Lane Profitability</div>
+          <div class="ai-topic-desc">Revenue & margin by lane</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-maintenance" onclick="setTopic(this,'Which trucks are due for maintenance this month? What is our unplanned downtime rate and cost?')">
+        <div class="ai-topic-icon" style="background:rgba(245,158,11,0.12);color:#d97706;"><i class="fas fa-wrench"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Maintenance & Downtime</div>
+          <div class="ai-topic-desc">Scheduled & unplanned issues</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-customers" onclick="setTopic(this,'Who are our top 10 freight customers by revenue this quarter? What are their volume trends?')">
+        <div class="ai-topic-icon" style="background:rgba(82,183,136,0.12);color:#52B788;"><i class="fas fa-building"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Top Freight Clients</div>
+          <div class="ai-topic-desc">Revenue & volume by customer</div>
+        </div>
+      </button>
+
+      <button class="ai-topic-btn" id="topic-claims" onclick="setTopic(this,'How many cargo damage or loss claims were filed this month? What is the total claims cost and which routes have the most incidents?')">
+        <div class="ai-topic-icon" style="background:rgba(239,68,68,0.1);color:#ef4444;"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="ai-topic-text">
+          <div class="ai-topic-name">Claims & Incidents</div>
+          <div class="ai-topic-desc">Damage, loss & liability costs</div>
+        </div>
+      </button>
+
+    </div>
+
+    <div class="ai-context-footer">
+      <a href="thor-logistics" class="ai-back-btn">
+        <i class="fas fa-bars" style="font-size:11px;"></i> Menu</a>
+    </div>
+  </div>
+
+  <!-- RIGHT CHAT AREA -->
+  <div class="ai-chat-area">
+
+    <div class="ai-chat-topbar">
+      <div class="ai-chat-topbar-icon">
+        <i class="fas fa-robot" style="color:#fff;font-size:15px;"></i>
+      </div>
+      <div class="thor-db-dropdown" id="thorDbDropdown">
+        <button class="thor-db-trigger" onclick="toggleDbDropdown()" aria-haspopup="true" style="background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0;font-family:'Inter',sans-serif;">
+          <span class="thor-db-trigger-dot" style="background:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,0.2);"></span>
+          <div>
+            <div class="thor-topbar-title" style="font-size:0.96rem;font-weight:800;color:var(--navy);letter-spacing:-0.02em;">Logistics Co DB</div>
+          </div>
+          <i class="fas fa-chevron-down thor-db-chevron" style="font-size:10px;color:var(--text-muted);margin-left:2px;"></i>
+        </button>
+        <div class="thor-db-menu" id="thorDbMenu">
+          <a href="thor-talk2db" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#22c55e;"></span>
+            <span>Shopping DB</span>
+          </a>
+          <a href="thor-talk2db-logistics" class="thor-db-item active">
+            <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+            <span>Logistics Co DB</span>
+          </a>
+          <a href="thor-talk2db-realestate" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#8b5cf6;"></span>
+            <span>Real Estate DB</span>
+          </a>
+          <a href="thor-talk2db-ib" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#f59e0b;"></span>
+            <span>Investment Banking DB</span>
+          </a>
+          <a href="thor-talk2db-vc" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#10b981;"></span>
+            <span>Venture Capital DB</span>
+          </a>
+          <a href="thor-talk2db-gsv" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#10b981;"></span>
+            <span>Golden Section VC</span>
+          </a>
+          <a href="thor-talk2db-portcos" class="thor-db-item">
+            <span class="thor-db-item-dot" style="background:#06b6d4;"></span>
+            <span>GSV PortCos Performance</span>
+          </a>
+        </div>
+      </div>
+      <a href="thor-logistics" class="btn3 btn3-ghost btn3-sm" style="text-decoration:none;display:flex;align-items:center;gap:6px;">
+        <i class="fas fa-compress-alt"></i>
+      </a>
+      <a href="thor-dashboard-logistics" class="btn3 btn3-ghost btn3-sm" style="text-decoration:none;display:flex;align-items:center;gap:6px;">
+        <i class="fas fa-chart-bar"></i> Dashboard
+      </a>
+      <div style="flex:1;"></div>
+      <div class="demo-pill" title="Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+      <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+      <div class="mod-toggle">
+        <a class="mod-btn" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+        <a class="mod-btn active-thor" href="thor-talk2db-logistics" style="text-decoration:none;">Thor</a>
+      </div>
+    </div>
+
+    <!-- Welcome screen -->
+    <div class="ai-welcome" id="aiWelcome">
+      <h2>What do you want to know<br>about your fleet & operations?</h2>
+      <p class="ai-welcome-sub">I have full context of your Logistics Co DB — live fleet data, route performance, fuel costs, driver scores, and freight revenue. Ask me anything in plain English.</p>
+
+      <div class="ai-starter-grid">
+        <button class="ai-starter-card" onclick="sendMsg('What is our on-time delivery rate this month broken down by route and carrier? Which lanes have the most delays?')">
+          <span class="ai-starter-card-icon">⏱️</span>
+          <div class="ai-starter-card-title">On-time delivery rate</div>
+          <div class="ai-starter-card-desc">By route and carrier this month</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is the current utilization rate of our truck fleet? Which trucks are idle, in maintenance, or over-utilized?')">
+          <span class="ai-starter-card-icon">🚛</span>
+          <div class="ai-starter-card-title">Fleet utilization</div>
+          <div class="ai-starter-card-desc">Idle, active and maintenance breakdown</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('What is our total fuel cost this month per route and per truck? Which routes have the worst fuel efficiency?')">
+          <span class="ai-starter-card-icon">⛽</span>
+          <div class="ai-starter-card-title">Fuel cost by route</div>
+          <div class="ai-starter-card-desc">Efficiency and cost-per-mile analysis</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which drivers have the best and worst safety and delivery performance scores this month?')">
+          <span class="ai-starter-card-icon">🏅</span>
+          <div class="ai-starter-card-title">Driver performance</div>
+          <div class="ai-starter-card-desc">Safety scores and delivery ratings</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which shipping lanes generate the highest revenue and margin this quarter? Which are unprofitable?')">
+          <span class="ai-starter-card-icon">🗺️</span>
+          <div class="ai-starter-card-title">Most profitable lanes</div>
+          <div class="ai-starter-card-desc">Revenue and margin by shipping lane</div>
+        </button>
+        <button class="ai-starter-card" onclick="sendMsg('Which trucks are due for maintenance this month? What is our unplanned downtime rate and cost?')">
+          <span class="ai-starter-card-icon">🔧</span>
+          <div class="ai-starter-card-title">Maintenance schedule</div>
+          <div class="ai-starter-card-desc">Due trucks and unplanned downtime</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="ai-messages-wrap" id="aiMessages"></div>
+
+    <!-- Input zone -->
+    <div class="ai-input-zone">
+      <div class="ai-quick-pills" id="aiQuickPills">
+        <button class="ai-pill" onclick="sendMsg('Show me on-time delivery by carrier this month.')">🚚 Carrier performance</button>
+        <button class="ai-pill" onclick="sendMsg('Which routes are most profitable this quarter?')">📍 Top routes</button>
+        <button class="ai-pill" onclick="sendMsg('How many trucks are in maintenance right now?')">🔧 Maintenance status</button>
+        <button class="ai-pill" onclick="sendMsg('What is our cost per mile trend over the last 6 months?')">💰 Cost per mile</button>
+        <button class="ai-pill" onclick="sendMsg('How many cargo damage claims were filed this month?')">⚠️ Claims this month</button>
+      </div>
+      <div class="ai-input-box">
+        <textarea id="aiTextarea" class="ai-textarea" rows="3"
+          placeholder="Ask anything about your fleet, routes, drivers, fuel costs, or freight revenue…"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"></textarea>
+        <div class="ai-input-actions">
+          <button class="ai-attach-btn" title="Attach context"><i class="fas fa-paperclip"></i></button>
+          <button class="ai-send-btn" id="aiSendBtn" onclick="sendFromInput()" aria-label="Send">
+            <i class="fas fa-paper-plane" style="font-size:13px;margin-left:1px;"></i>
+          </button>
+        </div>
+      </div>
+      <div class="ai-input-footer">
+        <div class="ai-input-hint">
+          Press <span class="ai-kbd">Enter</span> to send &nbsp;·&nbsp; <span class="ai-kbd">Shift+Enter</span> for new line
+        </div>
+        <div style="font-size:0.65rem;color:var(--text-muted);">
+          <i class="fas fa-lock" style="font-size:9px;"></i> Answers drawn from your live Logistics Co DB data
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const RESPONSES = {
+
+  ontime: `<strong>On-Time Delivery Rate — February 2026</strong><br><br>
+Overall rate: <strong style="color:#f59e0b;font-size:1.05rem;">87.2%</strong> &nbsp;·&nbsp; vs. January: 90.1% &nbsp;<strong style="color:#ef4444;">↓ -2.9pts</strong><br><br>
+<strong>By carrier:</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Carrier</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">On-Time %</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Deliveries</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Avg Delay</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Carrier A (Internal Fleet)</td><td style="text-align:right;color:#10b981;font-weight:600;">93.4%</td><td style="text-align:right;">1,842</td><td style="text-align:right;">0.4 hrs</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Carrier B (FedEx Freight)</td><td style="text-align:right;color:#f59e0b;font-weight:600;">88.1%</td><td style="text-align:right;">1,204</td><td style="text-align:right;">1.2 hrs</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Carrier C (Regional)</td><td style="text-align:right;color:#ef4444;font-weight:600;">79.6%</td><td style="text-align:right;">687</td><td style="text-align:right;">3.8 hrs</td></tr>
+</table>
+<strong>Worst lanes (by delay frequency):</strong><br>
+• Houston → Dallas: 71% on-time (weather + construction)<br>
+• LA → Phoenix: 76% on-time (driver shortage)<br>
+• Chicago → Detroit: 82% on-time (dock congestion)<br><br>
+<strong>💡 Insight:</strong> Carrier C is dragging down your overall rate. Consider reallocating their lane volume to your internal fleet or renegotiating SLAs with a penalty clause.`,
+
+  fleet: `<strong>Fleet Utilization — February 2026</strong><br><br>
+Total fleet: <strong>271 trucks</strong> &nbsp;·&nbsp; Active: <strong style="color:#f59e0b;">214 (79%)</strong> &nbsp;·&nbsp; Idle: 32 (12%) &nbsp;·&nbsp; Maintenance: 25 (9%)<br><br>
+<strong>Utilization by truck class:</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Class</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Count</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Utilization</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Avg Miles/Day</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Class 8 (Long-haul)</td><td style="text-align:right;">124</td><td style="text-align:right;color:#10b981;font-weight:600;">91%</td><td style="text-align:right;">487</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Class 6 (Regional)</td><td style="text-align:right;">98</td><td style="text-align:right;color:#f59e0b;font-weight:600;">76%</td><td style="text-align:right;">224</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Class 4 (Local)</td><td style="text-align:right;">49</td><td style="text-align:right;color:#ef4444;font-weight:600;">58%</td><td style="text-align:right;">118</td></tr>
+</table>
+<strong>💡 Insight:</strong> Class 4 local trucks are underutilized at 58%. Consider reassigning 10–12 of these for last-mile delivery contracts — demand exists in the Houston metro area with 2 prospective clients currently quoting.`,
+
+  fuel: `<strong>Fuel Cost Analysis — February 2026</strong><br><br>
+Total fuel cost MTD: <strong style="color:#ef4444;font-size:1.05rem;">$1.84M</strong> &nbsp;·&nbsp; vs. January: $1.69M &nbsp;<strong style="color:#ef4444;">↑ +8.9%</strong><br>
+Fleet avg: <strong>$0.48/mile</strong> vs. industry benchmark $0.44/mile<br><br>
+<strong>Worst-performing routes by fuel cost:</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Route</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">$/Mile</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Monthly Cost</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Houston → New Orleans</td><td style="text-align:right;color:#ef4444;font-weight:600;">$0.61</td><td style="text-align:right;">$87,400</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">LA → Las Vegas</td><td style="text-align:right;color:#ef4444;font-weight:600;">$0.57</td><td style="text-align:right;">$64,200</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Chicago → Memphis</td><td style="text-align:right;color:#f59e0b;font-weight:600;">$0.52</td><td style="text-align:right;">$58,700</td></tr>
+</table>
+<strong>💡 Insight:</strong> Houston → New Orleans is 27% above fleet average. Older Class 8 units (avg 7.2 yrs) are assigned here — rotating in newer trucks could reduce per-mile fuel cost by 12–15%, saving ~$125K annually.`,
+
+  drivers: `<strong>Driver Performance Scores — February 2026</strong><br><br>
+Total active drivers: <strong>247</strong> &nbsp;·&nbsp; Avg score: <strong style="color:#f59e0b;">81/100</strong><br><br>
+<strong>Top 5 performers:</strong><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Driver</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Score</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">On-Time %</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Safety</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">M. Rodriguez</td><td style="text-align:right;color:#10b981;font-weight:700;">97</td><td style="text-align:right;">99%</td><td style="text-align:right;">Perfect</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">J. Williams</td><td style="text-align:right;color:#10b981;font-weight:700;">95</td><td style="text-align:right;">97%</td><td style="text-align:right;">Perfect</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">T. Chen</td><td style="text-align:right;color:#10b981;font-weight:700;">93</td><td style="text-align:right;">96%</td><td style="text-align:right;">1 minor</td></tr>
+</table>
+<strong>Bottom 5 (intervention needed):</strong><br>
+• 3 drivers below score 55 — 2 with active safety flags, 1 with repeated late deliveries<br>
+• Recommend: coaching program + route reassignment for the 2 safety-flagged drivers<br><br>
+<strong>💡 Insight:</strong> Your top 20% of drivers handle 38% of all deliveries with 96%+ on-time rate. Consider a driver incentive program — even a $500/month performance bonus would cost $30K but likely recover $180K+ in avoided late-delivery penalties.`,
+
+  lanes: `<strong>Lane Profitability — Q1 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Lane</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Revenue</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Margin</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Trend</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Houston → Dallas</td><td style="text-align:right;font-weight:600;">$842K</td><td style="text-align:right;color:#10b981;font-weight:600;">34%</td><td style="text-align:right;color:#10b981;">↑ +12%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">LA → San Francisco</td><td style="text-align:right;font-weight:600;">$671K</td><td style="text-align:right;color:#10b981;font-weight:600;">29%</td><td style="text-align:right;color:#10b981;">↑ +8%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Chicago → Detroit</td><td style="text-align:right;font-weight:600;">$428K</td><td style="text-align:right;color:#f59e0b;font-weight:600;">18%</td><td style="text-align:right;color:var(--text-muted);">→ flat</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Houston → New Orleans</td><td style="text-align:right;font-weight:600;">$214K</td><td style="text-align:right;color:#ef4444;font-weight:600;">-4%</td><td style="text-align:right;color:#ef4444;">↓ -18%</td></tr>
+</table>
+<strong>💡 Insight:</strong> Houston → New Orleans is now running at a negative margin due to fuel costs and low freight density. Consider repricing the lane by +15% or exiting it and reallocating those trucks to Houston → Dallas, which has the highest margin in the network.`,
+
+  maintenance: `<strong>Maintenance & Downtime — February 2026</strong><br><br>
+Trucks in scheduled maintenance: <strong>18</strong> &nbsp;·&nbsp; Unplanned downtime: <strong style="color:#ef4444;">7 trucks</strong> this month<br><br>
+<strong>Upcoming scheduled maintenance (next 30 days):</strong><br>
+• 24 trucks due for oil/filter service<br>
+• 8 trucks due for brake inspection<br>
+• 3 trucks due for DOT annual inspection<br><br>
+<strong>Unplanned downtime cost this month:</strong> <strong style="color:#ef4444;">$142,000</strong><br>
+• Avg cost per incident: $20,286<br>
+• Most common cause: tire blowouts (3), transmission issues (2), coolant leaks (2)<br><br>
+<strong>Highest-risk units (by age + mileage):</strong><br>
+1. Unit #TK-0047 — 2016, 892K miles — overdue for major service<br>
+2. Unit #TK-0089 — 2015, 1.1M miles — transmission flagged<br>
+3. Unit #TK-0124 — 2017, 847K miles — tires at minimum tread<br><br>
+<strong>💡 Insight:</strong> Your 3 highest-risk units are all Class 8 long-haul trucks. A single breakdown on a long-haul route averages $28K in recovery + delay costs. Proactive service on these 3 units costs ~$18K total — clear ROI.`,
+
+  clients: `<strong>Top 10 Freight Clients — Q1 2026</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Client</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Revenue</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Shipments</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">vs. Q4</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Apex Manufacturing</td><td style="text-align:right;color:#f59e0b;font-weight:700;">$612K</td><td style="text-align:right;">284</td><td style="text-align:right;color:#10b981;">↑ +18%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Gulf Coast Retail</td><td style="text-align:right;color:#f59e0b;font-weight:700;">$487K</td><td style="text-align:right;">201</td><td style="text-align:right;color:#10b981;">↑ +7%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">NovaBuild Supply</td><td style="text-align:right;color:#f59e0b;font-weight:700;">$398K</td><td style="text-align:right;">176</td><td style="text-align:right;color:#ef4444;">↓ -12%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">Lone Star Distributors</td><td style="text-align:right;color:#f59e0b;font-weight:700;">$341K</td><td style="text-align:right;">158</td><td style="text-align:right;color:var(--text-muted);">→ flat</td></tr>
+</table>
+<strong>💡 Insight:</strong> NovaBuild Supply is down 12% — worth a proactive check-in. They represent $1.6M in annual contract value. Apex Manufacturing is growing fast; they may be ready for a dedicated lane commitment at a volume discount.`,
+
+  claims: `<strong>Cargo Claims & Incidents — February 2026</strong><br><br>
+Total claims filed: <strong style="color:#ef4444;">31</strong> &nbsp;·&nbsp; Total claims cost: <strong style="color:#ef4444;">$218,400</strong><br>
+vs. January: 24 claims / $174,200 &nbsp;<strong style="color:#ef4444;">↑ +29%</strong><br><br>
+<strong>By incident type:</strong><br>
+• Cargo damage (water/impact): 18 claims · $124K<br>
+• Cargo loss (theft/missing): 7 claims · $68K<br>
+• Delivery refusal (wrong item): 6 claims · $26K<br><br>
+<strong>Highest-incident routes:</strong><br>
+1. Houston → New Orleans: 8 claims (26%) — weather-related damage<br>
+2. LA → Phoenix: 6 claims — temperature excursion on refrigerated loads<br>
+3. Chicago → Detroit: 5 claims — dock damage<br><br>
+<strong>💡 Insight:</strong> Houston → New Orleans has a disproportionate claims concentration. Combining the negative margin and high claims rate, this lane is costing $340K+/quarter in direct losses. Suspension or repricing is recommended.`,
+
+  cost_per_mile: `<strong>Cost Per Mile Trend — Last 6 Months</strong><br><br>
+<table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-bottom:12px;">
+<tr style="border-bottom:1px solid #e5e7eb;"><th style="text-align:left;padding:4px 0;color:var(--text-muted);">Month</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">$/Mile</th><th style="text-align:right;padding:4px 0;color:var(--text-muted);">Change</th></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">September 2025</td><td style="text-align:right;font-weight:600;">$0.43</td><td style="text-align:right;color:var(--text-muted);">baseline</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">October 2025</td><td style="text-align:right;font-weight:600;">$0.44</td><td style="text-align:right;color:#ef4444;">↑ +2.3%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">November 2025</td><td style="text-align:right;font-weight:600;">$0.45</td><td style="text-align:right;color:#ef4444;">↑ +2.3%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">December 2025</td><td style="text-align:right;font-weight:600;">$0.47</td><td style="text-align:right;color:#ef4444;">↑ +4.4%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">January 2026</td><td style="text-align:right;font-weight:600;">$0.46</td><td style="text-align:right;color:#10b981;">↓ -2.1%</td></tr>
+<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:5px 0;">February 2026</td><td style="text-align:right;font-weight:600;">$0.48</td><td style="text-align:right;color:#ef4444;">↑ +4.3%</td></tr>
+</table>
+<strong>💡 Insight:</strong> Cost per mile has risen 11.6% since September — outpacing freight rate increases of ~6% in the same period. Margin compression is real. The biggest lever is route optimization: eliminating empty miles (currently 18% of total mileage) could recover ~$280K annually.`
+
+};
+
+function getResponse(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('on-time') || m.includes('on time') || m.includes('delivery rate') || m.includes('delay') || m.includes('carrier')) return RESPONSES.ontime;
+  if (m.includes('fleet') || m.includes('utiliz') || m.includes('idle') || m.includes('truck') && m.includes('active')) return RESPONSES.fleet;
+  if (m.includes('fuel') || m.includes('per mile') || m.includes('cost per mile') || m.includes('efficiency')) return RESPONSES.fuel;
+  if (m.includes('driver') || m.includes('safety score') || m.includes('performance score')) return RESPONSES.drivers;
+  if (m.includes('lane') || m.includes('profitab') || m.includes('margin') && m.includes('route')) return RESPONSES.lanes;
+  if (m.includes('maintenance') || m.includes('downtime') || m.includes('service') || m.includes('repair')) return RESPONSES.maintenance;
+  if (m.includes('client') || m.includes('customer') || m.includes('freight customer') || m.includes('top 10')) return RESPONSES.clients;
+  if (m.includes('claim') || m.includes('damage') || m.includes('loss') || m.includes('incident')) return RESPONSES.claims;
+  if (m.includes('cost per mile') || m.includes('$/mile') || m.includes('trend')) return RESPONSES.cost_per_mile;
+  return `I've looked at your Logistics Co DB for that question.<br><br>Based on your current operations — $4.2M revenue MTD, 214 active trucks, 87% on-time rate, $1.84M fuel cost — here's what stands out:<br><br>• <strong>On-time rate dropped 3pts</strong> to 87% — Carrier C is the main drag at 79.6%. Worth renegotiating SLAs.<br>• <strong>Fuel costs are up 9%</strong> MoM, pushing cost/mile to $0.48 vs. $0.44 industry benchmark.<br>• <strong>Houston → New Orleans lane</strong> is now margin-negative at -4%. Claims are highest here too — $340K+ in combined losses this quarter.<br><br>What would you like to go deeper on?`;
+}
+
+let messageCount = 0;
+function getNow() { const d = new Date(); return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+
+function appendMessage(role, html) {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-msg-row ' + role;
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.innerHTML = role === 'bot' ? '<i class="fas fa-robot"></i>' : 'IS';
+  const content = document.createElement('div');
+  content.className = 'ai-msg-content';
+  const sender = document.createElement('div');
+  sender.className = 'ai-msg-sender';
+  sender.textContent = role === 'bot' ? 'Thor AI' : 'Isaac Shi';
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-msg-bubble';
+  bubble.innerHTML = html;
+  const time = document.createElement('div');
+  time.className = 'ai-msg-time';
+  time.textContent = getNow();
+  content.appendChild(sender); content.appendChild(bubble); content.appendChild(time);
+  row.appendChild(avatar); row.appendChild(content);
+  wrap.appendChild(row); wrap.scrollTop = wrap.scrollHeight;
+  return row;
+}
+
+function showTyping() {
+  const wrap = document.getElementById('aiMessages');
+  const row = document.createElement('div');
+  row.className = 'ai-typing-row'; row.id = 'typingIndicator';
+  const avatar = document.createElement('div');
+  avatar.className = 'ai-msg-avatar-lg';
+  avatar.style.background = 'linear-gradient(135deg,#b45309,#f59e0b)'; avatar.style.color = '#fff';
+  avatar.innerHTML = '<i class="fas fa-robot"></i>';
+  const bubble = document.createElement('div');
+  bubble.className = 'ai-typing-bubble';
+  bubble.innerHTML = '<span></span><span></span><span></span>';
+  row.appendChild(avatar); row.appendChild(bubble);
+  wrap.appendChild(row); wrap.scrollTop = wrap.scrollHeight;
+}
+
+function removeTyping() { const t = document.getElementById('typingIndicator'); if (t) t.remove(); }
+
+function activateChatArea() {
+  if (messageCount === 0) {
+    document.getElementById('aiWelcome').classList.add('hidden');
+    document.getElementById('aiMessages').classList.add('visible');
+  }
+}
+
+function sendMsg(text) {
+  activateChatArea();
+  document.getElementById('aiQuickPills').style.display = 'none';
+  appendMessage('user', text); messageCount++;
+  document.getElementById('aiSendBtn').disabled = true;
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    appendMessage('bot', getResponse(text));
+    document.getElementById('aiSendBtn').disabled = false;
+    document.getElementById('aiTextarea').focus();
+  }, 900 + Math.random() * 800);
+}
+
+function sendFromInput() {
+  const ta = document.getElementById('aiTextarea');
+  const val = ta.value.trim(); if (!val) return;
+  ta.value = ''; ta.style.height = ''; sendMsg(val);
+}
+
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFromInput(); } }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 140) + 'px'; }
+
+function setTopic(btn, msg) {
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); sendMsg(msg);
+}
+
+function askAbout(msg) { sendMsg(msg); document.getElementById('aiTextarea').focus(); }
+
+function clearChat() {
+  document.getElementById('aiMessages').innerHTML = '';
+  document.getElementById('aiMessages').classList.remove('visible');
+  document.getElementById('aiWelcome').classList.remove('hidden');
+  document.getElementById('aiQuickPills').style.display = 'flex';
+  messageCount = 0;
+  document.querySelectorAll('.ai-topic-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('topic-ontime').classList.add('active');
+}
+
+window.addEventListener('load', () => { document.getElementById('aiTextarea').focus(); });
+
+function toggleDbDropdown() {
+  const dd = document.getElementById('thorDbDropdown');
+  dd.classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+  const dd = document.getElementById('thorDbDropdown');
+  if (dd && !dd.contains(e.target)) dd.classList.remove('open');
+});
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeDemoModal(); });
+</script>
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">You're currently exploring in <strong>Demo Mode</strong> with sample data.<br><br>To connect your real database and unlock live insights — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai"><i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+</body>
+</html>

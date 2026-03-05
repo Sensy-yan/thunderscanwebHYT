@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>AI Readiness — ThunderScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="app.css"/>
+  <script src="sidebar.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+/* AI-READINESS mobile */
+.air-top { display:grid; grid-template-columns:200px 1fr; gap:14px; margin-bottom:16px; }
+.air-kpi  { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.air-blocker { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:start;
+               padding:12px 14px; border-radius:var(--r); }
+@media(max-width:768px){
+  .air-top  { grid-template-columns:1fr; }
+  .air-kpi  { grid-template-columns:repeat(2,1fr); }
+  /* radar chart container */
+  .air-radar-wrap { max-width:260px; margin:0 auto; }
+}
+@media(max-width:480px){
+  .air-kpi  { grid-template-columns:1fr 1fr; }
+  .air-blocker { grid-template-columns:1fr; }
+  .air-blocker .air-blocker-action { display:flex; gap:6px; flex-wrap:wrap; }
+}
+</style>
+</head>
+<body>
+<div class="ts-shell">
+  <!-- MOBILE SIDEBAR OVERLAY -->
+  <div class="ts-sidebar-overlay" id="tsOverlay" onclick="closeSidebar()"></div>
+
+  <aside class="ts-sidebar">
+    <div class="ts-logo-block"><a href="dashboard" style="display:flex;align-items:center;gap:9px;text-decoration:none;width:100%;"><div class="ts-logo-icon"><i class="fas fa-bolt"></i></div><div><div class="ts-logo-name">ThunderScan</div><div class="ts-logo-tag">Lightning Strikes My DB</div></div></a></div>
+    <nav class="ts-nav" id="mod-nav-ts">
+      <div class="ts-nav-section">Main</div>
+      <a href="dashboard" class="ts-nav-link"><span class="ico"><i class="fas fa-th-large"></i></span> Dashboard</a>
+      <a href="connections" class="ts-nav-link"><span class="ico"><i class="fas fa-plug"></i></span> DB Connections</a>
+      <a href="scan-configure" class="ts-nav-link"><span class="ico"><i class="fas fa-bolt"></i></span> New Scan</a>
+      <a href="reports" class="ts-nav-link"><span class="ico"><i class="fas fa-chart-bar"></i></span> Reports</a>
+      <div class="ts-nav-section">Analysis</div>
+      <a href="erd" class="ts-nav-link"><span class="ico"><i class="fas fa-project-diagram"></i></span> ERD View</a>
+      <a href="normalization" class="ts-nav-link"><span class="ico"><i class="fas fa-layer-group"></i></span> Normalization</a>
+      <a href="schema" class="ts-nav-link"><span class="ico"><i class="fas fa-sitemap"></i></span> Schema Quality</a>
+      <a href="security" class="ts-nav-link"><span class="ico"><i class="fas fa-shield-alt"></i></span> Security <span class="ts-nav-badge">3</span></a>
+      <a href="ai-readiness" class="ts-nav-link active"><span class="ico"><i class="fas fa-robot"></i></span> AI Readiness</a>
+      <div class="ts-nav-section">Tools</div>
+      <a href="issues" class="ts-nav-link"><span class="ico"><i class="fas fa-exclamation-triangle"></i></span> Issues <span class="ts-nav-badge">7</span></a>
+      <a href="history" class="ts-nav-link"><span class="ico"><i class="fas fa-history"></i></span> Scan History</a>
+      <a href="settings" class="ts-nav-link"><span class="ico"><i class="fas fa-cog"></i></span> Settings</a>
+    </nav>
+    <div class="ts-sidebar-footer"><div class="ts-user-pill"><div class="ts-avatar">IS</div><div><div class="ts-user-name">Isaac Shi</div><div class="ts-user-org">Golden Section VC</div></div></div></div>
+  </aside>
+
+  <main class="ts-main">
+    <div class="ts-topbar">
+      <div class="ts-topbar-l">
+        <button class="ts-hamburger" id="tsHamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button><div class="ts-breadcrumb"><a href="dashboard">Dashboard</a><span class="sep"><i class="fas fa-chevron-right"></i></span><strong>AI Readiness</strong></div></div>
+      <div class="ts-topbar-r">
+        <div class="demo-pill" title="You are viewing sample data in Demo Mode"><div class="demo-dot"></div><span class="demo-label">Demo Mode</span></div>
+        <button class="demo-live-btn" onclick="openDemoModal()" title="Switch to Live Mode"><i class="fas fa-bolt"></i><span class="demo-live-label">Switch to Live</span></button>
+        <div class="ts-db-pill"><div class="ts-db-dot"></div> Production DB</div>
+        <div class="ts-icon-btn notif"><i class="fas fa-bell"></i></div>
+        <!-- Module toggle -->
+        <div class="mod-toggle">
+          <a class="mod-btn active-ts" href="dashboard" style="text-decoration:none;">ThunderScan</a>
+          <a class="mod-btn" href="thor-talk2db" style="text-decoration:none;">Thor</a>
+        </div>
+      </div></div>
+
+
+    <div class="ts-body">
+      <div class="ts-page-hd">
+        <div>
+          <h1 class="ts-page-title">AI Readiness Evaluation</h1>
+          <p class="ts-page-sub">Text-to-SQL · RAG readiness · Vectorization candidates · Label consistency · Join complexity</p></div>
+        <div class="ts-page-hd-r">
+          <button class="btn3 btn3-ghost btn3-sm"><i class="fas fa-lightbulb"></i> AI Recommendations</button>
+          <button class="btn3 btn3-blue btn3-sm"><i class="fas fa-robot"></i> Full AI Report</button></div>
+      </div>
+
+      <!-- AI Confidence + KPIs -->
+      <div class="air-top">
+
+        <!-- AI confidence ring -->
+        <div class="ts-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;">
+          <div style="font-size:0.66rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-tertiary);margin-bottom:12px;">AI Confidence Score</div>
+          <div class="ts-score-ring warn" style="width:110px;height:110px;">
+            <div class="ts-score-num">58</div>
+            <div class="ts-score-label">/ 100</div></div>
+          <div style="margin-top:14px;text-align:center;">
+            <div style="font-size:0.82rem;font-weight:700;color:var(--navy);">Fair Readiness</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">Significant blockers to resolve</div>
+      </div></div>
+
+
+        <!-- KPI grid -->
+        <div class="air-kpi">
+          <div class="ts-stat">
+            <div class="ts-stat-icon ts-si-blue"><i class="fas fa-comment-dots"></i></div>
+            <div class="ts-stat-label">Text-to-SQL Score</div>
+            <div class="ts-stat-val blue">64</div>
+            <div class="ts-stat-meta">/ 100 · Moderate</div></div>
+          <div class="ts-stat">
+            <div class="ts-stat-icon ts-si-gold"><i class="fas fa-vector-square"></i></div>
+            <div class="ts-stat-label">Vectorization Score</div>
+            <div class="ts-stat-val" style="color:var(--gold);">71</div>
+            <div class="ts-stat-meta">18 candidates</div></div>
+          <div class="ts-stat">
+            <div class="ts-stat-icon ts-si-orange"><i class="fas fa-project-diagram"></i></div>
+            <div class="ts-stat-label">Join Complexity</div>
+            <div class="ts-stat-val orange">High</div>
+            <div class="ts-stat-meta">avg 4.2 joins</div></div>
+          <div class="ts-stat">
+            <div class="ts-stat-icon ts-si-green"><i class="fas fa-percentage"></i></div>
+            <div class="ts-stat-label">Data Completeness</div>
+            <div class="ts-stat-val green">84%</div>
+            <div class="ts-stat-meta">Non-null avg</div></div>
+          <div class="ts-stat">
+            <div class="ts-stat-icon ts-si-navy"><i class="fas fa-tag"></i></div>
+            <div class="ts-stat-label">Label Consistency</div>
+            <div class="ts-stat-val">73%</div>
+            <div class="ts-stat-meta">Naming patterns</div></div>
+          <div class="ts-stat">
+            <div class="ts-stat-icon ts-si-orange"><i class="fas fa-exclamation-triangle"></i></div>
+            <div class="ts-stat-label">AI Blockers</div>
+            <div class="ts-stat-val orange">5</div>
+            <div class="ts-stat-meta">Must resolve</div>
+      </div></div>
+    </div>
+
+      <!-- Radar + detail breakdown -->
+      <div class="grid-2 mb-16">
+        <div class="ts-card">
+          <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-spider ci"></i> AI Readiness Radar</div></div>
+          <div style="position:relative;height:270px;"><canvas id="aiRadar"></canvas></div></div>
+        <div class="ts-card">
+          <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-tasks ci"></i> Dimension Scores</div></div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="ts-prog">
+              <div class="ts-prog-hd"><span class="ts-prog-label">Data Completeness</span><span class="ts-prog-val">84%</span></div>
+              <div class="ts-track"><div class="ts-fill green" style="width:84%;"></div></div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">High NULL rates in 14 columns impacting model training.</div></div>
+            <div class="ts-prog">
+              <div class="ts-prog-hd"><span class="ts-prog-label">Schema Clarity (Text-to-SQL)</span><span class="ts-prog-val">64%</span></div>
+              <div class="ts-track"><div class="ts-fill gold" style="width:64%;"></div></div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">Ambiguous column names (e.g., <code style="font-family:monospace;">val, flag, type</code>) confuse LLM query generation.</div></div>
+            <div class="ts-prog">
+              <div class="ts-prog-hd"><span class="ts-prog-label">Vectorization Potential</span><span class="ts-prog-val">71%</span></div>
+              <div class="ts-track"><div class="ts-fill gold" style="width:71%;"></div></div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">18 text columns suitable for embedding; 6 need cleaning.</div></div>
+            <div class="ts-prog">
+              <div class="ts-prog-hd"><span class="ts-prog-label">Join Integrity</span><span class="ts-prog-val">52%</span></div>
+              <div class="ts-track"><div class="ts-fill orange" style="width:52%;"></div></div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">Deep join chains (4+ hops) make context retrieval unreliable for RAG.</div></div>
+            <div class="ts-prog">
+              <div class="ts-prog-hd"><span class="ts-prog-label">Label Consistency</span><span class="ts-prog-val">73%</span></div>
+              <div class="ts-track"><div class="ts-fill blue" style="width:73%;"></div></div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">Mixed snake_case/camelCase naming in analytics schema.</div></div>
+            <div class="ts-prog">
+              <div class="ts-prog-hd"><span class="ts-prog-label">RAG Suitability</span><span class="ts-prog-val">48%</span></div>
+              <div class="ts-track"><div class="ts-fill red" style="width:48%;"></div></div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">Schema normalization issues cause poor chunk retrieval quality.</div>
+      </div></div>
+    </div></div>
+
+      <!-- AI Blockers -->
+      <div class="ts-card mb-16">
+        <div class="ts-card-header">
+          <div class="ts-card-title"><i class="fas fa-ban ci"></i> AI Blockers — Must Resolve Before AI Integration</div>
+          <span class="chip chip-crit">5 blockers</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="air-blocker" style="border:1.5px solid var(--crit-border);background:var(--crit-bg);">
+            <span class="chip chip-crit" style="margin-top:1px;">1</span>
+            <div>
+              <div style="font-size:0.83rem;font-weight:700;color:var(--navy);margin-bottom:3px;">Ambiguous column names prevent reliable Text-to-SQL</div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);">38 columns with generic names (<code style="font-family:monospace;">val, flag, type, data, info</code>) across 12 tables. LLMs cannot reliably infer semantics → wrong SQL generation.</div></div>
+            <a href="issues" class="btn3 btn3-ghost btn3-sm">Fix</a></div>
+          <div class="air-blocker" style="border:1.5px solid var(--crit-border);background:var(--crit-bg);">
+            <span class="chip chip-crit" style="margin-top:1px;">2</span>
+            <div>
+              <div style="font-size:0.83rem;font-weight:700;color:var(--navy);margin-bottom:3px;">Missing FK constraints break RAG relationship traversal</div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);">4 implied relationships not declared as FKs. AI agents cannot reliably discover join paths for context retrieval chains.</div></div>
+            <a href="schema" class="btn3 btn3-ghost btn3-sm">Fix</a></div>
+          <div class="air-blocker" style="border:1.5px solid var(--high-border);background:var(--high-bg);">
+            <span class="chip chip-high" style="margin-top:1px;">3</span>
+            <div>
+              <div style="font-size:0.83rem;font-weight:700;color:var(--navy);margin-bottom:3px;">High NULL rates in label columns</div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);">14 columns with >40% NULL values in tables used for classification training. This biases model outputs.</div></div>
+            <a href="issues" class="btn3 btn3-ghost btn3-sm">View</a></div>
+          <div class="air-blocker" style="border:1.5px solid var(--high-border);background:var(--high-bg);">
+            <span class="chip chip-high" style="margin-top:1px;">4</span>
+            <div>
+              <div style="font-size:0.83rem;font-weight:700;color:var(--navy);margin-bottom:3px;">Mixed naming conventions degrade prompt injection accuracy</div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);">analytics schema uses camelCase; public schema uses snake_case. Cross-schema queries are error-prone for AI generation.</div></div>
+            <a href="issues" class="btn3 btn3-ghost btn3-sm">View</a></div>
+          <div class="air-blocker" style="border:1.5px solid var(--med-border);background:var(--med-bg);">
+            <span class="chip chip-med" style="margin-top:1px;">5</span>
+            <div>
+              <div style="font-size:0.83rem;font-weight:700;color:var(--navy);margin-bottom:3px;">Text columns not normalized for embedding</div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);">6 text columns contain HTML tags, control characters, or inconsistent encoding that will degrade vector search quality.</div></div>
+            <a href="issues" class="btn3 btn3-ghost btn3-sm">View</a></div>
+      </div></div>
+
+
+      <!-- Embedding candidates + restructuring suggestions -->
+      <div class="grid-2">
+        <div class="ts-card">
+          <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-vector-square ci"></i> Top Vectorization Candidates</div></div>
+          <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;"><table class="ts-table" style="min-width:420px;">
+            <thead><tr><th>Table</th><th>Column</th><th>Data Type</th><th>Suitability</th><th>Use Case</th></tr></thead>
+            <tbody>
+              <tr><td class="name-cell">products</td><td class="font-mono" style="font-size:0.76rem;">description</td><td style="font-size:0.76rem;">TEXT</td><td><div class="ts-track" style="width:70px;"><div class="ts-fill green" style="width:92%;"></div></div></td><td style="font-size:0.72rem;color:var(--text-tertiary);">Semantic search</td></tr>
+              <tr><td class="name-cell">support_tickets</td><td class="font-mono" style="font-size:0.76rem;">body</td><td style="font-size:0.76rem;">TEXT</td><td><div class="ts-track" style="width:70px;"><div class="ts-fill green" style="width:88%;"></div></div></td><td style="font-size:0.72rem;color:var(--text-tertiary);">RAG retrieval</td></tr>
+              <tr><td class="name-cell">articles</td><td class="font-mono" style="font-size:0.76rem;">content</td><td style="font-size:0.76rem;">TEXT</td><td><div class="ts-track" style="width:70px;"><div class="ts-fill green" style="width:85%;"></div></div></td><td style="font-size:0.72rem;color:var(--text-tertiary);">Knowledge base</td></tr>
+              <tr><td class="name-cell">reviews</td><td class="font-mono" style="font-size:0.76rem;">review_text</td><td style="font-size:0.76rem;">TEXT</td><td><div class="ts-track" style="width:70px;"><div class="ts-fill gold" style="width:71%;"></div></div></td><td style="font-size:0.72rem;color:var(--text-tertiary);">Sentiment</td></tr>
+              <tr><td class="name-cell">employees</td><td class="font-mono" style="font-size:0.76rem;">bio</td><td style="font-size:0.76rem;">TEXT</td><td><div class="ts-track" style="width:70px;"><div class="ts-fill gold" style="width:65%;"></div></div></td><td style="font-size:0.72rem;color:var(--text-tertiary);">HR assistant</td></tr>
+            </tbody>
+          </table></div></div>
+        <div class="ts-card">
+          <div class="ts-card-header"><div class="ts-card-title"><i class="fas fa-magic ci"></i> Suggested Restructuring for AI</div></div>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div style="padding:10px 12px;border-left:3px solid var(--blue);background:var(--blue-05);border-radius:0 var(--r) var(--r) 0;">
+              <div style="font-size:0.82rem;font-weight:700;color:var(--navy);margin-bottom:3px;">Add <code style="font-family:monospace;">embeddings</code> companion table</div>
+              <div style="font-size:0.74rem;color:var(--text-secondary);">Create <code style="font-family:monospace;">product_embeddings(product_id, vector VECTOR(1536), model VARCHAR)</code> for pgvector integration.</div></div>
+            <div style="padding:10px 12px;border-left:3px solid var(--green);background:var(--ok-bg);border-radius:0 var(--r) var(--r) 0;">
+              <div style="font-size:0.82rem;font-weight:700;color:var(--navy);margin-bottom:3px;">Normalize column naming to snake_case</div>
+              <div style="font-size:0.74rem;color:var(--text-secondary);">Rename 22 camelCase columns in analytics schema to snake_case for consistent LLM context injection.</div></div>
+            <div style="padding:10px 12px;border-left:3px solid var(--gold);background:var(--gold-bg);border-radius:0 var(--r) var(--r) 0;">
+              <div style="font-size:0.82rem;font-weight:700;color:var(--navy);margin-bottom:3px;">Add semantic column comments</div>
+              <div style="font-size:0.74rem;color:var(--text-secondary);">COMMENT ON COLUMN for 38 ambiguous columns to provide schema context to LLMs and improve Text-to-SQL accuracy by ~40%.</div></div>
+            <div style="padding:10px 12px;border-left:3px solid var(--blue);background:var(--blue-05);border-radius:0 var(--r) var(--r) 0;">
+              <div style="font-size:0.82rem;font-weight:700;color:var(--navy);margin-bottom:3px;">Create <code style="font-family:monospace;">schema_metadata</code> view</div>
+              <div style="font-size:0.74rem;color:var(--text-secondary);">Expose table descriptions, relationships, and data contracts as a queryable view for AI context injection.</div>
+      </div></div>
+    </div></div>
+    </div>
+
+  </main>
+</div>
+<script>
+new Chart(document.getElementById('aiRadar').getContext('2d'),{
+  type:'radar',
+  data:{
+    labels:['Data Completeness','Schema Clarity','Vectorization','Join Integrity','Label Consistency','RAG Suitability'],
+    datasets:[
+      {label:'Current Score',data:[84,64,71,52,73,48],borderColor:'#C9973A',backgroundColor:'rgba(201,151,58,0.12)',pointBackgroundColor:'#C9973A'},
+      {label:'Target (100)',data:[100,100,100,100,100,100],borderColor:'rgba(27,108,168,0.2)',backgroundColor:'transparent',borderDash:[5,3],pointRadius:0}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{boxWidth:10,font:{size:11}}}},
+    scales:{r:{min:0,max:100,ticks:{font:{size:9},stepSize:25},grid:{color:'rgba(0,0,0,0.06)'},pointLabels:{font:{size:11}}}}
+  }
+});
+</script>
+
+<script>
+/* ── MOBILE SIDEBAR TOGGLE ── */
+function toggleSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  var open = sb.classList.toggle('open');
+  ov.classList.toggle('visible', open);
+  btn.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar() {
+  var sb  = document.querySelector('.ts-sidebar');
+  var ov  = document.getElementById('tsOverlay');
+  var btn = document.getElementById('tsHamburger');
+  sb.classList.remove('open');
+  ov.classList.remove('visible');
+  if(btn) btn.classList.remove('open');
+  document.body.style.overflow = '';
+}
+// Close sidebar on nav-link click (mobile)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.ts-nav-link').forEach(function(link) {
+    link.addEventListener('click', function() {
+      if (window.innerWidth <= 768) closeSidebar();
+    });
+  });
+});
+</script>
+
+<!-- ── DEMO MODE MODAL ── -->
+<div class="demo-modal-overlay" id="demoModalOverlay" onclick="closeDemoModalOnBg(event)">
+  <div class="demo-modal">
+    <button class="demo-modal-x" onclick="closeDemoModal()" aria-label="Close">&times;</button>
+    <div class="demo-modal-icon">⚡</div>
+    <div class="demo-modal-title">Ready to go live?</div>
+    <div class="demo-modal-body">
+      You're currently exploring ThunderScan in <strong>Demo Mode</strong> with sample data.<br><br>
+      To connect your real database and unlock live scanning, AI-powered insights, and full compliance reporting — contact the ThunderScan team.</div>
+    <a class="demo-modal-email" href="mailto:sage@esapiens.ai">
+      <i class="fas fa-envelope"></i> sage@esapiens.ai</a>
+    <button class="demo-modal-close" onclick="closeDemoModal()">Close</button>
+  </div>
+</div>
+<script>
+function openDemoModal() {
+  document.getElementById('demoModalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeDemoModal() {
+  document.getElementById('demoModalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeDemoModalOnBg(e) {
+  if (e.target === document.getElementById('demoModalOverlay')) closeDemoModal();
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDemoModal();
+});
+// ── User dropdown ──
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('userDropdown');
+  dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+}
+document.addEventListener('click', () => {
+  const dd = document.getElementById('userDropdown');
+  if (dd) dd.style.display = 'none';
+});
+</script>
+</body>
+</html>
