@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Shoreless, Inc. — Deal Memo — Derek</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="app.css"/>
+  <style>
+    /* ── VARIABLES ── */
+    :root {
+      --bg:#f0f4f8; --bg-2:#e8edf2; --white:#fff; --navy:#0c2340;
+      --border:#e2e8f0; --border-2:#f1f5f9;
+      --text-secondary:#4b5563; --text-tertiary:#9ca3af;
+      --cyan:#06b6d4; --cyan-dark:#0e7490;
+      --green:#10b981; --green-light:#d1fae5;
+      --amber:#f59e0b; --amber-light:#fef3c7;
+      --red:#ef4444; --red-light:#fee2e2;
+      --blue:#3b82f6; --blue-light:#dbeafe;
+      --purple:#8b5cf6; --purple-light:#ede9fe;
+      --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px; --r-full:999px;
+      --t:0.15s ease;
+    }
+    html,body{height:100%;margin:0;padding:0;overflow:hidden;font-family:'Inter',sans-serif;}
+
+    /* ── GATE ── */
+    #gate{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0c2340 0%,#0e4a6e 50%,#0c2340 100%);display:flex;align-items:center;justify-content:center;}
+    .gate-card{background:rgba(255,255,255,0.06);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:44px 40px;width:340px;text-align:center;}
+    .gate-logo{width:54px;height:54px;background:linear-gradient(135deg,#0e7490,#06b6d4);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;box-shadow:0 6px 24px rgba(6,182,212,0.4);}
+    .gate-logo i{font-size:22px;color:#fff;}
+    .gate-title{font-size:1.2rem;font-weight:800;color:#fff;margin-bottom:4px;}
+    .gate-sub{font-size:0.78rem;color:rgba(255,255,255,0.55);margin-bottom:28px;}
+    .gate-gs-logo{display:block;height:64px;width:auto;margin:0 auto 20px;opacity:0.92;}
+    .gate-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);border-radius:var(--r-full);padding:3px 12px;font-size:0.68rem;font-weight:700;color:#fca5a5;margin-bottom:20px;}
+    .gate-input{width:100%;padding:11px 14px;border-radius:var(--r-lg);border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:0.9rem;font-family:'Inter',sans-serif;text-align:center;letter-spacing:3px;outline:none;box-sizing:border-box;}
+    .gate-input::placeholder{color:rgba(255,255,255,0.3);letter-spacing:1px;}
+    .gate-input:focus{border-color:#06b6d4;box-shadow:0 0 0 3px rgba(6,182,212,0.15);}
+    .gate-btn{width:100%;margin-top:12px;padding:11px;border-radius:var(--r-lg);border:none;background:linear-gradient(135deg,#0e7490,#06b6d4);color:#fff;font-size:0.88rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all var(--t);}
+    .gate-btn:hover{opacity:0.88;transform:translateY(-1px);}
+    .gate-err{color:#fca5a5;font-size:0.74rem;margin-top:8px;display:none;}
+    .gate-esapiens{margin-top:20px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08);text-align:center;} .gate-esapiens a{font-size:0.68rem;color:rgba(255,255,255,0.35);font-weight:400;letter-spacing:0.03em;text-decoration:none;transition:color 0.15s;} .gate-esapiens a:hover{color:rgba(255,255,255,0.65);}
+
+    /* ── PAGE SHELL ── */
+    .dash-page{display:flex;height:100vh;overflow:hidden;background:var(--bg);flex-direction:column;}
+    .topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 20px;height:56px;display:flex;align-items:center;gap:0;flex-shrink:0;}
+    .topbar-left-zone{flex:2;display:flex;align-items:center;gap:10px;min-width:0;padding-right:12px;}
+    .topbar-right-zone{flex:1;display:flex;align-items:center;gap:8px;padding-left:12px;}
+    .topbar-icon{width:34px;height:34px;background:linear-gradient(135deg,#0e7490,#06b6d4);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .topbar-icon i{font-size:14px;color:#fff;}
+    .topbar-title{font-size:0.96rem;font-weight:700;color:var(--navy);letter-spacing:-0.01em;flex:1;}
+    .topbar-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:var(--r-full);font-size:0.68rem;font-weight:700;letter-spacing:0.03em;}
+    .tag-green{background:rgba(16,185,129,0.1);color:#059669;}
+    .tag-amber{background:rgba(245,158,11,0.1);color:#b45309;}
+    .tag-teal{background:rgba(6,182,212,0.1);color:#0e7490;}
+    .date-dropdown{position:relative;flex-shrink:0;}
+    .date-dd-btn{display:inline-flex;align-items:center;gap:5px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;padding:3px 10px;font-size:0.8rem;font-weight:700;color:#0369a1;letter-spacing:0.01em;cursor:pointer;transition:all var(--t);}
+    .date-dd-btn:hover{background:#e0f2fe;border-color:#7dd3fc;}
+    .date-dd-btn .fa-chevron-down{font-size:8px;opacity:0.7;margin-left:2px;}
+    .date-dd-menu{display:none;position:absolute;top:calc(100%+6px);left:0;background:var(--white);border:1px solid var(--border);border-radius:var(--r-lg);min-width:210px;box-shadow:0 8px 32px rgba(0,0,0,0.12);z-index:999;overflow:hidden;}
+    .date-dd-menu.open{display:block;}
+    .date-dd-menu a{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:0.76rem;font-weight:500;color:var(--text-secondary);text-decoration:none;transition:all var(--t);}
+    .date-dd-menu a:hover{background:var(--bg);color:var(--navy);}
+    .date-dd-menu a.active{color:#0369a1;font-weight:700;background:#f0f9ff;}
+    .topbar-dd{position:relative;margin-left:8px;}
+    .topbar-dd-btn{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--r-md);border:1px solid var(--border);background:var(--bg);font-size:0.76rem;font-weight:600;color:var(--text-secondary);cursor:pointer;transition:all var(--t);}
+    .topbar-dd-btn:hover{background:var(--white);border-color:#06b6d4;color:var(--navy);}
+    .topbar-dd-menu{display:none;position:absolute;top:calc(100%+6px);right:0;background:var(--white);border:1px solid var(--border);border-radius:var(--r-lg);min-width:220px;box-shadow:0 8px 32px rgba(0,0,0,0.12);z-index:999;overflow:hidden;}
+    .topbar-dd-menu.open{display:block;}
+    .dd-item{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:0.78rem;font-weight:500;color:#374151;text-decoration:none;transition:background var(--t);}
+    .dd-item:hover{background:var(--bg);}
+    .dd-item i{width:14px;color:var(--text-tertiary);}
+
+    /* ── BODY SPLIT ── */
+    .dash-body-wrap{display:flex;flex:1;min-height:0;overflow:hidden;}
+    .dash-left{flex:2;min-width:0;overflow-y:auto;padding:20px;background:var(--bg);}
+    .dash-left::-webkit-scrollbar{width:4px;}
+    .dash-left::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+    /* ── AI PANEL ── */
+    .ai-panel{flex:1;min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--white);overflow:hidden;}
+    .ai-panel-header{padding:14px 16px;border-bottom:1px solid var(--border-2);display:flex;align-items:center;gap:10px;flex-shrink:0;}
+    .ai-panel-avatar{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#0c4a56,#06b6d4);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(6,182,212,0.3);}
+    .ai-panel-title{font-size:0.88rem;font-weight:700;color:var(--navy);}
+    .ai-panel-sub{font-size:0.65rem;color:var(--text-tertiary);margin-top:1px;}
+    .ai-panel-context-pill{margin-left:auto;display:flex;align-items:center;gap:5px;background:rgba(6,182,212,0.08);border:1px solid rgba(6,182,212,0.25);border-radius:var(--r-full);padding:3px 10px;font-size:0.68rem;font-weight:600;color:#0e7490;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .ai-section-strip{padding:8px 12px;border-bottom:1px solid var(--border-2);display:flex;gap:5px;overflow-x:auto;flex-shrink:0;background:var(--bg);}
+    .ai-section-strip::-webkit-scrollbar{height:0;}
+    .ai-section-chip{display:flex;align-items:center;gap:5px;flex-shrink:0;padding:4px 10px;border-radius:var(--r-full);border:1px solid var(--border);font-size:0.68rem;font-weight:600;color:var(--text-tertiary);cursor:pointer;transition:all var(--t);background:var(--white);white-space:nowrap;font-family:'Inter',sans-serif;}
+    .ai-section-chip:hover{border-color:#06b6d4;color:#0e7490;background:rgba(6,182,212,0.05);}
+    .ai-section-chip.active{background:#06b6d4;color:#fff;border-color:#06b6d4;}
+    .ai-section-chip .chip-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+    .ai-messages{flex:1;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:12px;}
+    .ai-messages::-webkit-scrollbar{width:4px;}
+    .ai-messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+    .ai-idle{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 20px;gap:12px;}
+    .ai-idle-icon{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#0c4a56,#06b6d4);display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;box-shadow:0 4px 16px rgba(6,182,212,0.35);}
+    .ai-idle h3{font-size:0.94rem;font-weight:700;color:var(--navy);margin:0;}
+    .ai-idle p{font-size:0.77rem;color:var(--text-tertiary);margin:0;line-height:1.6;}
+    .ai-idle-tips{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:4px;}
+    .ai-idle-tip{display:flex;align-items:center;gap:8px;padding:9px 11px;background:var(--bg);border:1px solid var(--border-2);border-radius:var(--r-lg);cursor:pointer;transition:all var(--t);text-align:left;}
+    .ai-idle-tip:hover{border-color:#06b6d4;background:rgba(6,182,212,0.04);}
+    .ai-idle-tip-icon{font-size:14px;flex-shrink:0;}
+    .ai-idle-tip-text{font-size:0.76rem;color:var(--text-secondary);font-weight:500;line-height:1.45;}
+    .ai-msg{display:flex;gap:8px;}
+    .ai-msg.user{flex-direction:row-reverse;}
+    .ai-msg-avatar{width:28px;height:28px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;}
+    .ai-msg-avatar.bot{background:linear-gradient(135deg,#0c4a56,#06b6d4);color:#fff;}
+    .ai-msg-avatar.usr{background:var(--navy);color:#fff;}
+    .ai-msg-bubble{max-width:82%;padding:9px 12px;border-radius:12px;font-size:0.78rem;line-height:1.6;color:var(--navy);}
+    .ai-msg.user .ai-msg-bubble{background:linear-gradient(135deg,#0c4a56,#0e7490);color:#fff;border-radius:12px 2px 12px 12px;}
+    .ai-msg.bot .ai-msg-bubble{background:var(--bg);border:1px solid var(--border-2);border-radius:2px 12px 12px 12px;}
+    .ai-msg-bubble h4{font-size:0.76rem;font-weight:700;color:var(--navy);margin:0 0 6px;}
+    .ai-msg-bubble ul{margin:4px 0;padding-left:16px;}
+    .ai-msg-bubble li{margin-bottom:3px;}
+    .ai-msg-bubble strong{color:#0e7490;}
+    .ai-input-area{padding:12px;border-top:1px solid var(--border-2);flex-shrink:0;}
+    .ai-input-row{display:flex;gap:8px;align-items:flex-end;}
+    .ai-textarea{flex:1;resize:none;border:1px solid var(--border);border-radius:var(--r-lg);padding:9px 12px;font-size:0.78rem;font-family:'Inter',sans-serif;color:var(--navy);outline:none;background:var(--bg);min-height:64px;max-height:120px;line-height:1.5;}
+    .ai-textarea:focus{border-color:#06b6d4;background:var(--white);box-shadow:0 0 0 3px rgba(6,182,212,0.1);}
+    .ai-send-btn{width:34px;height:34px;border-radius:var(--r-md);border:none;background:linear-gradient(135deg,#0e7490,#06b6d4);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all var(--t);}
+    .ai-send-btn:hover{opacity:0.85;transform:translateY(-1px);}
+
+    /* ── APPLY TO DASHBOARD CARD ── */
+    .ai-update-card{background:linear-gradient(135deg,rgba(16,185,129,0.06),rgba(6,182,212,0.06));border:1px solid rgba(16,185,129,0.25);border-radius:var(--r-lg);padding:10px 12px;margin-top:8px;}
+    .ai-update-card-title{font-size:0.72rem;font-weight:700;color:#059669;margin-bottom:6px;display:flex;align-items:center;gap:5px;}
+    .ai-update-card-desc{font-size:0.72rem;color:var(--text-secondary);margin-bottom:8px;line-height:1.5;}
+    .ai-apply-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:var(--r-full);border:1px solid rgba(16,185,129,0.4);background:rgba(16,185,129,0.1);color:#059669;font-size:0.72rem;font-weight:700;cursor:pointer;transition:all var(--t);font-family:'Inter',sans-serif;}
+    .ai-apply-btn:hover{background:rgba(16,185,129,0.2);}
+    .ai-apply-btn.applied{background:var(--green);color:#fff;border-color:var(--green);}
+
+    /* ── DEAL MEMO SECTIONS ── */
+    .section{background:var(--white);border-radius:var(--r-xl);border:1px solid var(--border);padding:20px;margin-bottom:16px;}
+    .section-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+    .section-icon{width:32px;height:32px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+    .section-title{font-size:0.94rem;font-weight:700;color:var(--navy);}
+    .section-sub{font-size:0.72rem;color:var(--text-tertiary);margin-left:auto;}
+
+    /* ── DEAL HEADER ── */
+    .deal-header-card{background:linear-gradient(135deg,#0c2340 0%,#0e4a6e 60%,#0e7490 100%);border-radius:var(--r-xl);padding:24px;margin-bottom:16px;color:#fff;position:relative;overflow:hidden;}
+    .deal-header-card::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:rgba(6,182,212,0.08);border-radius:50%;}
+    .deal-header-card::after{content:'';position:absolute;bottom:-30px;right:60px;width:140px;height:140px;background:rgba(255,255,255,0.03);border-radius:50%;}
+    .deal-company-row{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
+    .deal-company-logo{width:48px;height:48px;background:rgba(255,255,255,0.12);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;border:1px solid rgba(255,255,255,0.15);}
+    .deal-company-name{font-size:1.4rem;font-weight:800;letter-spacing:-0.02em;}
+    .deal-company-tagline{font-size:0.78rem;color:rgba(255,255,255,0.65);margin-top:2px;}
+    .deal-status-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+    .deal-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:var(--r-full);font-size:0.7rem;font-weight:700;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);}
+    .deal-pill.green{background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.4);color:#6ee7b7;}
+    .deal-pill.cyan{background:rgba(6,182,212,0.2);border-color:rgba(6,182,212,0.4);color:#67e8f9;}
+    .deal-pill.amber{background:rgba(245,158,11,0.2);border-color:rgba(245,158,11,0.4);color:#fcd34d;}
+    .deal-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+    .deal-kpi{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:var(--r-lg);padding:12px 14px;}
+    .deal-kpi-label{font-size:0.67rem;color:rgba(255,255,255,0.55);font-weight:600;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;}
+    .deal-kpi-value{font-size:1.1rem;font-weight:700;color:#fff;letter-spacing:-0.01em;}
+    .deal-kpi-change{font-size:0.70rem;margin-top:2px;}
+    .deal-kpi-change.up{color:#6ee7b7;}
+    .deal-kpi-change.neutral{color:rgba(255,255,255,0.4);}
+    .deal-kpi-change.down{color:#fca5a5;}
+
+    /* ── KPI GRID ── */
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+    .kpi-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r-xl);padding:16px;display:flex;flex-direction:column;gap:4px;}
+    .kpi-card-label{font-size:0.71rem;color:var(--text-tertiary);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;}
+    .kpi-card-value{font-size:1.14rem;font-weight:800;color:var(--navy);letter-spacing:-0.01em;}
+    .kpi-card-sub{font-size:0.7rem;color:var(--text-secondary);}
+    .kpi-card-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--r-full);font-size:0.70rem;font-weight:700;margin-top:2px;}
+    .badge-green{background:var(--green-light);color:#059669;}
+    .badge-amber{background:var(--amber-light);color:#b45309;}
+    .badge-red{background:var(--red-light);color:#dc2626;}
+    .badge-blue{background:var(--blue-light);color:#1d4ed8;}
+    .badge-purple{background:var(--purple-light);color:#6d28d9;}
+
+    /* ── TABLES ── */
+    .data-table{width:100%;border-collapse:collapse;font-size:0.84rem;}
+    .data-table th{text-align:left;padding:8px 10px;font-size:0.75rem;font-weight:600;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;border-bottom:2px solid var(--border);white-space:nowrap;}
+    .data-table th.right{text-align:right;}
+    .data-table td{padding:8px 10px;border-bottom:1px solid var(--border-2);color:var(--navy);vertical-align:middle;}
+    .data-table td.right{text-align:right;font-family:'JetBrains Mono',monospace;font-size:0.82rem;}
+    .data-table td.mono{font-family:'JetBrains Mono',monospace;font-size:0.82rem;}
+    .data-table tr:last-child td{border-bottom:none;}
+    .data-table tr:hover td{background:var(--bg);}
+    .data-table .total-row td{font-weight:700;border-top:2px solid var(--border);}
+    .data-table .highlight-row td{background:rgba(6,182,212,0.04);}
+    .status-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--r-full);font-size:0.69rem;font-weight:600;}
+    .status-expanding{background:var(--green-light);color:#059669;}
+    .status-stable{background:var(--blue-light);color:#1d4ed8;}
+    .status-new{background:var(--amber-light);color:#b45309;}
+
+    /* ── SECTION GRID 2-COL ── */
+    .section-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+    .section-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+
+    /* ── THESIS BULLETS ── */
+    .thesis-list{display:flex;flex-direction:column;gap:8px;}
+    .thesis-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:var(--r-lg);border:1px solid var(--border-2);background:var(--bg);}
+    .thesis-icon{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;}
+    .thesis-text{font-size:0.79rem;color:var(--text-secondary);line-height:1.6;}
+    .thesis-text strong{color:var(--navy);}
+    .risk-list{display:flex;flex-direction:column;gap:8px;}
+    .risk-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:var(--r-lg);}
+    .risk-item.high{border:1px solid rgba(239,68,68,0.2);background:rgba(239,68,68,0.03);}
+    .risk-item.medium{border:1px solid rgba(245,158,11,0.2);background:rgba(245,158,11,0.03);}
+    .risk-item.low{border:1px solid rgba(16,185,129,0.2);background:rgba(16,185,129,0.03);}
+    .risk-badge{font-size:0.67rem;font-weight:700;padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:1px;}
+    .risk-badge.high{background:var(--red-light);color:#dc2626;}
+    .risk-badge.medium{background:var(--amber-light);color:#b45309;}
+    .risk-badge.low{background:var(--green-light);color:#059669;}
+    .risk-text{font-size:0.79rem;color:var(--text-secondary);line-height:1.55;}
+
+    /* ── DEAL TERMS ── */
+    .terms-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .term-row{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--border-2);}
+    .term-label{font-size:0.66rem;color:var(--text-tertiary);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;}
+    .term-value{font-size:0.84rem;font-weight:700;color:var(--navy);}
+
+    /* ── CHART WRAPPERS ── */
+    .chart-wrap{position:relative;height:200px;}
+    .chart-wrap-sm{position:relative;height:160px;}
+    .chart-wrap-lg{position:relative;height:240px;}
+
+    /* ── HIGHLIGHT FLASH ── */
+    @keyframes flash-section{0%{box-shadow:0 0 0 0 rgba(6,182,212,0.5);}50%{box-shadow:0 0 0 8px rgba(6,182,212,0);}100%{box-shadow:0 0 0 0 rgba(6,182,212,0);}}
+    .section-flash{animation:flash-section 0.8s ease 3;}
+
+    /* ── REVENUE BAR CONCENTRATION ── */
+    .conc-bar-wrap{margin-bottom:6px;}
+    .conc-bar-label{display:flex;justify-content:space-between;font-size:0.72rem;margin-bottom:3px;}
+    .conc-bar-label span:first-child{color:var(--navy);font-weight:600;}
+    .conc-bar-label span:last-child{color:var(--text-secondary);font-family:'JetBrains Mono',monospace;}
+    .conc-bar-track{height:8px;background:var(--bg-2);border-radius:var(--r-full);overflow:hidden;}
+    .conc-bar-fill{height:100%;border-radius:var(--r-full);transition:width 0.8s ease;}
+
+    /* ── RESPONSIVE ── */
+    /* PDF button */
+    .pdf-btn{display:flex;align-items:center;gap:6px;padding:6px 13px;border-radius:var(--r-md);border:1px solid rgba(220,38,38,0.3);background:rgba(220,38,38,0.07);color:#dc2626;font-size:0.74rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;transition:all var(--t);white-space:nowrap;}
+    .pdf-btn:hover{background:rgba(220,38,38,0.14);border-color:rgba(220,38,38,0.5);}
+    .pdf-btn.loading{opacity:0.65;cursor:wait;pointer-events:none;}
+    @media(max-width:1100px){.deal-kpis{grid-template-columns:repeat(3,1fr);} .kpi-grid{grid-template-columns:repeat(2,1fr);}}
+    @media(max-width:800px){.dash-body-wrap{flex-direction:column;} .ai-panel{border-left:none;border-top:1px solid var(--border);height:40vh;} .deal-kpis{grid-template-columns:repeat(2,1fr);} .section-grid-2{grid-template-columns:1fr;} .terms-grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════ PASSCODE GATE ═══════════════ -->
+<div id="gate">
+  <div class="gate-card">
+    <a href="https://www.goldensection.com/" target="_blank" rel="noopener">
+      <img src="/derek/golden-section-logo.png" alt="Golden Section" class="gate-gs-logo" />
+    </a>
+    <div class="gate-sub">Shoreless, Inc. — Confidential Deal Memo · Series Seed</div>
+    <div class="gate-badge"><i class="fas fa-lock" style="font-size:9px"></i> CONFIDENTIAL</div>
+    <input class="gate-input" id="gateInput" type="password" placeholder="Enter passcode" autocomplete="off">
+    <button class="gate-btn" onclick="checkGate()">Access Deal Memo</button>
+    <div class="gate-err" id="gateErr">Incorrect passcode. Please try again.</div>
+    <div class="gate-esapiens"><a href="https://www.esapiens.ai" target="_blank" rel="noopener">Powered by eSapiens.AI</a></div>
+  </div>
+</div>
+
+<!-- ═══════════════ MAIN PAGE ═══════════════ -->
+<div class="dash-page" id="mainPage" style="display:none">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <!-- LEFT ZONE: matches dash-left flex:2 -->
+    <div class="topbar-left-zone">
+      <div class="topbar-icon"><i class="fas fa-microchip"></i></div>
+      <div class="topbar-title">Shoreless, Inc. — Deal Memo</div>
+      <div class="topbar-tag tag-teal"><i class="fas fa-circle" style="font-size:6px"></i> GS Lead</div>
+      <div class="topbar-tag tag-amber">Series Seed</div>
+      <div class="date-dropdown">
+        <button class="date-dd-btn" onclick="toggleDateMenu()">
+          <i class="fas fa-calendar-alt" style="font-size:10px;opacity:0.75"></i> Oct 2025 <i class="fas fa-chevron-down"></i>
+        </button>
+        <div class="date-dd-menu" id="dateDdMenu">
+          <a href="#" class="active" onclick="return false"><i class="fas fa-calendar-check" style="font-size:11px;color:#0369a1"></i> Oct 2025 — Series Seed Deal Memo</a>
+        </div>
+      </div>
+      <div style="flex:1"></div>
+      <button class="pdf-btn" id="pdfBtn" onclick="exportPDF()" title="Export PDF">
+        <i class="fas fa-file-pdf"></i> Export PDF
+      </button>
+    </div>
+    <!-- RIGHT ZONE: matches ai-panel flex:1 -->
+    <div class="topbar-right-zone">
+      <div style="flex:1"></div>
+      <!-- Golden Section logo -->
+      <a href="https://www.goldensection.com/" target="_blank" rel="noopener"
+         style="display:flex;align-items:center;margin-right:8px;opacity:0.82;transition:opacity 0.2s;"
+         onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.82'"
+         title="Golden Section — Lead Investor">
+        <img src="/derek/golden-section-logo.png" alt="Golden Section"
+             style="height:35px;width:auto;display:block;filter:saturate(0) brightness(0.35);" />
+      </a>
+      <div class="topbar-dd" id="navDd">
+        <button class="topbar-dd-btn" onclick="toggleDd()"><i class="fas fa-file-contract" style="font-size:11px"></i> Deal Memos <i class="fas fa-chevron-down" style="font-size:9px"></i></button>
+        <div class="topbar-dd-menu" id="navDdMenu">
+          <a href="/derek/dealmemo-valkre" class="dd-item"><i class="fas fa-handshake"></i> Valkre Deal Memo</a>
+          <a href="/derek/dealmemo-shoreless" class="dd-item active"><i class="fas fa-microchip"></i> Shoreless Deal Memo</a>
+          <a href="/derek/dealmemo-sagacity" class="dd-item"><i class="fas fa-golf-ball"></i> Sagacity Credit Memo</a>
+          <a href="/derek/dealmemo-mobilemind" class="dd-item"><i class="fas fa-brain"></i> MobileMind Credit Memo</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <div class="dash-body-wrap">
+
+    <!-- ══ LEFT: DEAL MEMO ══ -->
+    <div class="dash-left" id="dashLeft">
+
+      <!-- DEAL HEADER BANNER -->
+      <div class="deal-header-card" id="sec-header">
+        <div class="deal-company-row">
+          <div class="deal-company-logo">S</div>
+          <div>
+            <div class="deal-company-name">Shoreless, Inc.</div>
+            <div class="deal-company-tagline">Enterprise Agentic AI — 100% Microsoft/.NET Stack · Houston, TX</div>
+          </div>
+          <div style="margin-left:auto;text-align:right">
+            <div style="font-size:0.7rem;color:rgba(255,255,255,0.5);font-weight:600">GS INVESTMENT</div>
+            <div style="font-size:1.1rem;font-weight:700;letter-spacing:-0.01em;opacity:0.9">$250K</div>
+            <div style="font-size:0.7rem;color:rgba(255,255,255,0.5)">Conv. Note · $10M Cap</div>
+          </div>
+        </div>
+        <div class="deal-status-pills">
+          <span class="deal-pill cyan"><i class="fas fa-robot" style="font-size:9px"></i> Agentic AI</span>
+          <span class="deal-pill green"><i class="fas fa-microsoft" style="font-size:9px"></i> 100% Microsoft Stack</span>
+          <span class="deal-pill amber"><i class="fas fa-oil-well" style="font-size:9px"></i> Energy / Pipeline</span>
+          <span class="deal-pill" style="background:rgba(139,92,246,0.2);border-color:rgba(139,92,246,0.4);color:#c4b5fd"><i class="fas fa-map-marker-alt" style="font-size:9px"></i> Katy, TX · Founded ~2021</span>
+          <span class="deal-pill"><i class="fas fa-building" style="font-size:9px"></i> Texas C-Corp (converted)</span>
+        </div>
+        <div class="deal-kpis">
+          <div class="deal-kpi">
+            <div class="deal-kpi-label">H1 2025 Revenue</div>
+            <div class="deal-kpi-value">$100K</div>
+            <div class="deal-kpi-change up">↑ Services revenue</div>
+          </div>
+          <div class="deal-kpi">
+            <div class="deal-kpi-label">TC Energy PO</div>
+            <div class="deal-kpi-value">$330K</div>
+            <div class="deal-kpi-change up">↑ Phase 2 · May–Dec 2025</div>
+          </div>
+          <div class="deal-kpi">
+            <div class="deal-kpi-label">Proj. ARR</div>
+            <div class="deal-kpi-value">$600K+</div>
+            <div class="deal-kpi-change neutral">FY25 annualized run-rate</div>
+          </div>
+          <div class="deal-kpi">
+            <div class="deal-kpi-label">Gross Margin</div>
+            <div class="deal-kpi-value">~100%</div>
+            <div class="deal-kpi-change neutral">Services (no COGS)</div>
+          </div>
+          <div class="deal-kpi">
+            <div class="deal-kpi-label">Val. Cap</div>
+            <div class="deal-kpi-value">$10M</div>
+            <div class="deal-kpi-change neutral">20% disc. · Conv. Note</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI CARDS ROW -->
+      <div class="kpi-grid" id="sec-kpis">
+        <div class="kpi-card">
+          <div class="kpi-card-label">Cash (Jun 30 2025)</div>
+          <div class="kpi-card-value">$259K</div>
+          <div class="kpi-card-sub">Bank + money market</div>
+          <span class="kpi-card-badge badge-green">Zero long-term debt</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-card-label">TC Energy PO Value</div>
+          <div class="kpi-card-value">$329,600</div>
+          <div class="kpi-card-sub">$41,200/mo · 8 months</div>
+          <span class="kpi-card-badge badge-blue">Signed PO in hand</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-card-label">Accounts Receivable</div>
+          <div class="kpi-card-value">$67,400</div>
+          <div class="kpi-card-sub">As of June 30, 2025</div>
+          <span class="kpi-card-badge badge-amber">Net 60 terms</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-card-label">Convertible Notes</div>
+          <div class="kpi-card-value">$350K</div>
+          <div class="kpi-card-sub">Outstanding (pre-Series Seed)</div>
+          <span class="kpi-card-badge badge-purple">Auto-conv. at Seed close</span>
+        </div>
+      </div>
+
+      <!-- FINANCIAL SNAPSHOT -->
+      <div class="section" id="sec-financials">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(6,182,212,0.1)"><i class="fas fa-chart-bar" style="color:#0e7490"></i></div>
+          <div class="section-title">Financial Snapshot</div>
+          <div class="section-sub">H1 2025 Actuals · Balance Sheet Jun 30, 2025</div>
+        </div>
+        <div class="section-grid-2" style="margin-bottom:0">
+          <!-- P&L -->
+          <div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:10px">P&L — Jan 1 – Jun 30, 2025</div>
+            <table class="data-table">
+              <tbody>
+                <tr class="highlight-row"><td style="font-weight:600">Services Revenue</td><td class="right mono">$100,150</td></tr>
+                <tr><td style="color:var(--text-secondary)">Contract Labor (COGS)</td><td class="right mono" style="color:#dc2626">($114,500)</td></tr>
+                <tr><td style="color:var(--text-secondary)">General & Business Expenses</td><td class="right mono" style="color:#dc2626">($7,546)</td></tr>
+                <tr><td style="color:var(--text-secondary)">Office Expenses</td><td class="right mono" style="color:#dc2626">($1,250)</td></tr>
+                <tr class="total-row"><td>Total Expenses</td><td class="right mono" style="color:#dc2626">($123,296)</td></tr>
+                <tr><td style="font-weight:600">Net Operating Income</td><td class="right mono" style="color:#dc2626;font-weight:700">($23,146)</td></tr>
+              </tbody>
+            </table>
+            <div style="margin-top:8px;padding:8px 10px;background:var(--amber-light);border-radius:var(--r-md);border:1px solid rgba(245,158,11,0.2)">
+              <div style="font-size:0.7rem;color:#92400e;line-height:1.6">
+                <strong>Note:</strong> H1 2025 loss driven by contract labor costs exceeding early-stage revenue. TC Energy Phase 2 PO ($329,600 / May–Dec 2025) was not yet in H1 actuals — significantly improves H2 picture.
+              </div>
+            </div>
+          </div>
+          <!-- Balance Sheet -->
+          <div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:10px">Balance Sheet — Jun 30, 2025</div>
+            <table class="data-table">
+              <tbody>
+                <tr><td style="font-weight:600">Cash & Bank Accounts</td><td class="right mono">$259,650</td></tr>
+                <tr><td>Accounts Receivable</td><td class="right mono">$67,400</td></tr>
+                <tr class="total-row"><td>Total Current Assets</td><td class="right mono">$327,050</td></tr>
+                <tr><td style="color:var(--text-secondary)">Credit Card Liabilities</td><td class="right mono" style="color:#dc2626">($96)</td></tr>
+                <tr><td style="color:var(--text-secondary)">Convertible Notes (LT)</td><td class="right mono" style="color:#dc2626">($350,100)</td></tr>
+                <tr class="total-row"><td>Total Liabilities</td><td class="right mono" style="color:#dc2626">($350,196)</td></tr>
+                <tr><td style="font-weight:600;color:#dc2626">Total Equity</td><td class="right mono" style="color:#dc2626;font-weight:700">($23,146)</td></tr>
+              </tbody>
+            </table>
+            <div style="margin-top:8px;padding:8px 10px;background:rgba(6,182,212,0.05);border-radius:var(--r-md);border:1px solid rgba(6,182,212,0.2)">
+              <div style="font-size:0.7rem;color:var(--text-secondary);line-height:1.6">
+                <strong style="color:#0e7490">Key:</strong> Negative equity reflects early-stage convertible notes not yet converted. The $329,600 TC Energy PO provides ~8 months of contracted revenue runway, materially improving the cash position through year-end.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REVENUE PROJECTION -->
+      <div class="section" id="sec-revenue">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(16,185,129,0.1)"><i class="fas fa-chart-line" style="color:#059669"></i></div>
+          <div class="section-title">Revenue Trajectory & Projections</div>
+          <div class="section-sub">Actuals + Contracted + Projected</div>
+        </div>
+        <div class="chart-wrap-lg"><canvas id="revenueChart"></canvas></div>
+        <table class="data-table" style="margin-top:14px">
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th class="right">Revenue</th>
+              <th class="right">Source</th>
+              <th class="right">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>H1 2025 (Actual)</td><td class="right mono">$100,150</td><td class="right">Services delivery</td><td><span class="status-chip status-stable">✓ Actual</span></td></tr>
+            <tr class="highlight-row"><td>H2 2025 (Contracted)</td><td class="right mono">$329,600</td><td class="right">TC Energy Phase 2</td><td><span class="status-chip status-expanding">✓ PO Signed</span></td></tr>
+            <tr><td>FY2025 Total (Est.)</td><td class="right mono">~$430K</td><td class="right">H1 + TC Energy</td><td><span class="status-chip status-expanding">↑ Strong H2</span></td></tr>
+            <tr><td>FY2026 (Projected)</td><td class="right mono">$800K–$1.2M</td><td class="right">TC renewal + new logos</td><td><span class="status-chip status-new">Projected</span></td></tr>
+            <tr><td>FY2027 (Projected)</td><td class="right mono">$1.5M–$2.5M</td><td class="right">Multi-vertical expansion</td><td><span class="status-chip status-new">Projected</span></td></tr>
+            <tr class="total-row"><td><strong>ARR Run Rate (FY25E)</strong></td><td class="right mono"><strong>$600K+</strong></td><td class="right">Management est.</td><td><span class="status-chip status-expanding">↑ Target</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 2-COL: CAP TABLE + DEAL TERMS -->
+      <div class="section-grid-2">
+
+        <!-- CAPITALIZATION TABLE -->
+        <div class="section" id="sec-captable" style="margin-bottom:0">
+          <div class="section-header">
+            <div class="section-icon" style="background:rgba(139,92,246,0.1)"><i class="fas fa-pie-chart" style="color:#6d28d9"></i></div>
+            <div class="section-title">Capitalization Table</div>
+            <div class="section-sub">Post Series Seed (Oct 2025)</div>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Holder</th>
+                <th class="right">Shares / Type</th>
+                <th class="right">Ownership</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="highlight-row">
+                <td><strong>Kenneth Myers</strong></td>
+                <td class="right mono">9,500,000 Common</td>
+                <td class="right mono"><strong>95.0%</strong></td>
+              </tr>
+              <tr>
+                <td>Black Lake</td>
+                <td class="right mono">500,000 Common</td>
+                <td class="right mono">5.0%</td>
+              </tr>
+              <tr><td colspan="3" style="padding:6px 10px;background:var(--bg-2);font-size:0.74rem;color:var(--text-tertiary);font-weight:600">SERIES SEED (Oct 2025)</td></tr>
+              <tr>
+                <td>Series Seed-1 Investors</td>
+                <td class="right mono">1,291,993 Pref.</td>
+                <td class="right mono" style="color:#0e7490">@ $0.2833/sh</td>
+              </tr>
+              <tr>
+                <td>Series Seed-2 Investors</td>
+                <td class="right mono">1,264,542 Pref.</td>
+                <td class="right mono" style="color:#0e7490">@ $1.5816/sh</td>
+              </tr>
+              <tr>
+                <td>Conv. Notes → Seed-1</td>
+                <td class="right mono">Auto-convert</td>
+                <td class="right mono" style="color:#b45309">At closing</td>
+              </tr>
+              <tr class="total-row">
+                <td><strong>Total Authorized</strong></td>
+                <td class="right mono"><strong>14,500,000</strong></td>
+                <td class="right mono">Common + Pref.</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="margin-top:8px;padding:8px 10px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--border-2)">
+            <div style="font-size:0.7rem;color:var(--text-secondary);line-height:1.5">
+              <strong style="color:var(--navy)">Sidecar:</strong> GSV SPV XXVII includes Mayes Middleton ($50K), Rocker U Interests, and additional LPs. Microsoft sidecar interest also noted.
+            </div>
+          </div>
+        </div>
+
+        <!-- SERIES SEED DEAL TERMS -->
+        <div class="section" id="sec-terms" style="margin-bottom:0">
+          <div class="section-header">
+            <div class="section-icon" style="background:rgba(6,182,212,0.1)"><i class="fas fa-file-signature" style="color:#0e7490"></i></div>
+            <div class="section-title">Series Seed Deal Terms</div>
+            <div class="section-sub">Signed Oct 1, 2025</div>
+          </div>
+          <div class="terms-grid">
+            <div class="term-row">
+              <div class="term-label">Investment Vehicle</div>
+              <div class="term-value">GSV SPV XXVII</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Security Type</div>
+              <div class="term-value">Series Seed Preferred</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Prior Conv. Note Cap</div>
+              <div class="term-value">$10M (20% disc.)</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Seed-1 Price / Share</div>
+              <div class="term-value">$0.2833</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Seed-2 Price / Share</div>
+              <div class="term-value">$1.5816</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Additional Shares (180d)</div>
+              <div class="term-value">847,245 Seed-2</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Initial Closing</div>
+              <div class="term-value">Oct 1, 2025</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">3rd Closing Updated</div>
+              <div class="term-value">Jan 22, 2026</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">SPV Investors</div>
+              <div class="term-value">M. Middleton, Rocker U, Mayes Middleton</div>
+            </div>
+            <div class="term-row">
+              <div class="term-label">Stock Plan</div>
+              <div class="term-value">2025 Stock Plan (approved)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TC ENERGY ANCHOR + CUSTOMER TRACTION -->
+      <div class="section" id="sec-customers" style="margin-top:0">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(16,185,129,0.1)"><i class="fas fa-handshake" style="color:#059669"></i></div>
+          <div class="section-title">Customer Traction & TC Energy Anchor</div>
+        </div>
+        <div class="section-grid-2" style="margin-bottom:0">
+          <div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:12px">TC Energy — Phase 2 PO Details</div>
+            <div style="background:linear-gradient(135deg,rgba(6,182,212,0.06),rgba(16,185,129,0.06));border:1px solid rgba(6,182,212,0.2);border-radius:var(--r-lg);padding:14px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <div>
+                  <div style="font-size:0.64rem;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;margin-bottom:3px">PO Amount</div>
+                  <div style="font-size:1.1rem;font-weight:900;color:var(--navy)">$329,600</div>
+                </div>
+                <div>
+                  <div style="font-size:0.64rem;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;margin-bottom:3px">Monthly Rate</div>
+                  <div style="font-size:1.1rem;font-weight:900;color:var(--navy)">$41,200</div>
+                </div>
+                <div>
+                  <div style="font-size:0.64rem;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;margin-bottom:3px">Period</div>
+                  <div style="font-size:0.84rem;font-weight:700;color:var(--navy)">May 1 – Dec 31, 2025</div>
+                </div>
+                <div>
+                  <div style="font-size:0.64rem;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;margin-bottom:3px">Project</div>
+                  <div style="font-size:0.84rem;font-weight:700;color:var(--navy)">Agentic AI · US Gas Commercial</div>
+                </div>
+              </div>
+              <div style="margin-top:10px;font-size:0.72rem;color:var(--text-secondary);line-height:1.5">
+                <strong style="color:#059669">Buyer:</strong> Elize Moreau · TC Energy (elize_moreau@tcenergy.com) · Vendor contact: Ken Myers (KEN@SHORELESS.AI). Payment terms: Net 60. PO #: 4500664463 (signed).
+              </div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:12px">Customer Pipeline & Verticals</div>
+            <table class="data-table">
+              <thead><tr><th>Customer / Prospect</th><th>Vertical</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr class="highlight-row">
+                  <td><strong>TC Energy</strong></td>
+                  <td><span style="font-size:0.74rem;color:#059669">Energy</span></td>
+                  <td><span class="status-chip status-expanding">✓ Active PO</span></td>
+                </tr>
+                <tr>
+                  <td>Accounting Firm</td>
+                  <td><span style="font-size:0.74rem;color:#1d4ed8">Accounting</span></td>
+                  <td><span class="status-chip status-stable">In Pilot</span></td>
+                </tr>
+                <tr>
+                  <td>Logistics Co.</td>
+                  <td><span style="font-size:0.74rem;color:#b45309">Logistics</span></td>
+                  <td><span class="status-chip status-stable">In Pilot</span></td>
+                </tr>
+                <tr>
+                  <td>Real Estate Firm</td>
+                  <td><span style="font-size:0.74rem;color:#6d28d9">Real Estate</span></td>
+                  <td><span class="status-chip status-stable">In Pilot</span></td>
+                </tr>
+                <tr>
+                  <td>Microsoft (interest noted)</td>
+                  <td><span style="font-size:0.74rem;color:#0e7490">Technology</span></td>
+                  <td><span class="status-chip status-new">Strategic Interest</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <div style="margin-top:10px;padding:8px 10px;background:rgba(6,182,212,0.05);border-radius:var(--r-md);border:1px solid rgba(6,182,212,0.2)">
+              <div style="font-size:0.7rem;color:var(--text-secondary);line-height:1.5">
+                <strong style="color:#0e7490">Microsoft alignment:</strong> 100% C#/.NET stack positions Shoreless as a natural ISV partner. Sidecar investor interest from Microsoft ecosystem noted in deal documents.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRODUCT & TECHNOLOGY -->
+      <div class="section" id="sec-product">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(6,182,212,0.1)"><i class="fas fa-cogs" style="color:#0e7490"></i></div>
+          <div class="section-title">Product & Technology</div>
+          <div class="section-sub">Agentic AI Platform · Microsoft/.NET · PLATO Framework</div>
+        </div>
+        <div class="section-grid-2" style="margin-bottom:12px">
+          <div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:10px">Core Platform Capabilities</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:flex-start;gap:8px;padding:9px 11px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--border-2)">
+                <i class="fas fa-robot" style="color:#06b6d4;font-size:13px;margin-top:1px;flex-shrink:0"></i>
+                <div style="font-size:0.76rem;color:var(--text-secondary);line-height:1.5"><strong style="color:var(--navy)">Agentic AI Engine:</strong> Autonomous agents capable of multi-step reasoning, workflow automation, and decision execution — not just LLM chat wrappers.</div>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:8px;padding:9px 11px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--border-2)">
+                <i class="fas fa-microsoft" style="color:#06b6d4;font-size:13px;margin-top:1px;flex-shrink:0"></i>
+                <div style="font-size:0.76rem;color:var(--text-secondary);line-height:1.5"><strong style="color:var(--navy)">100% Microsoft Stack:</strong> C#/.NET architecture integrates natively with Azure, Microsoft 365, Teams, Dynamics 365, and Copilot ecosystem. Zero third-party runtime dependency.</div>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:8px;padding:9px 11px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--border-2)">
+                <i class="fas fa-shield-alt" style="color:#06b6d4;font-size:13px;margin-top:1px;flex-shrink:0"></i>
+                <div style="font-size:0.76rem;color:var(--text-secondary);line-height:1.5"><strong style="color:var(--navy)">Enterprise-Grade Security:</strong> On-premise and hybrid deployment options critical for energy sector compliance. TC Energy required security-cleared architecture review.</div>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:8px;padding:9px 11px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--border-2)">
+                <i class="fas fa-tachometer-alt" style="color:#06b6d4;font-size:13px;margin-top:1px;flex-shrink:0"></i>
+                <div style="font-size:0.76rem;color:var(--text-secondary);line-height:1.5"><strong style="color:var(--navy)">Measurable Outcomes:</strong> +59% throughput improvement and -30% cost reduction demonstrated in customer deployments — quantifiable ROI accelerates enterprise procurement.</div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:10px">PLATO Leader Framework</div>
+            <div style="padding:14px;background:linear-gradient(135deg,#0c2340,#0e4a6e);border-radius:var(--r-lg);color:#fff;margin-bottom:10px">
+              <div style="font-size:0.72rem;font-weight:700;color:#67e8f9;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em">PLATO — AI Leadership Enablement</div>
+              <div style="font-size:0.74rem;color:rgba(255,255,255,0.75);line-height:1.6">Shoreless has developed the <strong style="color:#fff">PLATO Leader platform</strong>, a structured AI maturity and adoption framework designed to accelerate enterprise AI change management — addressing the human side of agentic AI deployment.</div>
+              <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+                <span style="background:rgba(6,182,212,0.2);border:1px solid rgba(6,182,212,0.3);border-radius:4px;padding:2px 8px;font-size:0.65rem;color:#67e8f9;font-weight:600">Leader Readiness</span>
+                <span style="background:rgba(16,185,129,0.2);border:1px solid rgba(16,185,129,0.3);border-radius:4px;padding:2px 8px;font-size:0.65rem;color:#6ee7b7;font-weight:600">Change Management</span>
+                <span style="background:rgba(245,158,11,0.2);border:1px solid rgba(245,158,11,0.3);border-radius:4px;padding:2px 8px;font-size:0.65rem;color:#fcd34d;font-weight:600">AI Adoption</span>
+                <span style="background:rgba(139,92,246,0.2);border:1px solid rgba(139,92,246,0.3);border-radius:4px;padding:2px 8px;font-size:0.65rem;color:#c4b5fd;font-weight:600">Digital Twins</span>
+              </div>
+            </div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:8px">Key Verticals Targeted</div>
+            <div style="display:flex;flex-direction:column;gap:5px">
+              <div class="conc-bar-wrap">
+                <div class="conc-bar-label"><span>Energy / Pipeline (anchor)</span><span>TC Energy validated</span></div>
+                <div class="conc-bar-track"><div class="conc-bar-fill" style="width:75%;background:linear-gradient(90deg,#059669,#10b981)"></div></div>
+              </div>
+              <div class="conc-bar-wrap">
+                <div class="conc-bar-label"><span>Accounting / Professional Services</span><span>In pilot</span></div>
+                <div class="conc-bar-track"><div class="conc-bar-fill" style="width:35%;background:linear-gradient(90deg,#1d4ed8,#3b82f6)"></div></div>
+              </div>
+              <div class="conc-bar-wrap">
+                <div class="conc-bar-label"><span>Logistics</span><span>In pilot</span></div>
+                <div class="conc-bar-track"><div class="conc-bar-fill" style="width:25%;background:linear-gradient(90deg,#b45309,#f59e0b)"></div></div>
+              </div>
+              <div class="conc-bar-wrap">
+                <div class="conc-bar-label"><span>Real Estate</span><span>In pilot</span></div>
+                <div class="conc-bar-track"><div class="conc-bar-fill" style="width:20%;background:linear-gradient(90deg,#6d28d9,#8b5cf6)"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INVESTMENT THESIS -->
+      <div class="section" id="sec-thesis">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(16,185,129,0.1)"><i class="fas fa-lightbulb" style="color:#059669"></i></div>
+          <div class="section-title">Investment Thesis</div>
+        </div>
+        <div class="thesis-list">
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(6,182,212,0.1)"><i class="fas fa-microsoft" style="color:#0e7490;font-size:10px"></i></div>
+            <div class="thesis-text"><strong>Rare Microsoft-Native Agentic AI:</strong> Shoreless is built 100% on C#/.NET, making it a native ISV fit for the world's largest enterprise software ecosystem. As Microsoft pushes Copilot and Azure AI, Shoreless is positioned as a vertical-specialized layer that enterprises can adopt without re-platforming.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(16,185,129,0.1)"><i class="fas fa-industry" style="color:#059669;font-size:10px"></i></div>
+            <div class="thesis-text"><strong>Validated in High-Value Energy Vertical:</strong> TC Energy is one of North America's largest pipeline operators. A signed $329,600 PO for agentic AI in US Gas Commercial operations is meaningful enterprise validation — not an early-stage pilot. Energy companies are capital-intensive and highly risk-averse; this is proof of serious production readiness.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(139,92,246,0.1)"><i class="fas fa-chart-line" style="color:#6d28d9;font-size:10px"></i></div>
+            <div class="thesis-text"><strong>Measurable, Quantifiable ROI:</strong> +59% throughput improvement and -30% cost reduction are enterprise procurement decision triggers. Most AI vendors sell potential; Shoreless sells proven outcomes. This is a competitive moat at the sales cycle level — less susceptible to POC fatigue.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(245,158,11,0.1)"><i class="fas fa-expand-arrows-alt" style="color:#b45309;font-size:10px"></i></div>
+            <div class="thesis-text"><strong>Large, Fragmented TAM:</strong> Intelligent process automation + agentic AI market exceeds $25B. Pipeline monitoring / energy operations TAM alone exceeds $14B by 2030. Shoreless's multi-vertical approach (energy, accounting, logistics, real estate) diversifies revenue risk while capturing multiple beachheads.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(59,130,246,0.1)"><i class="fas fa-user-tie" style="color:#1d4ed8;font-size:10px"></i></div>
+            <div class="thesis-text"><strong>Experienced Operator Founder:</strong> Kenneth Myers (CEO & Founder, 95% owner) is the technical architect with deep C#/.NET and AI expertise. Founder-led, capital-efficient team with skin in the game.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(16,185,129,0.1)"><i class="fas fa-clock" style="color:#059669;font-size:10px"></i></div>
+            <div class="thesis-text"><strong>Right Time, Right Stack:</strong> The shift from LLM experimentation to production agentic AI is occurring in 2025-2026. Enterprises are moving past chatbots to autonomous workflows. Shoreless is purpose-built for this wave — not retrofitted from a prior generation of RPA or BPM tools.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TEAM -->
+      <div class="section" id="sec-team">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(59,130,246,0.1)"><i class="fas fa-users-cog" style="color:#1d4ed8"></i></div>
+          <div class="section-title">Founder & Team</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+
+          <!-- Kenneth Myers — CEO & Founder -->
+          <div style="padding:14px;background:var(--bg);border-radius:var(--r-lg);border:1px solid var(--border-2)">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+              <div style="width:36px;height:36px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800;flex-shrink:0">KM</div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:0.88rem;font-weight:700;color:var(--navy)">Kenneth Myers</div>
+                <div style="font-size:0.71rem;color:var(--text-tertiary)">CEO &amp; Founder · 95% equity · KEN@SHORELESS.AI</div>
+              </div>
+              <div style="display:flex;gap:5px;flex-shrink:0">
+                <span class="kpi-card-badge badge-blue">95% Owner</span>
+                <a href="https://www.linkedin.com/in/kenneymyers/" target="_blank" style="display:inline-flex;align-items:center;gap:4px;font-size:0.68rem;font-weight:600;color:#0077b5;background:rgba(0,119,181,0.08);border:1px solid rgba(0,119,181,0.2);border-radius:5px;padding:2px 7px;text-decoration:none"><i class="fab fa-linkedin"></i> LinkedIn</a>
+              </div>
+            </div>
+            <!-- Bio rows -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+              <div style="font-size:0.73rem;color:var(--text-secondary);line-height:1.6">
+                <div style="font-weight:600;color:var(--navy);margin-bottom:3px">Background</div>
+                Seasoned enterprise software operator and AI entrepreneur. CEO &amp; Founder of Shoreless, Inc. — an agentic AI platform built on Microsoft/.NET. Over 20+ years building technology products; has led teams from concept through production deployments at Fortune 500 clients. Author of the <em>Jon Bragg</em> thriller series (4-book run optioned for TV). Ordained Elder at Grand Lakes Presbyterian Church, Katy, TX. Kickboxing Black Belt (Texas Kickboxing Academy / John Hackleman's The Pit). IMDB-credited actor/producer.
+              </div>
+              <div style="font-size:0.73rem;color:var(--text-secondary);line-height:1.6">
+                <div style="font-weight:600;color:var(--navy);margin-bottom:3px">Thought Leadership</div>
+                Active LinkedIn publisher on enterprise AI strategy — 10+ articles in 2023–2025 covering agentic AI governance, AI adoption frameworks, and the human–AI interface. Key themes: <em>"AI as Iron Man suit"</em> (augment, don't replace), legacy-system-first integration, POC-before-scale methodology. Regular engagement with Greentown Labs (Houston energy innovation hub); Shoreless AI lab officially opened at Greentown Labs in 2025.
+              </div>
+            </div>
+            <!-- Tags -->
+            <div style="display:flex;flex-wrap:wrap;gap:5px">
+              <span style="font-size:0.67rem;background:rgba(59,130,246,0.08);color:#1d4ed8;border:1px solid rgba(59,130,246,0.2);border-radius:4px;padding:2px 7px">C# / .NET</span>
+              <span style="font-size:0.67rem;background:rgba(59,130,246,0.08);color:#1d4ed8;border:1px solid rgba(59,130,246,0.2);border-radius:4px;padding:2px 7px">Agentic AI</span>
+              <span style="font-size:0.67rem;background:rgba(59,130,246,0.08);color:#1d4ed8;border:1px solid rgba(59,130,246,0.2);border-radius:4px;padding:2px 7px">Enterprise Integration</span>
+              <span style="font-size:0.67rem;background:rgba(59,130,246,0.08);color:#1d4ed8;border:1px solid rgba(59,130,246,0.2);border-radius:4px;padding:2px 7px">AI Governance</span>
+              <span style="font-size:0.67rem;background:rgba(59,130,246,0.08);color:#1d4ed8;border:1px solid rgba(59,130,246,0.2);border-radius:4px;padding:2px 7px">Greentown Labs</span>
+              <span style="font-size:0.67rem;background:rgba(59,130,246,0.08);color:#1d4ed8;border:1px solid rgba(59,130,246,0.2);border-radius:4px;padding:2px 7px">Houston Tech Ecosystem</span>
+            </div>
+          </div>
+
+          <!-- Selected Publications -->
+          <div style="padding:11px 13px;background:rgba(59,130,246,0.04);border-radius:var(--r-md);border:1px solid rgba(59,130,246,0.12)">
+            <div style="font-size:0.72rem;font-weight:700;color:var(--navy);margin-bottom:6px"><i class="fas fa-pen-nib" style="margin-right:5px;opacity:0.7"></i>Selected LinkedIn Publications</div>
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <div style="font-size:0.71rem;color:var(--text-secondary);line-height:1.5">📌 <em>"How to Avoid AI Tearing Your Company Apart"</em> — Oct 2025 · Proposes the Shoreless POC-first, legacy-integration framework as antidote to Fortune 500 AI chaos.</div>
+              <div style="font-size:0.71rem;color:var(--text-secondary);line-height:1.5">📌 <em>"When AI Goes Wrong: What 2025 Taught Us"</em> — Oct 2025 · Practitioner-level analysis of enterprise AI failure modes.</div>
+              <div style="font-size:0.71rem;color:var(--text-secondary);line-height:1.5">📌 <em>"Are Your Company's Rulebooks Ready for AI Coworkers?"</em> — Oct 2025 · AI governance and workforce readiness playbook.</div>
+              <div style="font-size:0.71rem;color:var(--text-secondary);line-height:1.5">📌 <em>"Mega Parser: Why We Switched to Smarter Document Processing"</em> — Oct 2025 · Technical deep-dive on Shoreless document intelligence pipeline.</div>
+              <div style="font-size:0.71rem;color:var(--text-secondary);line-height:1.5">📌 <em>"Don't Get Left Behind: 11 Insider Secrets for Selecting the Right AI Partner"</em> — May 2025 · Practical AI vendor evaluation framework, widely shared.</div>
+            </div>
+          </div>
+
+          <!-- Black Lake co-investor -->
+          <div style="padding:11px 13px;background:var(--bg);border-radius:var(--r-lg);border:1px solid var(--border-2)">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="width:30px;height:30px;background:linear-gradient(135deg,#374151,#6b7280);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;flex-shrink:0">BL</div>
+              <div style="flex:1">
+                <div style="font-size:0.82rem;font-weight:700;color:var(--navy)">Black Lake</div>
+                <div style="font-size:0.69rem;color:var(--text-tertiary)">Co-Investor · 5% minority equity stake</div>
+              </div>
+              <span class="kpi-card-badge" style="background:rgba(107,114,128,0.1);color:#374151;border:1px solid rgba(107,114,128,0.2)">5% Equity</span>
+            </div>
+          </div>
+
+          <!-- Team note -->
+          <div style="padding:10px 12px;background:var(--amber-light);border-radius:var(--r-md);border:1px solid rgba(245,158,11,0.2)">
+            <div style="font-size:0.72rem;color:#92400e;line-height:1.5"><strong>Team note:</strong> Single founder-operator model. Kenneth Myers holds all technical and commercial relationships (TC Energy vendor contact). Seed proceeds earmarked to hire first delivery engineers and reduce key-person concentration risk. Myers' public writing and Greentown Labs presence demonstrate credibility and pipeline-building capability beyond the cap table.</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- RISK ASSESSMENT -->
+      <div class="section" id="sec-risks">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(239,68,68,0.1)"><i class="fas fa-shield-alt" style="color:#dc2626"></i></div>
+          <div class="section-title">Risk Assessment</div>
+        </div>
+        <div class="risk-list">
+          <div class="risk-item high">
+            <span class="risk-badge high">HIGH</span>
+            <div class="risk-text"><strong>Customer Concentration:</strong> TC Energy represents ~100% of current contracted revenue. Loss or non-renewal of the TC Energy relationship would be material. Mitigated by active Phase 2 PO (signed, in progress) and multi-vertical pilots underway.</div>
+          </div>
+          <div class="risk-item high">
+            <span class="risk-badge high">HIGH</span>
+            <div class="risk-text"><strong>Founder / Key-Person Dependency:</strong> Kenneth Myers is the primary technical architect and the vendor contact on TC Energy's PO. Loss or incapacitation of Myers would jeopardize delivery. No succession plan visible at this stage.</div>
+          </div>
+          <div class="risk-item high">
+            <span class="risk-badge high">HIGH</span>
+            <div class="risk-text"><strong>Consulting-Heavy Revenue Model:</strong> Current revenue is services/implementation — not pure SaaS. Gross margins are near 100% today but scaling requires headcount. Transition to product-led recurring revenue is critical and unproven at scale.</div>
+          </div>
+          <div class="risk-item medium">
+            <span class="risk-badge medium">MED</span>
+            <div class="risk-text"><strong>Long Enterprise Sales Cycles:</strong> Energy company procurement is slow (12–18 months). The TC Energy PO took multiple phases to reach the current $329K scale. Replicating this in new verticals requires sustained pipeline development and capital.</div>
+          </div>
+          <div class="risk-item medium">
+            <span class="risk-badge medium">MED</span>
+            <div class="risk-text"><strong>Negative Equity / Early-Stage Financials:</strong> As of June 30, 2025, total equity was ($23,146) due to convertible note overhang. Post-Seed conversion normalizes this, but the company is pre-profitability and dependent on TC Energy cash flows.</div>
+          </div>
+          <div class="risk-item medium">
+            <span class="risk-badge medium">MED</span>
+            <div class="risk-text"><strong>Agentic AI Market Competition:</strong> Microsoft (Copilot), ServiceNow, UiPath, and Palantir are all targeting enterprise agentic AI. Shoreless's advantage is Microsoft-native architecture and energy vertical depth — but large platform incumbents have massive distribution leverage.</div>
+          </div>
+          <div class="risk-item low">
+            <span class="risk-badge low">LOW</span>
+            <div class="risk-text"><strong>Regulatory / Compliance:</strong> Energy sector AI deployments face increasing regulatory scrutiny. Shoreless's on-premise and hybrid deployment model is designed to satisfy compliance requirements, partially mitigating this risk.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXIT ANALYSIS -->
+      <div class="section" id="sec-exit">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(139,92,246,0.1)"><i class="fas fa-flag-checkered" style="color:#6d28d9"></i></div>
+          <div class="section-title">Exit Landscape & Strategic Acquirers</div>
+          <div class="section-sub">$10M cap · 20% disc. · Conv. Note → Seed conversion</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
+          <div style="background:var(--bg);border-radius:var(--r-xl);border:1px solid var(--border);padding:16px;text-align:center">
+            <div style="font-size:0.68rem;color:var(--text-tertiary);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Base Case Exit (FY28)</div>
+            <div style="font-size:1.3rem;font-weight:900;color:var(--navy)">$40–60M</div>
+            <div style="font-size:0.72rem;color:var(--text-secondary)">Strategic acq. at $5–8M ARR</div>
+            <div style="font-size:0.72rem;font-weight:700;color:#059669;margin-top:4px">10–20x MOIC on $250K note</div>
+          </div>
+          <div style="background:linear-gradient(135deg,rgba(16,185,129,0.06),rgba(6,182,212,0.06));border-radius:var(--r-xl);border:1px solid rgba(16,185,129,0.2);padding:16px;text-align:center">
+            <div style="font-size:0.68rem;color:#059669;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Upside — Microsoft Acquisition</div>
+            <div style="font-size:1.3rem;font-weight:900;color:var(--navy)">$100M+</div>
+            <div style="font-size:0.72rem;color:var(--text-secondary)">Platform / team acqui-hire + IP</div>
+            <div style="font-size:0.72rem;font-weight:700;color:#059669;margin-top:4px">50x+ MOIC scenario</div>
+          </div>
+          <div style="background:linear-gradient(135deg,rgba(245,158,11,0.05),rgba(239,68,68,0.05));border-radius:var(--r-xl);border:1px solid rgba(245,158,11,0.2);padding:16px;text-align:center">
+            <div style="font-size:0.68rem;color:#b45309;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Downside</div>
+            <div style="font-size:1.3rem;font-weight:900;color:var(--navy)">0–2x</div>
+            <div style="font-size:0.72rem;color:var(--text-secondary)">Stalls at TC Energy single client</div>
+            <div style="font-size:0.72rem;font-weight:700;color:#b45309;margin-top:4px">Partial recovery via note terms</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:10px">Potential Strategic Acquirers</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <span class="kpi-card-badge badge-blue" style="padding:5px 12px;font-size:0.72rem">Microsoft (native stack fit)</span>
+            <span class="kpi-card-badge badge-purple" style="padding:5px 12px;font-size:0.72rem">ServiceNow (workflow automation)</span>
+            <span class="kpi-card-badge badge-purple" style="padding:5px 12px;font-size:0.72rem">UiPath (RPA → agentic AI)</span>
+            <span class="kpi-card-badge badge-green" style="padding:5px 12px;font-size:0.72rem">Palantir (energy vertical AI)</span>
+            <span class="kpi-card-badge badge-amber" style="padding:5px 12px;font-size:0.72rem">Accenture / Deloitte (tech-enabled services)</span>
+            <span class="kpi-card-badge" style="padding:5px 12px;font-size:0.72rem;background:#f1f5f9;color:#374151">TC Energy (strategic license buyer)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECOMMENDATION -->
+      <div style="background:linear-gradient(135deg,#0c2340,#0e4a6e);border-radius:var(--r-xl);padding:20px;margin-top:0;color:#fff" id="sec-rec">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+          <div style="width:32px;height:32px;background:rgba(245,158,11,0.2);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center">
+            <i class="fas fa-seedling" style="color:#fcd34d;font-size:13px"></i>
+          </div>
+          <div style="font-size:0.96rem;font-weight:800">GP Recommendation: <span style="color:#fcd34d">INVEST — $250K Conv. Note / Series Seed</span></div>
+        </div>
+        <p style="font-size:0.8rem;color:rgba(255,255,255,0.75);line-height:1.7;margin:0 0 14px">
+          Shoreless represents a compelling early-stage bet on the <strong style="color:#fff">enterprise agentic AI wave</strong> with rare differentiation: 100% Microsoft-native architecture, a signed anchor contract with TC Energy ($329K PO), and quantifiable enterprise ROI (+59% throughput, -30% cost). At a $10M cap, the note offers asymmetric upside with near-term revenue visibility from contracted TC Energy deliverables. The primary risks — customer concentration and key-person dependency — are typical for seed-stage enterprise software and manageable with GS board involvement.
+        </p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+          <div style="background:rgba(255,255,255,0.07);border-radius:var(--r-lg);padding:12px">
+            <div style="font-size:0.65rem;color:rgba(255,255,255,0.45);margin-bottom:4px;font-weight:600;text-transform:uppercase">Use of Proceeds</div>
+            <div style="font-size:0.75rem;color:rgba(255,255,255,0.8);line-height:1.6">• TC Energy Phase 2 delivery<br>• Engineering team capacity<br>• New vertical pilots (logistics, RE)<br>• Working capital</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.07);border-radius:var(--r-lg);padding:12px">
+            <div style="font-size:0.65rem;color:rgba(255,255,255,0.45);margin-bottom:4px;font-weight:600;text-transform:uppercase">Key Milestones to Watch</div>
+            <div style="font-size:0.75rem;color:rgba(255,255,255,0.8);line-height:1.6">• TC Energy Phase 2 completion<br>• Second enterprise customer signed<br>• PLATO platform productized<br>• Series A raise $2–5M (FY26)</div>
+          </div>
+          <div style="background:rgba(245,158,11,0.12);border-radius:var(--r-lg);padding:12px;border:1px solid rgba(245,158,11,0.2)">
+            <div style="font-size:0.65rem;color:#fcd34d;margin-bottom:4px;font-weight:600;text-transform:uppercase">GS Value-Add</div>
+            <div style="font-size:0.75rem;color:rgba(255,255,255,0.8);line-height:1.6">• B2B SaaS GTM playbooks<br>• Microsoft partner network<br>• Energy sector introductions<br>• Board / investor advisory</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;padding:10px 14px;background:rgba(255,255,255,0.05);border-radius:var(--r-md);border:1px solid rgba(255,255,255,0.1)">
+          <div style="font-size:0.7rem;color:rgba(255,255,255,0.55);line-height:1.6">
+            <strong style="color:rgba(255,255,255,0.75)">Prepared by Derek · October 2025</strong> · Sources: Shoreless Deal Memo (Aug 2025), TC Energy PO #4500664463, Series Seed Purchase Agreement, Capitalization Table, H1 2025 P&L, Balance Sheet (Jun 30 2025), SPV XXVII PPM, Compliance Certificate.
+          </div>
+        </div>
+      </div>
+
+      <div style="height:24px"></div>
+    </div><!-- /dash-left -->
+
+    <!-- ══ RIGHT: AI CHAT PANEL ══ -->
+    <div class="ai-panel" id="aiPanel">
+      <div class="ai-panel-header">
+        <div class="ai-panel-avatar"><i class="fas fa-robot" style="color:#fff;font-size:14px"></i></div>
+        <div>
+          <div class="ai-panel-title">Derek AI</div>
+          <div class="ai-panel-sub">Shoreless Deal Intelligence</div>
+        </div>
+        <div class="ai-panel-context-pill" id="contextPill">
+          <i class="fas fa-circle" style="font-size:6px;color:#06b6d4"></i> Shoreless · Seed
+        </div>
+      </div>
+
+      <!-- SECTION CHIPS -->
+      <div class="ai-section-strip">
+        <button class="ai-section-chip" onclick="quickAsk('overview')"><span class="chip-dot" style="background:#06b6d4"></span>Overview</button>
+        <button class="ai-section-chip" onclick="quickAsk('thesis')"><span class="chip-dot" style="background:#10b981"></span>Thesis</button>
+        <button class="ai-section-chip" onclick="quickAsk('financials')"><span class="chip-dot" style="background:#f59e0b"></span>Financials</button>
+        <button class="ai-section-chip" onclick="quickAsk('risks')"><span class="chip-dot" style="background:#ef4444"></span>Risks</button>
+        <button class="ai-section-chip" onclick="quickAsk('terms')"><span class="chip-dot" style="background:#8b5cf6"></span>Terms</button>
+        <button class="ai-section-chip" onclick="quickAsk('exit')"><span class="chip-dot" style="background:#3b82f6"></span>Exit</button>
+      </div>
+
+      <!-- MESSAGES -->
+      <div class="ai-messages" id="aiMessages">
+        <div class="ai-idle" id="aiIdle">
+          <div class="ai-idle-icon"><i class="fas fa-robot"></i></div>
+          <h3>Ask me about Shoreless</h3>
+          <p>I have full access to the deal memo, financial data, term sheet, and cap table.</p>
+          <div class="ai-idle-tips">
+            <div class="ai-idle-tip" onclick="sendTip(this)">
+              <span class="ai-idle-tip-icon">🏭</span>
+              <span class="ai-idle-tip-text">What is the TC Energy deal and why does it matter?</span>
+            </div>
+            <div class="ai-idle-tip" onclick="sendTip(this)">
+              <span class="ai-idle-tip-icon">📋</span>
+              <span class="ai-idle-tip-text">Summarize the Series Seed deal terms</span>
+            </div>
+            <div class="ai-idle-tip" onclick="sendTip(this)">
+              <span class="ai-idle-tip-icon">⚠️</span>
+              <span class="ai-idle-tip-text">What are the top risks in this investment?</span>
+            </div>
+            <div class="ai-idle-tip" onclick="sendTip(this)">
+              <span class="ai-idle-tip-icon">🚪</span>
+              <span class="ai-idle-tip-text">Who are the most likely strategic acquirers?</span>
+            </div>
+            <div class="ai-idle-tip" onclick="sendTip(this)">
+              <span class="ai-idle-tip-icon">💻</span>
+              <span class="ai-idle-tip-text">Why does the Microsoft stack matter competitively?</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INPUT -->
+      <div class="ai-input-area">
+        <div class="ai-input-row">
+          <textarea class="ai-textarea" id="aiInput" placeholder="Ask about Shoreless deal…" rows="3" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="ai-send-btn" onclick="sendMessage()"><i class="fas fa-paper-plane" style="font-size:12px"></i></button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /dash-body-wrap -->
+</div><!-- /dash-page -->
+
+<script>
+// ══════════════════════════════════════
+// PASSCODE GATE
+// ══════════════════════════════════════
+const PASSCODE = '77002';
+
+function unlockGate() {
+  document.getElementById('gate').style.display = 'none';
+  document.getElementById('mainPage').style.display = 'flex';
+  sessionStorage.setItem('derek_unlocked', '1');
+  setTimeout(initCharts, 100);
+}
+function checkGate() {
+  const v = document.getElementById('gateInput').value.trim();
+  if (v === PASSCODE) {
+    unlockGate();
+  } else {
+    const err = document.getElementById('gateErr');
+    err.style.display = 'block';
+    document.getElementById('gateInput').style.borderColor = '#ef4444';
+    setTimeout(() => { err.style.display = 'none'; document.getElementById('gateInput').style.borderColor = ''; }, 3000);
+  }
+}
+document.getElementById('gateInput').addEventListener('keydown', e => { if (e.key === 'Enter') checkGate(); });
+if (sessionStorage.getItem('derek_unlocked') === '1') unlockGate();
+
+// ══════════════════════════════════════
+// DROPDOWN
+// ══════════════════════════════════════
+function toggleDd() {
+  document.getElementById('navDdMenu').classList.toggle('open');
+  document.getElementById('dateDdMenu').classList.remove('open');
+}
+function toggleDateMenu() {
+  document.getElementById('dateDdMenu').classList.toggle('open');
+  document.getElementById('navDdMenu').classList.remove('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#navDd')) {
+    document.getElementById('navDdMenu').classList.remove('open');
+  }
+  if (!e.target.closest('.date-dropdown')) {
+    document.getElementById('dateDdMenu').classList.remove('open');
+  }
+});
+
+// ══════════════════════════════════════
+// CHARTS
+// ══════════════════════════════════════
+function initCharts() {
+  // Revenue Trajectory Chart
+  const rCtx = document.getElementById('revenueChart').getContext('2d');
+  new Chart(rCtx, {
+    type: 'bar',
+    data: {
+      labels: ['H1 2025\n(Actual)', 'H2 2025\n(TC Energy PO)', 'FY2025E', 'FY2026E\n(Base)', 'FY2027E\n(Base)'],
+      datasets: [
+        {
+          label: 'Revenue ($K)',
+          data: [100, 329.6, 430, 1000, 2000],
+          backgroundColor: [
+            'rgba(100,116,139,0.6)',
+            'rgba(16,185,129,0.7)',
+            'rgba(6,182,212,0.7)',
+            'rgba(6,182,212,0.5)',
+            'rgba(6,182,212,0.35)'
+          ],
+          borderRadius: 6,
+          borderSkipped: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ' Revenue: $' + ctx.raw.toLocaleString() + 'K'
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 } } },
+        y: {
+          grid: { color: '#f1f5f9' },
+          ticks: { font: { family: 'JetBrains Mono', size: 10 }, callback: v => '$' + v + 'K' }
+        }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════
+// AI CHAT RESPONSES
+// ══════════════════════════════════════
+const AI_RESPONSES = {
+  overview: {
+    html: `<h4>Shoreless — Deal Overview</h4>
+    <p>Shoreless, Inc. is an <strong>enterprise agentic AI company</strong> built 100% on Microsoft C#/.NET, targeting energy, logistics, accounting, and real estate verticals.</p>
+    <ul>
+      <li>Founded ~2021 · Katy, TX · Texas C-Corp</li>
+      <li>Anchor customer: TC Energy ($329,600 Phase 2 PO signed)</li>
+      <li>Projected ARR: $600K+ (FY25 annualized)</li>
+      <li>Investment: $250K convertible note → Series Seed (via GSV SPV XXVII)</li>
+      <li>Valuation cap: $10M · 20% discount</li>
+    </ul>`,
+    update: { section: 'sec-header', label: 'Deal Overview Highlighted', desc: 'Scrolls to deal header banner with key stats' }
+  },
+  thesis: {
+    html: `<h4>Investment Thesis (6 Pillars)</h4>
+    <ul>
+      <li><strong>Microsoft-Native:</strong> 100% C#/.NET — natural ISV fit for enterprise Microsoft stack</li>
+      <li><strong>TC Energy Validated:</strong> Signed $329K PO for production agentic AI deployment</li>
+      <li><strong>Quantifiable ROI:</strong> +59% throughput, -30% cost — real procurement-trigger metrics</li>
+      <li><strong>Large TAM:</strong> $25B+ intelligent automation market; $14B+ energy pipeline ops by 2030</li>
+      <li><strong>Experienced Founder:</strong> Kenneth Myers (CEO, C#/.NET architect, 95% owner)</li>
+      <li><strong>Right Timing:</strong> Enterprise shift from LLM chat → production agentic AI is 2025–2026</li>
+    </ul>`,
+    update: { section: 'sec-thesis', label: 'Investment Thesis Highlighted', desc: 'Highlights the 6-pillar investment thesis section' }
+  },
+  financials: {
+    html: `<h4>Financial Summary</h4>
+    <p><strong>H1 2025 Actuals:</strong> $100,150 revenue · ($23,146) net loss · $259,650 cash</p>
+    <p><strong>TC Energy PO (H2 2025):</strong> $329,600 contracted · $41,200/month · May–Dec 2025</p>
+    <p><strong>FY2025E Total:</strong> ~$430K combined revenue</p>
+    <ul>
+      <li>Gross margin: ~100% (services, no product COGS)</li>
+      <li>Primary cost: contract labor ($114.5K in H1)</li>
+      <li>AR: $67,400 outstanding · Net 60 payment terms</li>
+      <li>Convertible notes: $350K outstanding (auto-converts at Seed close)</li>
+    </ul>`,
+    update: { section: 'sec-financials', label: 'Financials Highlighted', desc: 'Highlights the financial snapshot section' }
+  },
+  risks: {
+    html: `<h4>Top Risks</h4>
+    <ul>
+      <li>🔴 <strong>Customer Concentration:</strong> TC Energy = ~100% of contracted revenue</li>
+      <li>🔴 <strong>Key-Person Risk:</strong> Kenneth Myers (CEO) is sole architect and TC Energy vendor contact</li>
+      <li>🔴 <strong>Services vs SaaS Model:</strong> Revenue is implementation-heavy, not pure recurring SaaS</li>
+      <li>🟡 <strong>Long Sales Cycles:</strong> Enterprise energy procurement = 12–18 months</li>
+      <li>🟡 <strong>Negative Equity:</strong> ($23K) at Jun 30 due to convertible note overhang</li>
+      <li>🟡 <strong>Competitive Pressure:</strong> Microsoft Copilot, ServiceNow, UiPath all in market</li>
+    </ul>
+    <p>Mitigants: TC Energy PO is signed and in progress; series seed provides runway; GS board involvement for GTM and team building.</p>`,
+    update: { section: 'sec-risks', label: 'Risk Assessment Highlighted', desc: 'Highlights the risk assessment section' }
+  },
+  terms: {
+    html: `<h4>Series Seed Deal Terms</h4>
+    <ul>
+      <li><strong>Vehicle:</strong> GSV SPV XXVII Series LLC</li>
+      <li><strong>Prior note:</strong> $250K convertible · $10M cap · 20% discount → auto-converts at Seed</li>
+      <li><strong>Seed-1 price:</strong> $0.2833/share (from converted notes)</li>
+      <li><strong>Seed-2 price:</strong> $1.5816/share (new cash investors)</li>
+      <li><strong>Initial closing:</strong> Oct 1, 2025 · 3rd closing: Jan 22, 2026</li>
+      <li><strong>SPV investors:</strong> Mayes Middleton ($50K), Rocker U Interests</li>
+      <li><strong>Additional Seed-2:</strong> Up to 847,245 shares available within 180 days of closing</li>
+    </ul>`,
+    update: { section: 'sec-terms', label: 'Deal Terms Highlighted', desc: 'Highlights deal terms section' }
+  },
+  exit: {
+    html: `<h4>Exit Landscape</h4>
+    <p>Three exit scenarios on $250K note at $10M cap:</p>
+    <ul>
+      <li><strong>Base (FY28):</strong> Strategic M&A at $40–60M → 10–20x MOIC</li>
+      <li><strong>Upside — Microsoft:</strong> Acqui-hire or platform acquisition → $100M+ → 50x+ MOIC</li>
+      <li><strong>Downside:</strong> Stalls at TC Energy; 0–2x recovery via note protections</li>
+    </ul>
+    <p><strong>Top acquirers:</strong> Microsoft (native stack), ServiceNow, UiPath, Palantir, Accenture/Deloitte. Microsoft is the highest-probability strategic fit given the 100% C#/.NET architecture and potential sidecar interest already noted in deal documents.</p>`,
+    update: { section: 'sec-exit', label: 'Exit Analysis Highlighted', desc: 'Highlights the exit analysis section' }
+  },
+  'tc energy': {
+    html: `<h4>TC Energy — Anchor Client Analysis</h4>
+    <p><strong>PO #4500664463</strong> — Signed May 2025</p>
+    <ul>
+      <li>Total value: $329,600 (8 months · $41,200/mo)</li>
+      <li>Period: May 1 – Dec 31, 2025</li>
+      <li>Project: Agentic AI for US Gas Commercial (Project C.002213)</li>
+      <li>Buyer contact: Elize Moreau (elize_moreau@tcenergy.com)</li>
+      <li>Payment terms: Net 60 · invoices_us@tcenergy.com</li>
+    </ul>
+    <p>TC Energy is a top-5 North American pipeline operator (~$14B revenue). This is not a POC — it is a multi-month production deployment at $41K/month. Strong signal of enterprise-readiness and product-market fit in energy.</p>`,
+    update: { section: 'sec-customers', label: 'TC Energy Highlighted', desc: 'Highlights the customer traction section' }
+  },
+  'microsoft': {
+    html: `<h4>Why Microsoft Stack Matters</h4>
+    <p>Shoreless is built <strong>100% on C#/.NET</strong> — the dominant stack in Fortune 500 enterprise IT:</p>
+    <ul>
+      <li>Direct Azure and Microsoft 365 integration without middleware layers</li>
+      <li>Native fit for Microsoft Copilot extensibility architecture</li>
+      <li>Reduces enterprise security review cycles (vs. Python/cloud-native stacks)</li>
+      <li>ISV partnership pathway to Microsoft AppSource distribution</li>
+      <li>Microsoft sidecar investor interest noted in deal documents</li>
+    </ul>
+    <p>For energy companies like TC Energy with heavily Microsoft-standardized IT environments, this is a procurement-simplification argument — not just a technical one.</p>`,
+    update: { section: 'sec-product', label: 'Product & Tech Highlighted', desc: 'Highlights the product and technology section' }
+  },
+  'product': { ref: 'microsoft' },
+  'technology': { ref: 'microsoft' },
+  'team': {
+    html: `<h4>Founding Team</h4>
+    <p><strong>Kenneth Myers (CEO &amp; Founder, 95% equity):</strong> Seasoned enterprise software operator and AI entrepreneur. 20+ years building technology products on Microsoft/.NET stack. Leads all sales, delivery, and product development at Shoreless. Primary vendor contact on TC Energy PO. Based in Katy, TX.</p>
+    <p><strong>Thought leadership:</strong> Active LinkedIn publisher (10+ articles in 2025) covering AI governance, legacy-first integration, and the "AI as Iron Man suit" philosophy. Shoreless AI lab opened at Greentown Labs (Houston) in 2025. Authored the <em>Jon Bragg</em> thriller series (4 books, optioned for TV). Kickboxing Black Belt. Ordained Elder, Grand Lakes Presbyterian Church.</p>
+    <p><strong>Key risk:</strong> Single-founder model — all technical delivery, client relationships, and IP reside with Myers. Seed proceeds intended to hire first engineers and reduce concentration risk.</p>`,
+    update: { section: 'sec-team', label: 'Team Section Highlighted', desc: 'Highlights the founding team section' }
+  },
+  'recommendation': {
+    html: `<h4>GP Recommendation</h4>
+    <p><strong>INVEST — $250K Conv. Note / Series Seed</strong></p>
+    <p>Shoreless is a compelling early-stage bet on the enterprise agentic AI wave. The TC Energy signed PO provides near-term revenue visibility. Microsoft-native architecture creates a durable competitive moat. At a $10M cap, the risk/reward is asymmetric — base case 10–20x MOIC, upside Microsoft acquisition scenario at 50x+.</p>
+    <p><strong>Primary watch items:</strong> TC Energy Phase 2 completion, second enterprise logo signed, and progress toward productizing the PLATO platform into recurring SaaS revenue.</p>`,
+    update: { section: 'sec-rec', label: 'Recommendation Highlighted', desc: 'Highlights the GP recommendation section' }
+  },
+  'cap table': { ref: 'terms' },
+  'capitalization': { ref: 'terms' },
+  'revenue': { ref: 'financials' },
+  'plato': { ref: 'microsoft' }
+};
+
+function escAttr(s) { return s.replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function getPanelResponse(text) {
+  const t = text.toLowerCase();
+  for (const [key, val] of Object.entries(AI_RESPONSES)) {
+    if (val.ref) continue;
+    if (t.includes(key)) return val;
+  }
+  for (const [key, val] of Object.entries(AI_RESPONSES)) {
+    if (val.ref && t.includes(key)) return AI_RESPONSES[val.ref];
+  }
+  return {
+    html: `<h4>Shoreless Deal Analysis</h4>
+    <p>I have full knowledge of the Shoreless deal including:</p>
+    <ul>
+      <li>TC Energy PO ($329,600, signed)</li>
+      <li>H1 2025 P&L and Balance Sheet</li>
+      <li>Series Seed term sheet (Oct 1, 2025)</li>
+      <li>Cap table (Kenneth Myers 95%, Black Lake 5%)</li>
+      <li>Investment thesis and risk factors</li>
+      <li>Exit scenarios and strategic acquirers</li>
+    </ul>
+    <p>Try asking about: <em>TC Energy, financials, risks, terms, team, exit, product, or Microsoft stack.</em></p>`
+  };
+}
+
+function addMessage(role, html) {
+  const idle = document.getElementById('aiIdle');
+  if (idle) idle.remove();
+  const msgs = document.getElementById('aiMessages');
+  const isBot = role === 'bot';
+  const div = document.createElement('div');
+  div.className = 'ai-msg ' + role;
+  div.innerHTML = `
+    <div class="ai-msg-avatar ${role}">${isBot ? '<i class="fas fa-robot" style="font-size:10px"></i>' : '<i class="fas fa-user" style="font-size:10px"></i>'}</div>
+    <div class="ai-msg-bubble">${html}</div>
+  `;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function addUpdateCard(resp) {
+  if (!resp.update) return;
+  const msgs = document.getElementById('aiMessages');
+  const card = document.createElement('div');
+  card.className = 'ai-update-card';
+  card.innerHTML = `
+    <div class="ai-update-card-title"><i class="fas fa-check-circle"></i> ${escAttr(resp.update.label)}</div>
+    <div class="ai-update-card-desc">${escAttr(resp.update.desc)}</div>
+  `;
+  msgs.appendChild(card);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function applyUpdate(sectionId, btn) {
+  const el = document.getElementById(sectionId);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.add('section-flash');
+  setTimeout(() => el.classList.remove('section-flash'), 2500);
+  btn.innerHTML = '<i class="fas fa-check-circle"></i> Applied!';
+  btn.classList.add('applied');
+  btn.disabled = true;
+}
+
+function sendMessage() {
+  const input = document.getElementById('aiInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  input.style.height = '';
+  addMessage('user', text);
+  setTimeout(() => {
+    const resp = getPanelResponse(text);
+    addMessage('bot', resp.html);
+    if (resp.update) addUpdateCard(resp);
+  }, 400);
+}
+
+function sendTip(el) {
+  const text = el.querySelector('.ai-idle-tip-text').textContent;
+  document.getElementById('aiInput').value = text;
+  sendMessage();
+}
+
+function quickAsk(key) {
+  document.querySelectorAll('.ai-section-chip').forEach(c => c.classList.remove('active'));
+  event.target.closest('.ai-section-chip').classList.add('active');
+  const resp = AI_RESPONSES[key];
+  if (!resp) return;
+  addMessage('user', key.charAt(0).toUpperCase() + key.slice(1));
+  setTimeout(() => {
+    addMessage('bot', resp.html);
+    if (resp.update) addUpdateCard(resp);
+  }, 300);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(Math.max(ta.scrollHeight, 64), 120) + 'px';
+}
+
+/* ─────────────────────────────────────────────
+   PDF EXPORT — full left-panel capture
+───────────────────────────────────────────── */
+async function exportPDF() {
+  const btn = document.getElementById('pdfBtn');
+  btn.classList.add('loading');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating…';
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const source = document.getElementById('dashLeft');
+
+    // ── 1. Expand the panel fully before capture ──────────────────────
+    const origOverflow = source.style.overflow;
+    const origHeight   = source.style.height;
+    source.style.overflow = 'visible';
+    source.style.height   = 'auto';
+    await new Promise(r => setTimeout(r, 120)); // let layout settle
+
+    // ── 2. Capture at 2× resolution for crisp text ────────────────────
+    const canvas = await html2canvas(source, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#f0f4f8',
+      logging: false,
+      scrollX: 0,
+      scrollY: 0,
+      windowWidth: source.scrollWidth,
+      windowHeight: source.scrollHeight,
+      imageTimeout: 8000,
+      onclone: (doc) => {
+        // Ensure cloned element shows all content
+        const el = doc.getElementById('dashLeft');
+        if (el) {
+          el.style.overflow = 'visible';
+          el.style.height   = 'auto';
+          el.style.maxHeight = 'none';
+        }
+      }
+    });
+
+    // Restore
+    source.style.overflow = origOverflow;
+    source.style.height   = origHeight;
+
+    // ── 3. PDF page setup — A4 portrait ───────────────────────────────
+    const PAGE_W_MM   = 210;   // A4 width
+    const PAGE_H_MM   = 297;   // A4 height
+    const MARGIN_MM   = 12;    // margin each side
+    const CONTENT_W   = PAGE_W_MM - MARGIN_MM * 2;
+
+    // Header / footer heights
+    const HEADER_H    = 22;
+    const FOOTER_H    = 14;
+    const CONTENT_AREA = PAGE_H_MM - MARGIN_MM - HEADER_H - FOOTER_H;
+
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+
+    // ── 4. Scale canvas → PDF content width ───────────────────────────
+    const PX_TO_MM    = CONTENT_W / canvas.width;
+    const imgH_mm     = canvas.height * PX_TO_MM;
+    const totalPages  = Math.ceil(imgH_mm / CONTENT_AREA);
+    const imgData     = canvas.toDataURL('image/jpeg', 0.95);
+
+    // ── 5. Draw each page ─────────────────────────────────────────────
+    for (let page = 0; page < totalPages; page++) {
+      if (page > 0) pdf.addPage();
+
+      // ── Header bar ────────────────────────────────────────────────
+      pdf.setFillColor(12, 35, 64);         // --navy
+      pdf.rect(0, 0, PAGE_W_MM, HEADER_H, 'F');
+
+      // Accent stripe
+      pdf.setFillColor(6, 182, 212);        // --cyan
+      pdf.rect(0, HEADER_H - 2, PAGE_W_MM, 2, 'F');
+
+      // Company name
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(11);
+      pdf.setTextColor(255, 255, 255);
+      pdf.text('Shoreless, Inc.  —  Deal Memo', MARGIN_MM, 9);
+
+      // Subtitle
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7.5);
+      pdf.setTextColor(103, 232, 249);      // cyan-200
+      pdf.text('Golden Section Ventures  ·  Series Seed  ·  Oct 2025  ·  CONFIDENTIAL', MARGIN_MM, 15.5);
+
+      // Page number (top right)
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7);
+      pdf.setTextColor(148, 163, 184);
+      pdf.text(`Page ${page + 1} of ${totalPages}`, PAGE_W_MM - MARGIN_MM, 9, { align: 'right' });
+
+      // GS badge (top right line 2)
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(103, 232, 249);
+      pdf.text('GS LEAD INVESTOR', PAGE_W_MM - MARGIN_MM, 15.5, { align: 'right' });
+
+      // ── Clip and place image slice ─────────────────────────────────
+      const yOffsetMM = page * CONTENT_AREA;
+
+      // Convert mm back to canvas px for clipping
+      const srcY      = (yOffsetMM / PX_TO_MM);
+      const srcH      = Math.min(CONTENT_AREA / PX_TO_MM, canvas.height - srcY);
+      const sliceH_mm = srcH * PX_TO_MM;
+
+      if (srcH <= 0) continue;
+
+      // Create a slice canvas
+      const slice = document.createElement('canvas');
+      slice.width  = canvas.width;
+      slice.height = Math.ceil(srcH);
+      const ctx = slice.getContext('2d');
+      ctx.drawImage(canvas, 0, srcY, canvas.width, srcH, 0, 0, canvas.width, srcH);
+
+      const sliceData = slice.toDataURL('image/jpeg', 0.95);
+      pdf.addImage(sliceData, 'JPEG',
+        MARGIN_MM,
+        HEADER_H + 2,          // just below header stripe
+        CONTENT_W,
+        sliceH_mm,
+        undefined, 'FAST'
+      );
+
+      // ── Footer bar ────────────────────────────────────────────────
+      const footerY = PAGE_H_MM - FOOTER_H;
+      pdf.setFillColor(248, 249, 251);
+      pdf.rect(0, footerY, PAGE_W_MM, FOOTER_H, 'F');
+      pdf.setDrawColor(226, 232, 240);
+      pdf.setLineWidth(0.3);
+      pdf.line(0, footerY, PAGE_W_MM, footerY);
+
+      // Left: Prepared by
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(107, 114, 128);
+      pdf.text('Prepared by Derek · Golden Section Ventures · Strictly Confidential — Not for Distribution', MARGIN_MM, footerY + 5.5);
+
+      // Right: eSapiens
+      pdf.setTextColor(75, 86, 210);
+      pdf.setFontSize(6.5);
+      pdf.text('Powered by eSapiens.AI', PAGE_W_MM - MARGIN_MM, footerY + 5.5, { align: 'right' });
+
+      // Footer bottom line: date + GS info
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6);
+      pdf.setTextColor(156, 163, 175);
+      const today = new Date().toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+      pdf.text(`Generated ${today}  ·  Sources: Deal Memo, TC Energy PO #4500664463, Series Seed Agreement, H1 2025 Financials`, MARGIN_MM, footerY + 10);
+    }
+
+    // ── 6. Save ───────────────────────────────────────────────────────
+    const dateStr = new Date().toISOString().slice(0,10);
+    pdf.save(`Shoreless_DealMemo_GS_${dateStr}.pdf`);
+
+  } catch (err) {
+    console.error('PDF export failed:', err);
+    alert('PDF export failed. Please try again.');
+  } finally {
+    btn.classList.remove('loading');
+    btn.innerHTML = '<i class="fas fa-file-pdf"></i> Export PDF';
+  }
+}
+</script>
+</body>
+</html>

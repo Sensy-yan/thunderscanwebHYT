@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>MobileMind Technologies — Credit Memo — Derek</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root{
+      --bg:#f0f4f8;--bg-2:#e8edf2;--white:#fff;--navy:#0c2340;
+      --border:#e2e8f0;--border-2:#f1f5f9;
+      --text-secondary:#4b5563;--text-tertiary:#9ca3af;
+      --green:#059669;--green-light:#d1fae5;
+      --amber:#d97706;--amber-light:#fef3c7;
+      --red:#dc2626;--red-light:#fee2e2;
+      --blue:#2563eb;--blue-light:#dbeafe;
+      --teal:#0e7490;--teal-light:#cffafe;
+      --r-sm:6px;--r-md:8px;--r-lg:12px;--r-xl:16px;--r-full:999px;
+      --t:0.15s ease;
+    }
+    html,body{height:100%;margin:0;padding:0;overflow:hidden;font-family:'Inter',sans-serif;background:var(--bg);}
+    #gate{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0c2340 0%,#134e6f 50%,#0c2340 100%);display:flex;align-items:center;justify-content:center;}
+    .gate-card{background:rgba(255,255,255,0.06);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:44px 40px;width:340px;text-align:center;}
+    .gate-gs-logo{display:block;height:64px;width:auto;margin:0 auto 20px;opacity:0.92;}
+    .gate-sub{font-size:0.78rem;color:rgba(255,255,255,0.55);margin-bottom:28px;}
+    .gate-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);border-radius:999px;padding:3px 12px;font-size:0.68rem;font-weight:700;color:#fca5a5;margin-bottom:20px;}
+    .gate-input{width:100%;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:0.9rem;font-family:'Inter',sans-serif;text-align:center;letter-spacing:3px;outline:none;box-sizing:border-box;}
+    .gate-input::placeholder{color:rgba(255,255,255,0.3);letter-spacing:1px;}
+    .gate-input:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(6,182,212,0.15);}
+    .gate-btn{width:100%;margin-top:12px;padding:11px;border-radius:12px;border:none;background:linear-gradient(135deg,#0e7490,#22d3ee);color:#fff;font-size:0.88rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;}
+    .gate-err{color:#fca5a5;font-size:0.74rem;margin-top:8px;display:none;}
+    .gate-esapiens{margin-top:20px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08);text-align:center;}
+    .gate-esapiens a{font-size:0.68rem;color:rgba(255,255,255,0.35);text-decoration:none;}
+    #mainPage{display:none;height:100vh;flex-direction:column;overflow:hidden;}
+    .topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 20px;height:56px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+    .topbar-icon{width:34px;height:34px;background:linear-gradient(135deg,#0e7490,#22d3ee);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .topbar-icon i{font-size:14px;color:#fff;}
+    .topbar-title{font-size:0.96rem;font-weight:700;color:var(--navy);letter-spacing:-0.01em;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .topbar-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:0.68rem;font-weight:700;letter-spacing:0.03em;}
+    .tag-green{background:var(--green-light);color:var(--green);}
+    .tag-amber{background:var(--amber-light);color:var(--amber);}
+    .tag-teal{background:var(--teal-light);color:var(--teal);}
+    .tag-navy{background:#e0e7ef;color:var(--navy);}
+    .tag-blue{background:var(--blue-light);color:var(--blue);}
+    .topbar-dd{position:relative;margin-left:8px;}
+    .topbar-dd-btn{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);font-size:0.76rem;font-weight:600;color:var(--text-secondary);cursor:pointer;}
+    .topbar-dd-menu{display:none;position:absolute;top:calc(100%+6px);right:0;background:var(--white);border:1px solid var(--border);border-radius:12px;min-width:220px;box-shadow:0 8px 32px rgba(0,0,0,0.12);z-index:999;overflow:hidden;}
+    .topbar-dd-menu.open{display:block;}
+    .dd-item{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:0.78rem;font-weight:500;color:#374151;text-decoration:none;}
+    .dd-item:hover{background:var(--bg);}
+    .dd-item i{width:14px;color:var(--text-tertiary);}
+    .pdf-btn{display:flex;align-items:center;gap:6px;padding:6px 13px;border-radius:8px;border:1px solid rgba(220,38,38,0.3);background:rgba(220,38,38,0.07);color:#dc2626;font-size:0.74rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;white-space:nowrap;}
+    .pdf-btn:hover{background:rgba(220,38,38,0.14);}
+    .body-wrap{display:flex;flex:1;overflow:hidden;}
+    .left-nav{width:192px;flex-shrink:0;background:var(--white);border-right:1px solid var(--border);overflow-y:auto;padding:12px 0;}
+    .nav-section-label{font-size:0.66rem;font-weight:700;color:var(--text-tertiary);letter-spacing:0.08em;text-transform:uppercase;padding:8px 16px 4px;}
+    .nav-item{display:flex;align-items:center;gap:8px;padding:7px 16px;font-size:0.78rem;font-weight:500;color:var(--text-secondary);cursor:pointer;border-left:2px solid transparent;}
+    .nav-item:hover{background:var(--bg);color:var(--navy);}
+    .nav-item.active{background:#f0f9ff;color:var(--teal);border-left-color:var(--teal);font-weight:600;}
+    .nav-item i{width:14px;font-size:11px;flex-shrink:0;}
+    .main-scroll{flex:1;overflow-y:auto;padding:20px;}
+    .hero{background:linear-gradient(135deg,#0c2340 0%,#134e6f 60%,#0e7490 100%);border-radius:16px;padding:28px 32px;margin-bottom:20px;color:#fff;position:relative;overflow:hidden;}
+    .hero::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,0.04);}
+    .hero-top{display:flex;align-items:flex-start;gap:20px;margin-bottom:20px;}
+    .hero-logo{width:52px;height:52px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .hero-logo i{font-size:22px;color:#fff;}
+    .hero-name{font-size:1.4rem;font-weight:800;letter-spacing:-0.02em;line-height:1.1;}
+    .hero-sub{font-size:0.8rem;color:rgba(255,255,255,0.65);margin-top:4px;}
+    .hero-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+    .hero-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:700;letter-spacing:0.04em;background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.85);border:1px solid rgba(255,255,255,0.15);}
+    .hero-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+    .hero-kpi{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:14px 16px;}
+    .hero-kpi-label{font-size:0.73rem;font-weight:600;color:rgba(255,255,255,0.55);letter-spacing:0.05em;text-transform:uppercase;margin-bottom:6px;}
+    .hero-kpi-val{font-size:1.1rem;font-weight:700;color:#fff;letter-spacing:-0.01em;line-height:1;}
+    .hero-kpi-sub{font-size:0.76rem;color:rgba(255,255,255,0.5);margin-top:4px;}
+    .section{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:20px 22px;margin-bottom:16px;}
+    .section-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+    .section-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .section-icon i{font-size:12px;}
+    .section-title{font-size:0.94rem;font-weight:700;color:var(--navy);}
+    .section-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+    .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+    .kpi-card{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:16px 18px;position:relative;overflow:hidden;}
+    .kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+    .kpi-card.green::before{background:var(--green);}
+    .kpi-card.amber::before{background:var(--amber);}
+    .kpi-card.blue::before{background:var(--blue);}
+    .kpi-card.teal::before{background:var(--teal);}
+    .kpi-card.red::before{background:var(--red);}
+    .kpi-label{font-size:0.77rem;font-weight:600;color:var(--text-tertiary);letter-spacing:0.04em;text-transform:uppercase;margin-bottom:6px;}
+    .kpi-val{font-size:1.14rem;font-weight:800;color:var(--navy);letter-spacing:-0.01em;line-height:1;}
+    .kpi-sub{font-size:0.78rem;color:var(--text-secondary);margin-top:5px;}
+    .kpi-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:0.70rem;font-weight:700;margin-top:6px;}
+    .kpi-badge.up{background:var(--green-light);color:var(--green);}
+    .kpi-badge.down{background:var(--red-light);color:var(--red);}
+    .kpi-badge.neutral{background:#f1f5f9;color:#64748b;}
+    .terms-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;}
+    .term-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border-2);gap:12px;}
+    .term-row:last-child{border-bottom:none;}
+    .term-label{font-size:0.79rem;color:var(--text-secondary);font-weight:500;}
+    .term-value{font-size:0.79rem;font-weight:700;color:var(--navy);text-align:right;}
+    .terms-left{padding-right:16px;border-right:1px solid var(--border);}
+    .terms-right{padding-left:16px;}
+    .fin-table{width:100%;border-collapse:collapse;font-size:0.84rem;}
+    .fin-table th{padding:8px 10px;text-align:right;font-size:0.75rem;font-weight:600;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;border-bottom:2px solid var(--border);background:var(--bg);}
+    .fin-table th:first-child{text-align:left;}
+    .fin-table td{padding:7px 10px;border-bottom:1px solid var(--border-2);text-align:right;color:var(--navy);font-weight:500;}
+    .fin-table td:first-child{text-align:left;color:var(--text-secondary);font-weight:500;}
+    .fin-table tr.subtotal td{font-weight:700;background:var(--bg);color:var(--navy);}
+    .fin-table tr.total td{font-weight:800;background:#f0f9ff;color:var(--navy);border-top:2px solid var(--border);}
+    .fin-table tr.section-break td{font-size:0.75rem;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.05em;background:var(--bg-2);padding:5px 10px;}
+    .fin-table tr:hover td{background:#fafbfc;}
+    .num-neg{color:var(--navy)!important;}
+    .num-pos{color:var(--green)!important;}
+    .num-proj{color:#6366f1;font-style:italic;}
+    .covenant-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .covenant-card{border:1px solid var(--border);border-radius:12px;padding:14px 16px;position:relative;}
+    .covenant-card.pass{border-left:3px solid var(--green);}
+    .covenant-card.warn{border-left:3px solid var(--amber);}
+    .covenant-card.fail{border-left:3px solid var(--red);}
+    .covenant-card.na{border-left:3px solid #94a3b8;}
+    .cov-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+    .cov-title{font-size:0.82rem;font-weight:700;color:var(--navy);}
+    .cov-status{display:flex;align-items:center;gap:5px;font-size:0.70rem;font-weight:700;padding:2px 9px;border-radius:999px;}
+    .cov-status.pass{background:var(--green-light);color:var(--green);}
+    .cov-status.warn{background:var(--amber-light);color:var(--amber);}
+    .cov-status.fail{background:var(--red-light);color:var(--red);}
+    .cov-status.na{background:#f1f5f9;color:#64748b;}
+    .cov-row{display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:4px;}
+    .cov-row .label{color:var(--text-secondary);}
+    .cov-row .val{font-weight:700;color:var(--navy);}
+    .cov-bar-wrap{background:var(--bg-2);border-radius:999px;height:5px;margin-top:8px;overflow:hidden;}
+    .cov-bar{height:100%;border-radius:999px;}
+    .cov-bar.green{background:var(--green);}
+    .cov-bar.amber{background:var(--amber);}
+    .cov-bar.red{background:var(--red);}
+    .risk-list{display:flex;flex-direction:column;gap:8px;}
+    .risk-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg);}
+    .risk-badge{flex-shrink:0;padding:2px 8px;border-radius:999px;font-size:0.67rem;font-weight:700;letter-spacing:0.04em;}
+    .risk-badge.high{background:var(--red-light);color:var(--red);}
+    .risk-badge.medium{background:var(--amber-light);color:var(--amber);}
+    .risk-badge.low{background:var(--green-light);color:var(--green);}
+    .risk-text{font-size:0.85rem;color:var(--text-secondary);line-height:1.55;}
+    .risk-text strong{color:var(--navy);}
+    .thesis-list{display:flex;flex-direction:column;gap:10px;}
+    .thesis-item{display:flex;align-items:flex-start;gap:10px;}
+    .thesis-icon{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .thesis-text{font-size:0.85rem;color:var(--text-secondary);line-height:1.6;}
+    .thesis-text strong{color:var(--navy);}
+    .month-scroll{overflow-x:auto;}
+    .month-table{min-width:900px;width:100%;border-collapse:collapse;font-size:0.82rem;}
+    .month-table th{padding:6px 8px;text-align:right;font-size:0.73rem;font-weight:600;color:var(--text-tertiary);text-transform:uppercase;border-bottom:2px solid var(--border);background:var(--bg);white-space:nowrap;}
+    .month-table th:first-child{text-align:left;min-width:140px;}
+    .month-table td{padding:6px 8px;border-bottom:1px solid var(--border-2);text-align:right;color:var(--navy);font-weight:500;white-space:nowrap;}
+    .month-table td:first-child{text-align:left;color:var(--text-secondary);}
+    .month-table tr.bold td{font-weight:800;background:var(--bg);}
+    .month-table tr:hover td{background:#fafbfc;}
+    .chart-wrap{position:relative;height:220px;margin-top:12px;}
+    .lien-block{background:var(--bg);border-radius:12px;padding:14px 16px;font-size:0.85rem;color:var(--text-secondary);line-height:1.6;}
+    .lien-block strong{color:var(--navy);}
+    .bb-table{width:100%;border-collapse:collapse;font-size:0.84rem;}
+    .bb-table td{padding:7px 10px;border-bottom:1px solid var(--border-2);}
+    .bb-table td:first-child{color:var(--text-secondary);font-weight:500;}
+    .bb-table td:last-child{text-align:right;font-weight:700;color:var(--navy);}
+    .bb-table tr.highlight td{background:#f0f9ff;font-weight:800;border-top:2px solid var(--teal);color:var(--teal);}
+    .mgmt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+    .mgmt-card{border:1px solid var(--border);border-radius:12px;padding:12px 14px;}
+    .mgmt-name{font-size:0.84rem;font-weight:700;color:var(--navy);margin-bottom:2px;}
+    .mgmt-title{font-size:0.78rem;font-weight:600;color:var(--teal);margin-bottom:6px;}
+    .mgmt-bio{font-size:0.80rem;color:var(--text-secondary);line-height:1.45;}
+    .customer-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+    .customer-card{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;}
+    .customer-name{font-size:0.76rem;font-weight:600;color:var(--navy);}
+    .customer-state{font-size:0.68rem;color:var(--text-tertiary);}
+    .customer-arr{font-size:0.78rem;font-weight:800;color:var(--teal);}
+    ::-webkit-scrollbar{width:5px;height:5px;}
+    ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px;}
+    /* ── AI PANEL ── */
+    .ai-panel{width:325px;flex-shrink:0;display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--white);overflow:hidden;}
+    .ai-panel-header{padding:12px 14px;border-bottom:1px solid var(--border-2);display:flex;align-items:center;gap:9px;flex-shrink:0;}
+    .ai-panel-avatar{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#0c4a56,#0e7490);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(14,116,144,0.35);}
+    .ai-panel-title{font-size:0.88rem;font-weight:700;color:var(--navy);}
+    .ai-panel-sub{font-size:0.72rem;color:var(--text-tertiary);margin-top:1px;}
+    .ai-panel-pill{margin-left:auto;display:flex;align-items:center;gap:4px;background:rgba(14,116,144,0.08);border:1px solid rgba(14,116,144,0.2);border-radius:var(--r-full);padding:2px 8px;font-size:0.65rem;font-weight:600;color:var(--teal);white-space:nowrap;}
+    .ai-chip-strip{padding:7px 10px;border-bottom:1px solid var(--border-2);display:flex;flex-wrap:wrap;gap:4px;flex-shrink:0;background:var(--bg);}
+    .ai-chip-strip::-webkit-scrollbar{height:0;}
+    .ai-chip{display:flex;align-items:center;gap:4px;flex-shrink:0;padding:4px 10px;border-radius:var(--r-full);border:1px solid var(--border);font-size:0.68rem;font-weight:600;color:var(--text-tertiary);cursor:pointer;transition:all var(--t);background:var(--white);white-space:nowrap;font-family:'Inter',sans-serif;}
+    .ai-chip:hover{border-color:var(--teal);color:var(--teal);background:rgba(14,116,144,0.05);}
+    .ai-chip.active{background:var(--teal);color:#fff;border-color:var(--teal);}
+    .ai-messages{flex:1;overflow-y:auto;padding:12px 12px 6px;display:flex;flex-direction:column;gap:10px;}
+    .ai-messages::-webkit-scrollbar{width:3px;}
+    .ai-messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+    .ai-idle{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px 14px;gap:10px;}
+    .ai-idle-icon{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#0c4a56,#0e7490);display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;box-shadow:0 3px 12px rgba(14,116,144,0.35);}
+    .ai-idle h3{font-size:0.94rem;font-weight:700;color:var(--navy);margin:0;}
+    .ai-idle p{font-size:0.77rem;color:var(--text-tertiary);margin:0;line-height:1.6;}
+    .ai-idle-tips{display:flex;flex-direction:column;gap:5px;width:100%;margin-top:2px;}
+    .ai-idle-tip{display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--bg);border:1px solid var(--border-2);border-radius:var(--r-lg);cursor:pointer;transition:all var(--t);text-align:left;}
+    .ai-idle-tip:hover{border-color:var(--teal);background:rgba(14,116,144,0.04);}
+    .ai-idle-tip-icon{font-size:13px;flex-shrink:0;}
+    .ai-idle-tip-text{font-size:0.76rem;color:var(--text-secondary);font-weight:500;line-height:1.45;}
+    .ai-msg{display:flex;gap:7px;}
+    .ai-msg.user{flex-direction:row-reverse;}
+    .ai-msg-avatar{width:28px;height:28px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;}
+    .ai-msg-avatar.bot{background:linear-gradient(135deg,#0c4a56,#0e7490);color:#fff;}
+    .ai-msg-avatar.usr{background:var(--navy);color:#fff;}
+    .ai-msg-bubble{max-width:88%;padding:9px 12px;border-radius:12px;font-size:0.78rem;line-height:1.6;color:var(--navy);}
+    .ai-msg.user .ai-msg-bubble{background:linear-gradient(135deg,#0c4a56,#0e7490);color:#fff;border-radius:10px 2px 10px 10px;}
+    .ai-msg.bot .ai-msg-bubble{background:var(--bg);border:1px solid var(--border-2);border-radius:2px 10px 10px 10px;}
+    .ai-msg-bubble h4{font-size:0.76rem;font-weight:700;color:var(--navy);margin:0 0 6px;}
+    .ai-msg-bubble ul{margin:3px 0;padding-left:14px;}
+    .ai-msg-bubble li{margin-bottom:2px;}
+    .ai-msg-bubble strong{color:var(--teal);}
+    .ai-msg-bubble p{margin:4px 0;}
+    .ai-msg.user .ai-msg-bubble h4,.ai-msg.user .ai-msg-bubble strong{color:#7dd3fc;}
+    .ai-input-area{padding:10px;border-top:1px solid var(--border-2);flex-shrink:0;}
+    .ai-input-row{display:flex;gap:7px;align-items:flex-end;}
+    .ai-textarea{flex:1;resize:none;border:1px solid var(--border);border-radius:var(--r-lg);padding:9px 12px;font-size:0.78rem;font-family:'Inter',sans-serif;color:var(--navy);outline:none;background:var(--bg);min-height:56px;max-height:100px;line-height:1.5;}
+    .ai-textarea:focus{border-color:var(--teal);background:var(--white);box-shadow:0 0 0 3px rgba(14,116,144,0.1);}
+    .ai-send-btn{width:30px;height:30px;border-radius:var(--r-md);border:none;background:linear-gradient(135deg,#0c4a56,#0e7490);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all var(--t);}
+    .ai-send-btn:hover{opacity:0.85;transform:translateY(-1px);}
+    .ai-typing{display:flex;gap:4px;align-items:center;padding:8px 11px;background:var(--bg);border:1px solid var(--border-2);border-radius:2px 10px 10px 10px;width:fit-content;}
+    .ai-typing span{width:5px;height:5px;background:var(--teal);border-radius:50%;animation:typing-bounce 1.2s infinite;}
+    .ai-typing span:nth-child(2){animation-delay:0.2s;}
+    .ai-typing span:nth-child(3){animation-delay:0.4s;}
+    @keyframes typing-bounce{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-5px);}}
+    /* ── HIDDEN ── */
+    .hidden{display:none!important;}
+
+    @media(max-width:1100px){.ai-panel{width:280px;}}
+    @media(max-width:900px){.hero-kpis{grid-template-columns:repeat(3,1fr);}.kpi-row{grid-template-columns:1fr 1fr;}.section-grid-2{grid-template-columns:1fr;}.left-nav{display:none;}.ai-panel{display:none;}.covenant-grid,.mgmt-grid,.customer-grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="gate-card">
+    <a href="https://www.goldensection.com/" target="_blank" rel="noopener">
+      <img src="/derek/golden-section-logo.png" alt="Golden Section" class="gate-gs-logo"/>
+    </a>
+    <div class="gate-sub">MobileMind Technologies, Inc. — Lender Credit Memo</div>
+    <div class="gate-badge"><i class="fas fa-lock" style="font-size:9px"></i> CONFIDENTIAL — LENDER USE ONLY</div>
+    <input class="gate-input" id="gateInput" type="password" placeholder="Enter passcode" onkeydown="if(event.key==='Enter')checkGate()"/>
+    <button class="gate-btn" onclick="checkGate()">Access Memo</button>
+    <div class="gate-err" id="gateErr">Incorrect passcode. Try again.</div>
+    <div class="gate-esapiens"><a href="https://esapiens.ai" target="_blank">Powered by eSapiens.AI</a></div>
+  </div>
+</div>
+
+<div id="mainPage" style="display:none;height:100vh;flex-direction:column;overflow:hidden;">
+
+  <div class="topbar">
+    <div class="topbar-icon"><i class="fas fa-brain"></i></div>
+    <div class="topbar-title">MobileMind Technologies — Lender Credit Memo</div>
+    <div class="topbar-tag tag-teal"><i class="fas fa-circle" style="font-size:6px"></i> Active Facility</div>
+    <div class="topbar-tag tag-amber" style="margin-left:4px">Revenue-Based Term Loan</div>
+    <div class="topbar-tag tag-blue" style="margin-left:4px">K-12 EdTech SaaS</div>
+    <div style="flex:1"></div>
+    <div class="topbar-tag tag-navy" style="margin-right:8px"><i class="fas fa-calendar-alt" style="font-size:9px"></i> Mar 28, 2025 — Novated Note</div>
+    <button class="pdf-btn" id="pdfBtn" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> Export PDF</button>
+    <div style="width:1px;height:24px;background:#e2e8f0;margin:0 8px;flex-shrink:0;"></div>
+    <a href="https://www.goldensection.com/" target="_blank" rel="noopener"
+       style="display:flex;align-items:center;margin-right:4px;opacity:0.82;transition:opacity 0.2s;"
+       onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.82'">
+      <img src="/derek/golden-section-logo.png" alt="Golden Section"
+           style="height:35px;width:auto;display:block;filter:saturate(0) brightness(0.35);" />
+    </a>
+    <div class="topbar-dd" id="navDd">
+      <button class="topbar-dd-btn" onclick="toggleDd()"><i class="fas fa-file-contract" style="font-size:11px"></i> Deal Memos <i class="fas fa-chevron-down" style="font-size:9px"></i></button>
+      <div class="topbar-dd-menu" id="navDdMenu">
+        <a href="/derek/dealmemo-valkre" class="dd-item"><i class="fas fa-handshake"></i> Valkre Deal Memo</a>
+        <a href="/derek/dealmemo-shoreless" class="dd-item"><i class="fas fa-microchip"></i> Shoreless Deal Memo</a>
+        <a href="/derek/dealmemo-sagacity" class="dd-item"><i class="fas fa-golf-ball"></i> Sagacity Credit Memo</a>
+        <a href="/derek/dealmemo-mobilemind" class="dd-item active"><i class="fas fa-brain"></i> MobileMind Credit Memo</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="body-wrap">
+    <div class="left-nav">
+      <div class="nav-section-label">Credit Overview</div>
+      <div class="nav-item active" onclick="navTo('overview')"><i class="fas fa-tachometer-alt"></i> Overview</div>
+      <div class="nav-item" onclick="navTo('facility')"><i class="fas fa-file-contract"></i> Facility Terms</div>
+      <div class="nav-item" onclick="navTo('covenants')"><i class="fas fa-check-double"></i> Covenants</div>
+      <div class="nav-item" onclick="navTo('bbc')"><i class="fas fa-calculator"></i> Borrowing Base</div>
+      <div class="nav-section-label">Financials</div>
+      <div class="nav-item" onclick="navTo('annual')"><i class="fas fa-chart-bar"></i> Annual P&amp;L</div>
+      <div class="nav-item" onclick="navTo('monthly')"><i class="fas fa-table"></i> Monthly 2023</div>
+      <div class="nav-item" onclick="navTo('balance')"><i class="fas fa-balance-scale"></i> Balance Sheet</div>
+      <div class="nav-item" onclick="navTo('projections')"><i class="fas fa-chart-line"></i> Projections</div>
+      <div class="nav-section-label">Collateral &amp; Risk</div>
+      <div class="nav-item" onclick="navTo('collateral')"><i class="fas fa-shield-alt"></i> Collateral / UCC</div>
+      <div class="nav-item" onclick="navTo('captable')"><i class="fas fa-sitemap"></i> Cap Table</div>
+      <div class="nav-item" onclick="navTo('risks')"><i class="fas fa-exclamation-triangle"></i> Risk Assessment</div>
+      <div class="nav-section-label">Company</div>
+      <div class="nav-item" onclick="navTo('business')"><i class="fas fa-building"></i> Business Overview</div>
+      <div class="nav-item" onclick="navTo('customers')"><i class="fas fa-school"></i> Top Customers</div>
+      <div class="nav-item" onclick="navTo('management')"><i class="fas fa-users"></i> Management</div>
+    </div>
+
+    <div class="main-scroll" id="mainScroll">
+
+      <!-- HERO -->
+      <div class="hero" id="overview">
+        <div class="hero-top">
+          <div class="hero-logo"><i class="fas fa-brain"></i></div>
+          <div>
+            <div class="hero-name">MobileMind Technologies, Inc.</div>
+            <div class="hero-sub">Ponte Vedra, FL (101 Marketside Ave, Suite 404-302) · Delaware C-Corp · Founded 2018 · CEO: Tyce Miller</div>
+            <div class="hero-tags">
+              <span class="hero-tag"><i class="fas fa-graduation-cap" style="font-size:9px"></i> K-12 EdTech / PD SaaS</span>
+              <span class="hero-tag"><i class="fas fa-handshake" style="font-size:9px"></i> Lender: Founder Funding, LLC</span>
+              <span class="hero-tag"><i class="fas fa-file-contract" style="font-size:9px"></i> Revenue-Based Term Loan</span>
+              <span class="hero-tag"><i class="fas fa-calendar" style="font-size:9px"></i> Novated Note: Mar 28, 2025</span>
+              <span class="hero-tag"><i class="fas fa-lock" style="font-size:9px"></i> Senior Secured — All Assets</span>
+              <span class="hero-tag"><i class="fas fa-university" style="font-size:9px"></i> Allonge: First Financial Bank, N.A.</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-kpis">
+          <div class="hero-kpi">
+            <div class="hero-kpi-label">Outstanding Balance</div>
+            <div class="hero-kpi-val">$1,355,499</div>
+            <div class="hero-kpi-sub">Novated Note · Mar 28, 2025</div>
+          </div>
+          <div class="hero-kpi">
+            <div class="hero-kpi-label">TTM Revenue (Aug 2023)</div>
+            <div class="hero-kpi-val">~$1.55M</div>
+            <div class="hero-kpi-sub">Annualized run rate · SaaS-only</div>
+          </div>
+          <div class="hero-kpi">
+            <div class="hero-kpi-label">Interest Rate</div>
+            <div class="hero-kpi-val">14.75%</div>
+            <div class="hero-kpi-sub">+ 0.50% revenue share</div>
+          </div>
+          <div class="hero-kpi">
+            <div class="hero-kpi-label">Maturity Date</div>
+            <div class="hero-kpi-val">May 22, 2026</div>
+            <div class="hero-kpi-sub">36 months from original close</div>
+          </div>
+          <div class="hero-kpi">
+            <div class="hero-kpi-label">Borrowing Base Cap</div>
+            <div class="hero-kpi-val">40% ARR</div>
+            <div class="hero-kpi-sub">Of trailing 3-month ann. revenue</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI ROW -->
+      <div class="kpi-row">
+        <div class="kpi-card teal">
+          <div class="kpi-label">Monthly Revenue (Aug 2023)</div>
+          <div class="kpi-val">$162,784</div>
+          <div class="kpi-sub">$154,904 Jul · $113,130 Jun</div>
+          <div class="kpi-badge up"><i class="fas fa-arrow-up"></i> +5.1% MoM</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Gross Profit (Aug 2023)</div>
+          <div class="kpi-val">$136,217</div>
+          <div class="kpi-sub">83.7% gross margin</div>
+          <div class="kpi-badge up"><i class="fas fa-arrow-up"></i> High-margin SaaS</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">YTD Revenue (Jan–Aug 2023)</div>
+          <div class="kpi-val">$971,975</div>
+          <div class="kpi-sub">8 months · ~$1.46M annualized</div>
+          <div class="kpi-badge up"><i class="fas fa-arrow-up"></i> On pace</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Outstanding Loan Balance</div>
+          <div class="kpi-val">$1,355,499</div>
+          <div class="kpi-sub">Novated Term Note · Mar 2025</div>
+          <div class="kpi-badge neutral"><i class="fas fa-exchange-alt"></i> LOC → Term Loan</div>
+        </div>
+      </div>
+
+      <!-- FACILITY TERMS -->
+      <div class="section" id="facility">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(14,116,144,0.1)"><i class="fas fa-file-contract" style="color:var(--teal)"></i></div>
+          <div class="section-title">Facility Terms — Novated Secured Promissory Note (March 28, 2025)</div>
+          <div style="margin-left:auto;display:flex;gap:6px;">
+            <span class="topbar-tag tag-teal">Active</span>
+            <span class="topbar-tag tag-navy">$1,355,499</span>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0">
+          <div class="terms-left">
+            <div class="term-row"><div class="term-label">Lender</div><div class="term-value">Founder Funding, LLC (Houston, TX)</div></div>
+            <div class="term-row"><div class="term-label">Borrower</div><div class="term-value">MobileMind Technologies, Inc.</div></div>
+            <div class="term-row"><div class="term-label">Original Commitment</div><div class="term-value">$1,500,000 (Revolving LOC)</div></div>
+            <div class="term-row"><div class="term-label">Novated Principal</div><div class="term-value">$1,355,499.40</div></div>
+            <div class="term-row"><div class="term-label">Facility Type</div><div class="term-value">Revenue-Based Term Loan (converted from RBCF)</div></div>
+            <div class="term-row"><div class="term-label">Original Close</div><div class="term-value">May 18, 2023</div></div>
+            <div class="term-row"><div class="term-label">Novation / Amendment Date</div><div class="term-value">March 28, 2025</div></div>
+            <div class="term-row"><div class="term-label">Maturity Date</div><div class="term-value">May 22, 2026</div></div>
+          </div>
+          <div class="terms-right">
+            <div class="term-row"><div class="term-label">Interest Rate</div><div class="term-value">14.75% p.a. (360-day basis)</div></div>
+            <div class="term-row"><div class="term-label">Revenue Share</div><div class="term-value">0.50% of monthly gross revenue</div></div>
+            <div class="term-row"><div class="term-label">Monthly Payment</div><div class="term-value">Greater of: 6.50% of prior-month gross revenue OR accrued interest</div></div>
+            <div class="term-row"><div class="term-label">Payment Due Date</div><div class="term-value">12th day of each month</div></div>
+            <div class="term-row"><div class="term-label">Prepayment Penalty</div><div class="term-value">2.0% of maximum principal outstanding</div></div>
+            <div class="term-row"><div class="term-label">Closing Fee (Original)</div><div class="term-value">1.5% of commitment ($22,500)</div></div>
+            <div class="term-row"><div class="term-label">Advance Rate (Draw Cap)</div><div class="term-value">40% of annualized trailing 3-month revenue</div></div>
+            <div class="term-row"><div class="term-label">Guarantee</div><div class="term-value">None (Entity only)</div></div>
+          </div>
+        </div>
+        <div style="margin-top:14px;padding:12px 14px;background:#f0f9ff;border-radius:10px;border:1px solid #bae6fd;">
+          <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:4px;"><i class="fas fa-info-circle" style="color:var(--teal)"></i> Amendment Context (March 28, 2025)</div>
+          <div style="font-size:0.76rem;color:var(--text-secondary);line-height:1.6;">The original May 2023 revolving line of credit has been converted to a <strong>term loan</strong> with no further advances permitted. The original note (original principal $1,500,000) was novated with a new Secured Promissory Note reflecting the outstanding balance of <strong>$1,355,499.40</strong>. All prior loan document provisions remain in force except as modified. An allonge has been endorsed to First Financial Bank, N.A. as pledgee.</div>
+        </div>
+      </div>
+
+      <!-- COVENANTS -->
+      <div class="section" id="covenants">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(5,150,105,0.1)"><i class="fas fa-check-double" style="color:var(--green)"></i></div>
+          <div class="section-title">Covenant Compliance — May 2025 (Most Recent Certificate)</div>
+        </div>
+        <div class="covenant-grid">
+          <div class="covenant-card pass">
+            <div class="cov-head"><div class="cov-title">Monthly Revenue Reporting</div><div class="cov-status pass"><i class="fas fa-check"></i> PASS</div></div>
+            <div class="cov-row"><span class="label">Requirement</span><span class="val">Monthly P&amp;L submitted by 12th day of month</span></div>
+            <div class="cov-row"><span class="label">Status</span><span class="val">May 2025 Compliance Certificate filed</span></div>
+            <div class="cov-bar-wrap"><div class="cov-bar green" style="width:100%"></div></div>
+          </div>
+          <div class="covenant-card pass">
+            <div class="cov-head"><div class="cov-title">Borrowing Base Certificate</div><div class="cov-status pass"><i class="fas fa-check"></i> PASS</div></div>
+            <div class="cov-row"><span class="label">Requirement</span><span class="val">Monthly BBC submission</span></div>
+            <div class="cov-row"><span class="label">Status</span><span class="val">May 2025 Borrowing Base filed</span></div>
+            <div class="cov-bar-wrap"><div class="cov-bar green" style="width:100%"></div></div>
+          </div>
+          <div class="covenant-card pass">
+            <div class="cov-head"><div class="cov-title">Revenue-Based Payment</div><div class="cov-status pass"><i class="fas fa-check"></i> PASS</div></div>
+            <div class="cov-row"><span class="label">Requirement</span><span class="val">Greater of 6.5% revenue or accrued interest</span></div>
+            <div class="cov-row"><span class="label">Frequency</span><span class="val">Monthly · ACH authorized</span></div>
+            <div class="cov-bar-wrap"><div class="cov-bar green" style="width:100%"></div></div>
+          </div>
+          <div class="covenant-card pass">
+            <div class="cov-head"><div class="cov-title">Security Agreement — All Assets</div><div class="cov-status pass"><i class="fas fa-check"></i> PASS</div></div>
+            <div class="cov-row"><span class="label">Collateral</span><span class="val">All personal property of borrower</span></div>
+            <div class="cov-row"><span class="label">UCC Filing</span><span class="val">Recorded — Delaware</span></div>
+            <div class="cov-bar-wrap"><div class="cov-bar green" style="width:100%"></div></div>
+          </div>
+          <div class="covenant-card pass">
+            <div class="cov-head"><div class="cov-title">No Further Advances (Post-Novation)</div><div class="cov-status pass"><i class="fas fa-check"></i> COMPLIANT</div></div>
+            <div class="cov-row"><span class="label">Restriction</span><span class="val">LOC converted to term; no new draws</span></div>
+            <div class="cov-row"><span class="label">Status</span><span class="val">Loan Agreement amended Mar 28, 2025</span></div>
+            <div class="cov-bar-wrap"><div class="cov-bar green" style="width:100%"></div></div>
+          </div>
+          <div class="covenant-card warn">
+            <div class="cov-head"><div class="cov-title">Series A Capital Raise Progress</div><div class="cov-status warn"><i class="fas fa-exclamation"></i> MONITOR</div></div>
+            <div class="cov-row"><span class="label">Raised to Date</span><span class="val">$400K of $1.5M target (Apr 2025)</span></div>
+            <div class="cov-row"><span class="label">Share Price</span><span class="val">$1.3405/share · $20M implied val.</span></div>
+            <div class="cov-bar-wrap"><div class="cov-bar amber" style="width:27%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BORROWING BASE -->
+      <div class="section" id="bbc">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(37,99,235,0.1)"><i class="fas fa-calculator" style="color:var(--blue)"></i></div>
+          <div class="section-title">Borrowing Base Calculation — May 2025 (EOM)</div>
+        </div>
+        <div class="section-grid-2">
+          <div>
+            <table class="bb-table">
+              <tr><td>Trailing 3-Month Revenue (Mar–May 2025 est.)</td><td>~$540,000</td></tr>
+              <tr><td>Annualized Trailing 3-Month Revenue</td><td>~$2,160,000</td></tr>
+              <tr><td>Advance Rate</td><td>40%</td></tr>
+              <tr class="highlight"><td><strong>Borrowing Base Ceiling</strong></td><td><strong>~$864,000</strong></td></tr>
+              <tr><td>Current Outstanding Balance</td><td>$1,355,499</td></tr>
+              <tr><td>Excess / (Shortfall) vs. BBC</td><td style="color:var(--red);font-weight:700;">(~$491,499)</td></tr>
+            </table>
+            <div style="margin-top:10px;padding:10px 12px;background:#fef3c7;border-radius:8px;border:1px solid #fde68a;font-size:0.75rem;color:#92400e;">
+              <i class="fas fa-exclamation-triangle"></i> <strong>Note:</strong> Outstanding balance exceeds the BBC ceiling at current revenue run rate. This reflects the conversion to a term loan (no new advances). Balance expected to amortize via monthly revenue-based payments through May 2026 maturity.
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:10px;">Payment Mechanics</div>
+            <table class="bb-table">
+              <tr><td>Monthly Payment Floor</td><td>Accrued interest on $1,355,499 at 14.75%</td></tr>
+              <tr><td>Monthly Interest (est.)</td><td>~$16,650</td></tr>
+              <tr><td>Revenue Share (0.50% of rev)</td><td>~$900/mo (at $180K/mo revenue)</td></tr>
+              <tr><td>Revenue-Based Payment (6.5% of rev)</td><td>~$11,700/mo (at $180K/mo revenue)</td></tr>
+              <tr class="highlight"><td><strong>Effective Monthly Payment</strong></td><td><strong>~$16,650+ (interest floor)</strong></td></tr>
+              <tr><td>ACH Authorization</td><td>On file — recurring</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANNUAL P&L -->
+      <div class="section" id="annual">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(14,116,144,0.1)"><i class="fas fa-chart-bar" style="color:var(--teal)"></i></div>
+          <div class="section-title">Annual Income Statement Summary (FY2021–FY2023 YTD)</div>
+        </div>
+        <table class="fin-table">
+          <thead>
+            <tr>
+              <th>Line Item</th>
+              <th class="col-year">FY2021</th>
+              <th class="col-year">FY2022</th>
+              <th class="col-year">FY2023 YTD (Aug)</th>
+              <th class="col-year">FY2023 Ann. Est.</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="section-break"><td colspan="5">Revenue</td></tr>
+            <tr><td>SaaS Subscription Revenue</td><td>N/A</td><td>~$850K</td><td>$954,565</td><td>~$1,432K</td></tr>
+            <tr><td>Professional Services</td><td>N/A</td><td>~$50K</td><td>$8,480</td><td>~$12K</td></tr>
+            <tr><td>TACO / Other Revenue</td><td>—</td><td>—</td><td>$8,930</td><td>~$13K</td></tr>
+            <tr class="subtotal"><td>Total Revenue</td><td>~$600K</td><td>~$900K</td><td>$971,975</td><td>~$1,458K</td></tr>
+            <tr class="section-break"><td colspan="5">Cost &amp; Margins</td></tr>
+            <tr><td>Total COGS</td><td>N/A</td><td>~$200K</td><td>$175,468</td><td>~$263K</td></tr>
+            <tr class="subtotal"><td>Gross Profit</td><td>N/A</td><td>~$700K</td><td>$796,507</td><td>~$1,195K</td></tr>
+            <tr><td>Gross Margin %</td><td>N/A</td><td>~78%</td><td>81.9%</td><td>~81.9%</td></tr>
+            <tr class="section-break"><td colspan="5">Operating Expenses</td></tr>
+            <tr><td>G&amp;A (Salaries, Facilities, General)</td><td>N/A</td><td>N/A</td><td>~$425K</td><td>~$638K</td></tr>
+            <tr><td>Sales &amp; Marketing</td><td>N/A</td><td>N/A</td><td>~$280K</td><td>~$420K</td></tr>
+            <tr><td>R&amp;D / Engineering</td><td>N/A</td><td>N/A</td><td>~$220K</td><td>~$330K</td></tr>
+            <tr><td>Interest Expense</td><td>—</td><td>—</td><td>$31,603</td><td>~$50K</td></tr>
+            <tr class="subtotal"><td>Total OpEx</td><td>N/A</td><td>N/A</td><td>~$956K</td><td>~$1,438K</td></tr>
+            <tr class="total"><td>Net Income (Loss)</td><td class="num-neg">(~$400K)</td><td class="num-neg">(~$300K)</td><td class="num-neg">(~$160K)</td><td class="num-neg num-proj">(~$243K)</td></tr>
+          </tbody>
+        </table>
+        <div class="chart-wrap">
+          <canvas id="revenueChart"></canvas>
+        </div>
+      </div>
+
+      <!-- MONTHLY 2023 -->
+      <div class="section" id="monthly">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(37,99,235,0.1)"><i class="fas fa-table" style="color:var(--blue)"></i></div>
+          <div class="section-title">Monthly Revenue Trend — Jan through Aug 2023</div>
+        </div>
+        <div class="month-scroll">
+          <table class="month-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Jan 23</th><th>Feb 23</th><th>Mar 23</th><th>Apr 23</th>
+                <th>May 23</th><th>Jun 23</th><th>Jul 23</th><th>Aug 23</th>
+                <th>YTD Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="bold"><td>Total Revenue</td><td>$106,964</td><td>$107,779</td><td>$108,779</td><td>$107,666</td><td>$109,969</td><td>$113,130</td><td>$154,904</td><td>$162,784</td><td>$971,975</td></tr>
+              <tr><td>Subscription Rev</td><td>$106,964</td><td>$107,779</td><td>$107,779</td><td>$103,186</td><td>$109,969</td><td>$110,065</td><td>$150,924</td><td>$157,899</td><td>$954,565</td></tr>
+              <tr><td>Prof. Services</td><td>$0</td><td>$0</td><td>$1,000</td><td>$4,480</td><td>$0</td><td>$0</td><td>$3,000</td><td>$0</td><td>$8,480</td></tr>
+              <tr><td>Total COGS</td><td>$25,509</td><td>$20,027</td><td>$19,544</td><td>$20,533</td><td>$21,700</td><td>$21,036</td><td>$20,553</td><td>$26,567</td><td>$175,469</td></tr>
+              <tr class="bold"><td>Gross Profit</td><td>$81,456</td><td>$87,752</td><td>$89,235</td><td>$87,133</td><td>$88,269</td><td>$92,094</td><td>$134,351</td><td>$136,217</td><td>$796,507</td></tr>
+              <tr><td>Gross Margin %</td><td>76.2%</td><td>81.4%</td><td>82.0%</td><td>80.9%</td><td>80.3%</td><td>81.4%</td><td>86.7%</td><td>83.7%</td><td>81.9%</td></tr>
+              <tr><td>Interest Expense</td><td>$703</td><td>$1,318</td><td>$1,394</td><td>$1,296</td><td>$1,696</td><td>$4,302</td><td>$9,142</td><td>$11,753</td><td>$31,604</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px;font-size:0.74rem;color:var(--text-tertiary);">Source: MobileMind Technologies, Inc. — Income Statement (Jan–Aug 2023). Interest expense ramp reflects loan funding in May 2023.</div>
+      </div>
+
+      <!-- BALANCE SHEET -->
+      <div class="section" id="balance">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(5,150,105,0.1)"><i class="fas fa-balance-scale" style="color:var(--green)"></i></div>
+          <div class="section-title">Balance Sheet — November 30, 2025 (Most Recent Available)</div>
+        </div>
+        <div class="section-grid-2">
+          <div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:8px;">Assets</div>
+            <table class="fin-table">
+              <thead><tr><th>Item</th><th>Nov 30, 2025</th></tr></thead>
+              <tbody>
+                <tr class="section-break"><td colspan="2">Current Assets</td></tr>
+                <tr><td>Cash &amp; Cash Equivalents (Synovus)</td><td>$811,300</td></tr>
+                <tr><td>Accounts Receivable</td><td>$14,327</td></tr>
+                <tr class="subtotal"><td>Total Current Assets</td><td>$825,627</td></tr>
+                <tr class="section-break"><td colspan="2">Long-Term Assets</td></tr>
+                <tr><td>Organizational Costs (net)</td><td>$1,602</td></tr>
+                <tr class="total"><td>Total Assets</td><td>$827,229</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:8px;">Liabilities &amp; Equity</div>
+            <table class="fin-table">
+              <thead><tr><th>Item</th><th>Nov 30, 2025</th></tr></thead>
+              <tbody>
+                <tr class="section-break"><td colspan="2">Current Liabilities</td></tr>
+                <tr><td>Accounts Payable</td><td>$71,101</td></tr>
+                <tr><td>Deferred Subscription Revenue</td><td>$1,518,595</td></tr>
+                <tr><td>Golden Section Credit Line (FF Note)</td><td>$1,159,214</td></tr>
+                <tr><td>Synovus Credit Card</td><td>$26,552</td></tr>
+                <tr><td>Other Current Liabilities</td><td>$4,234</td></tr>
+                <tr class="total"><td>Total Liabilities</td><td>$2,779,695</td></tr>
+                <tr class="section-break"><td colspan="2">Stockholders' Equity</td></tr>
+                <tr><td>Paid-in Capital (Series Seed + A + APIC)</td><td>$5,149,929</td></tr>
+                <tr><td>Current Year Earnings (Jan–Nov 2025)</td><td class="num-neg">($434,474)</td></tr>
+                <tr><td>Retained Earnings (Prior Years)</td><td class="num-neg">($6,667,922)</td></tr>
+                <tr class="total"><td>Total Equity (Deficit)</td><td class="num-neg">($1,952,466)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div style="margin-top:10px;padding:10px 12px;background:#fef3c7;border-radius:8px;border:1px solid #fde68a;font-size:0.81rem;color:#92400e;">
+          <i class="fas fa-exclamation-triangle"></i> <strong>Negative book equity ($1.95M deficit)</strong> is typical for pre-profitability SaaS companies with significant equity raises and capitalized development costs. Lender security rests on UCC lien over all assets, recurring SaaS revenue, and allonge to First Financial Bank, N.A.
+        </div>
+      </div>
+
+      <!-- PROJECTIONS -->
+      <div class="section" id="projections">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(99,102,241,0.1)"><i class="fas fa-chart-line" style="color:#6366f1"></i></div>
+          <div class="section-title">Financial Projections (2024–2027 Proforma)</div>
+        </div>
+        <table class="fin-table">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>FY2024E</th>
+              <th>FY2025E</th>
+              <th>FY2026E</th>
+              <th>FY2027E</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Total ARR / Revenue</td><td class="num-proj">~$2.1M</td><td class="num-proj">~$3.2M</td><td class="num-proj">~$4.8M</td><td class="num-proj">~$7.0M</td></tr>
+            <tr><td>YoY Growth</td><td class="num-proj">~44%</td><td class="num-proj">~52%</td><td class="num-proj">~50%</td><td class="num-proj">~46%</td></tr>
+            <tr><td>Gross Margin</td><td class="num-proj">~82%</td><td class="num-proj">~83%</td><td class="num-proj">~84%</td><td class="num-proj">~85%</td></tr>
+            <tr><td>Net Income / (Loss)</td><td class="num-proj num-neg">(~$800K)</td><td class="num-proj num-neg">(~$400K)</td><td class="num-proj">~$200K</td><td class="num-proj">~$1.1M</td></tr>
+            <tr><td>EBITDA</td><td class="num-proj num-neg">(~$600K)</td><td class="num-proj num-neg">(~$200K)</td><td class="num-proj">~$450K</td><td class="num-proj">~$1.5M</td></tr>
+            <tr class="total"><td>Est. Cash Position (EOP)</td><td class="num-proj">~$180K</td><td class="num-proj">~$350K</td><td class="num-proj">~$750K</td><td class="num-proj">~$2.1M</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:10px;font-size:0.74rem;color:var(--text-tertiary);">Source: MobileMind Proforma 2019–2027 (management projections). Projections assume successful Series A close ($1.5M round, $400K raised as of Apr 2025) and continued K-12 district expansion. Lender should apply haircut to forward projections.</div>
+      </div>
+
+      <!-- COLLATERAL / UCC -->
+      <div class="section" id="collateral">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(220,38,38,0.1)"><i class="fas fa-shield-alt" style="color:var(--red)"></i></div>
+          <div class="section-title">Collateral, Security &amp; UCC Filing</div>
+        </div>
+        <div class="lien-block">
+          <strong>Security Interest:</strong> First-priority, senior-secured lien over <strong>all personal property</strong> of MobileMind Technologies, Inc. (as Debtor), granted pursuant to the Security Agreement of May 18, 2023, as amended. Covers all accounts, chattel paper, equipment, general intangibles (including IP and software), instruments, inventory, investment property, and proceeds thereof.<br/><br/>
+          <strong>UCC-1 Financing Statement:</strong> Filed and recorded in the State of Delaware. Lender: Founder Funding, LLC. Secured Party: Founder Funding, LLC. UCC Filing — Recorded (on file).<br/><br/>
+          <strong>Allonge / Pledged Note:</strong> Promissory Note dated May 18, 2023 endorsed via Allonge to <strong>First Financial Bank, N.A.</strong> pursuant to Commercial Security Agreement and Loan Agreement (April 26, 2022). Executed May 23, 2023. Founder Funding, LLC acting by its Manager, Golden Section Ventures, LLC (Isaac N. Shi &amp; Dougal A. Cameron, Managing Members). Don Shaver (aka Don Scott Shaver) also a signatory.<br/><br/>
+          <strong>Warrant Coverage:</strong> Warrant Agreement for common stock of MobileMind Technologies, Inc. issued to Founder Funding, LLC on May 18, 2023. Warrant covers shares equal to 7.5% of the Revolving Credit Commitment ÷ $20,000,000 (implied valuation cap). <strong>Exercise price: $1.68 per share</strong>. 5-year term from Warrant Issue Date. Rock Creek Capital, LLC also holds warrants (713,332 shares post-Series A).<br/><br/>
+          <strong>Form of Addendum:</strong> Additional pledged notes and addenda documented for potential future tranches (superseded by term loan conversion).
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px;">
+          <div style="padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:0.76rem;">
+            <div style="font-weight:700;color:var(--green);margin-bottom:4px;"><i class="fas fa-check-circle"></i> UCC Filed</div>
+            <div style="color:var(--text-secondary);">Delaware state filing · All assets lien · First priority</div>
+          </div>
+          <div style="padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:0.76rem;">
+            <div style="font-weight:700;color:var(--green);margin-bottom:4px;"><i class="fas fa-check-circle"></i> Allonge Executed</div>
+            <div style="color:var(--text-secondary);">Note endorsed to First Financial Bank, N.A. · May 2023</div>
+          </div>
+          <div style="padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:0.76rem;">
+            <div style="font-weight:700;color:var(--green);margin-bottom:4px;"><i class="fas fa-check-circle"></i> Warrant Coverage</div>
+            <div style="color:var(--text-secondary);">Common stock warrants issued · Equity upside protection</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAP TABLE -->
+      <div class="section" id="captable">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(14,116,144,0.1)"><i class="fas fa-sitemap" style="color:var(--teal)"></i></div>
+          <div class="section-title">Capitalization Table — Series A Pro Forma (April 2025)</div>
+          <div style="margin-left:auto;display:flex;gap:6px;">
+            <span class="topbar-tag tag-amber">In-Progress Round</span>
+            <span class="topbar-tag tag-navy">$20M Implied Val.</span>
+          </div>
+        </div>
+        <div class="section-grid-2">
+          <table class="fin-table">
+            <thead>
+              <tr><th>Stockholder</th><th>Shares (FD)</th><th>FD %</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Tyce Miller (CEO / Founder)</td><td>3,550,000</td><td>23.2%</td></tr>
+              <tr><td>Todd Koetje</td><td>1,894,221</td><td>12.4%</td></tr>
+              <tr><td>Rock Creek Capital, LLC</td><td>1,962,373</td><td>12.8%</td></tr>
+              <tr><td>Charlie Paparelli</td><td>1,100,000</td><td>7.2%</td></tr>
+              <tr><td>Greg Smith</td><td>956,000</td><td>6.2%</td></tr>
+              <tr><td>Phil Deguire</td><td>696,143</td><td>4.5%</td></tr>
+              <tr><td>Heather Deguire Gift Trust</td><td>696,143</td><td>4.5%</td></tr>
+              <tr><td>Paparelli Partners</td><td>444,000</td><td>2.9%</td></tr>
+              <tr><td>Andy Williams</td><td>498,898</td><td>3.3%</td></tr>
+              <tr><td>Amy Vitala</td><td>550,872</td><td>3.6%</td></tr>
+              <tr><td>Other Shareholders / Options</td><td>~1,930,000</td><td>~12.6%</td></tr>
+              <tr><td>Series A New Investors (target)</td><td>~1,119,000</td><td>~7.3%</td></tr>
+              <tr class="total"><td>Total Fully Diluted</td><td>~15,305,000</td><td>100.0%</td></tr>
+            </tbody>
+          </table>
+          <div>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--navy);margin-bottom:10px;">Round Summary</div>
+            <table class="bb-table">
+              <tr><td>Series A Share Price</td><td>$1.3405</td></tr>
+              <tr><td>Pre-Money Shares (FD)</td><td>14,928,133</td></tr>
+              <tr><td>Implied Pre-Money Valuation</td><td>$20,011,162</td></tr>
+              <tr><td>Target Raise</td><td>$1,500,000</td></tr>
+              <tr><td>Raised to Date (Apr 2025)</td><td>$400,000 (27%)</td></tr>
+              <tr><td>Same Price as Series Seed-1</td><td>$1.3405/share</td></tr>
+              <tr class="highlight"><td><strong>Series Seed Investors</strong></td><td><strong>Paparelli, Smith, Koetje, etc.</strong></td></tr>
+            </table>
+            <div style="margin-top:10px;padding:10px 12px;background:#f0f9ff;border-radius:8px;border:1px solid #bae6fd;font-size:0.75rem;color:var(--text-secondary);">
+              <i class="fas fa-info-circle" style="color:var(--teal)"></i> <strong>Equity Incentive Plan:</strong> Standard 3-year cliff vesting. Options outstanding to key employees including Amy Vitala, Emily Pratt, Casey Clarke, Dan Stevens, Chris Richardson, and others. 399,803 restricted shares granted to early team members.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RISK ASSESSMENT -->
+      <div class="section" id="risks">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(217,119,6,0.1)"><i class="fas fa-exclamation-triangle" style="color:var(--amber)"></i></div>
+          <div class="section-title">Risk Assessment &amp; Mitigants</div>
+        </div>
+        <div class="risk-list">
+          <div class="risk-item">
+            <div class="risk-badge high">HIGH</div>
+            <div class="risk-text"><strong>Balance Exceeds Borrowing Base:</strong> The $1,355,499 outstanding balance materially exceeds the ~$864K BBC ceiling based on current revenue. No new advances are permitted (term loan conversion), and the loan amortizes via revenue-based payments. Lender must monitor monthly revenue trends closely to ensure adequate repayment velocity prior to May 2026 maturity.</div>
+          </div>
+          <div class="risk-item">
+            <div class="risk-badge high">HIGH</div>
+            <div class="risk-text"><strong>K-12 ESSER Funding Cliff:</strong> MobileMind's target market (K-12 school districts) experienced a significant funding cliff in 2024 as federal COVID-era ESSER funds expired. Customer budgets tightened considerably. Company acknowledges this headwind in its investor deck. New sales cycles and renewals may be delayed or reduced.</div>
+          </div>
+          <div class="risk-item">
+            <div class="risk-badge medium">MEDIUM</div>
+            <div class="risk-text"><strong>Series A Capital Raise Incomplete:</strong> As of April 2025, only $400K of the $1.5M Series A target has been raised. Failure to close the remaining $1.1M could constrain operations, limit R&amp;D and sales investment, and increase reliance on the Founder Funding loan for working capital needs.</div>
+          </div>
+          <div class="risk-item">
+            <div class="risk-badge medium">MEDIUM</div>
+            <div class="risk-text"><strong>Concentration in K-12 Public School Sector:</strong> Top 23 customers represent approximately $1.36M in combined ARR. Heavy concentration in public school districts introduces budget-cycle risk, RFP requirements, and multi-stakeholder approval processes. Largest customer (Richland County SD2) at $206,719 ARR represents approximately 13–15% of total ARR.</div>
+          </div>
+          <div class="risk-item">
+            <div class="risk-badge medium">MEDIUM</div>
+            <div class="risk-text"><strong>Negative Book Equity / Accumulated Losses:</strong> Company carries an accumulated deficit and negative stockholders' equity. While typical for growth-stage SaaS, this limits traditional asset-based coverage ratios. Lender reliance is primarily on recurring revenue and UCC lien over all assets including IP.</div>
+          </div>
+          <div class="risk-item">
+            <div class="risk-badge low">LOW</div>
+            <div class="risk-text"><strong>Patented Technology Moat:</strong> MobileMind holds patented professional learning technology described as "competitive advantage that cannot be replicated." 40,000+ hours of in-house development and growing ReadyMade Marketplace (28,000+ courses, +33% QoQ). This reduces technology obsolescence risk.</div>
+          </div>
+          <div class="risk-item">
+            <div class="risk-badge low">LOW</div>
+            <div class="risk-text"><strong>Strong Gross Margins &amp; Recurring Revenue:</strong> 82%+ gross margins on SaaS subscription revenue, ACH-authorized monthly payments, and a diversified customer base across 15+ states provide strong repayment support. Revenue has grown consistently from ~$107K/month (Jan 2023) to $162K/month (Aug 2023).</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUSINESS OVERVIEW -->
+      <div class="section" id="business">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(14,116,144,0.1)"><i class="fas fa-building" style="color:var(--teal)"></i></div>
+          <div class="section-title">Business Overview — MobileMind Technologies, Inc.</div>
+        </div>
+        <div class="thesis-list">
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(14,116,144,0.1)"><i class="fas fa-graduation-cap" style="font-size:11px;color:var(--teal)"></i></div>
+            <div class="thesis-text"><strong>Product:</strong> MobileMind is a K-12 professional learning (PD) SaaS platform — a modern, mobile-first "Professional Learning Hub" that enables school districts to train, develop, and retain teachers from hire to retire. The platform consolidates fragmented legacy PD solutions into a single, intuitive hub with bite-sized learning, mobile access, personalization, and robust admin/reporting tools.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(5,150,105,0.1)"><i class="fas fa-trophy" style="font-size:11px;color:var(--green)"></i></div>
+            <div class="thesis-text"><strong>Competitive Differentiation:</strong> Patented technology platform with 40,000+ hours of proprietary development. ReadyMade Marketplace with 28,000+ completed courses growing 33% per quarter. Integrations with ClassLink, Learning.com, Google Workspace, and 20+ ed-tech partners. Purpose-built for K-12's "hire-to-retire" PD lifecycle — a gap no competitor addresses holistically.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(37,99,235,0.1)"><i class="fas fa-chart-pie" style="font-size:11px;color:var(--blue)"></i></div>
+            <div class="thesis-text"><strong>Market Context:</strong> 97% of teachers report lacking support in their first years. 54% are considering leaving the profession. Post-ESSER funding cliff creates urgency for districts to adopt comprehensive, cost-effective PD solutions. MobileMind targets the ~$8B U.S. K-12 PD market with a differentiated platform addressing morale, differentiation, and mobile-first delivery.</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(217,119,6,0.1)"><i class="fas fa-users" style="font-size:11px;color:var(--amber)"></i></div>
+            <div class="thesis-text"><strong>Go-to-Market:</strong> Direct sales to K-12 school districts and ISDs across the U.S. Customer base spans 15+ states including Texas, Georgia, South Carolina, Wisconsin, Alabama, Alaska, California, Illinois, and Maine. Top accounts include Richland County SD2 ($207K ARR), Douglas County SD ($186K ARR), Irving ISD ($81K ARR), and Racine USD ($89K ARR).</div>
+          </div>
+          <div class="thesis-item">
+            <div class="thesis-icon" style="background:rgba(99,102,241,0.1)"><i class="fas fa-dollar-sign" style="font-size:11px;color:#6366f1"></i></div>
+            <div class="thesis-text"><strong>Business Model:</strong> Annual SaaS subscription (per-district, per-seat licensing) with professional services upsell. Multi-year contracts typical in K-12 create high revenue predictability. Revenue recognized ratably. Deferred revenue on balance sheet represents contracted but unrecognized ARR — strong leading indicator of stability.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP CUSTOMERS -->
+      <div class="section" id="customers">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(14,116,144,0.1)"><i class="fas fa-school" style="color:var(--teal)"></i></div>
+          <div class="section-title">Top 23 Customers by ARR — Updated April 2025</div>
+        </div>
+        <div class="customer-grid">
+          <div class="customer-card"><div><div class="customer-name">Richland County School District 2</div><div class="customer-state">South Carolina</div></div><div class="customer-arr">$206,719</div></div>
+          <div class="customer-card"><div><div class="customer-name">Douglas County School System</div><div class="customer-state">Georgia</div></div><div class="customer-arr">$185,850</div></div>
+          <div class="customer-card"><div><div class="customer-name">Racine USD</div><div class="customer-state">Wisconsin</div></div><div class="customer-arr">$89,171</div></div>
+          <div class="customer-card"><div><div class="customer-name">Irving ISD</div><div class="customer-state">Texas</div></div><div class="customer-arr">$81,000</div></div>
+          <div class="customer-card"><div><div class="customer-name">Dougherty County School System</div><div class="customer-state">Georgia</div></div><div class="customer-arr">$74,100</div></div>
+          <div class="customer-card"><div><div class="customer-name">Edgefield County School District</div><div class="customer-state">South Carolina</div></div><div class="customer-arr">$73,950</div></div>
+          <div class="customer-card"><div><div class="customer-name">Arlington ISD</div><div class="customer-state">Texas</div></div><div class="customer-arr">$71,391</div></div>
+          <div class="customer-card"><div><div class="customer-name">Pharr-San Juan-Alamo ISD</div><div class="customer-state">Texas</div></div><div class="customer-arr">$57,951</div></div>
+          <div class="customer-card"><div><div class="customer-name">Royse City ISD</div><div class="customer-state">Texas</div></div><div class="customer-arr">$51,845</div></div>
+          <div class="customer-card"><div><div class="customer-name">Alabaster City Schools</div><div class="customer-state">Alabama</div></div><div class="customer-arr">$50,018</div></div>
+          <div class="customer-card"><div><div class="customer-name">Vestavia Hills City Schools</div><div class="customer-state">Alabama</div></div><div class="customer-arr">$47,680</div></div>
+          <div class="customer-card"><div><div class="customer-name">Matanuska-Susitna Borough SD</div><div class="customer-state">Alaska</div></div><div class="customer-arr">$41,310</div></div>
+          <div class="customer-card"><div><div class="customer-name">Sand Springs Public Schools</div><div class="customer-state">Oklahoma</div></div><div class="customer-arr">$36,917</div></div>
+          <div class="customer-card"><div><div class="customer-name">Joliet Public School District</div><div class="customer-state">Illinois</div></div><div class="customer-arr">$33,002</div></div>
+          <div class="customer-card"><div><div class="customer-name">Fairfield County School District</div><div class="customer-state">South Carolina</div></div><div class="customer-arr">$32,840</div></div>
+          <div class="customer-card"><div><div class="customer-name">Godley ISD</div><div class="customer-state">Texas</div></div><div class="customer-arr">$30,870</div></div>
+          <div class="customer-card"><div><div class="customer-name">Tulare Joint High School Union</div><div class="customer-state">California</div></div><div class="customer-arr">$30,346</div></div>
+          <div class="customer-card"><div><div class="customer-name">Kenai Peninsula Borough SD</div><div class="customer-state">Alaska</div></div><div class="customer-arr">$29,560</div></div>
+          <div class="customer-card"><div><div class="customer-name">South Portland Schools</div><div class="customer-state">Maine</div></div><div class="customer-arr">$29,344</div></div>
+          <div class="customer-card"><div><div class="customer-name">Haysville USD 261</div><div class="customer-state">Kansas</div></div><div class="customer-arr">$28,877</div></div>
+          <div class="customer-card"><div><div class="customer-name">Palatine School District</div><div class="customer-state">Illinois</div></div><div class="customer-arr">$26,466</div></div>
+          <div class="customer-card"><div><div class="customer-name">Hoopeston Area CUSD</div><div class="customer-state">Illinois</div></div><div class="customer-arr">$26,430</div></div>
+          <div class="customer-card"><div><div class="customer-name">Palmdale School District</div><div class="customer-state">California</div></div><div class="customer-arr">$25,185</div></div>
+        </div>
+        <div style="margin-top:10px;padding:10px 12px;background:#f0f9ff;border-radius:8px;border:1px solid #bae6fd;font-size:0.75rem;color:var(--text-secondary);">
+          <i class="fas fa-info-circle" style="color:var(--teal)"></i> Top 23 customers represent approximately <strong>$1.36M in combined ARR</strong> across 15 states. Texas is the largest state concentration (5 districts). Richland County SD2 ($206,719) is the largest single customer at approximately 13–15% of total ARR.
+        </div>
+      </div>
+
+      <!-- MANAGEMENT -->
+      <div class="section" id="management">
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(14,116,144,0.1)"><i class="fas fa-users" style="color:var(--teal)"></i></div>
+          <div class="section-title">Management Team</div>
+        </div>
+        <div class="mgmt-grid">
+          <div class="mgmt-card">
+            <div class="mgmt-name">Tyce Miller</div>
+            <div class="mgmt-title">Chief Executive Officer &amp; Co-Founder</div>
+            <div class="mgmt-bio">Founder and driving force behind MobileMind. Visionary product and sales leader with deep roots in K-12 education technology. Primary contact for lender. Holds 3,550,000 shares (23.2% FD). Located in Ponte Vedra, FL. Phone: 770-856-1714.</div>
+          </div>
+          <div class="mgmt-card">
+            <div class="mgmt-name">Amy Vitala</div>
+            <div class="mgmt-title">Co-Founder / Executive</div>
+            <div class="mgmt-bio">Co-founder with equity stake (550,872 FD shares, 3.6%). Holds stock and options. Integral to early company development and product direction.</div>
+          </div>
+          <div class="mgmt-card">
+            <div class="mgmt-name">Todd Koetje</div>
+            <div class="mgmt-title">Investor / Board Member</div>
+            <div class="mgmt-bio">Major investor holding 1,894,221 FD shares (12.4%). Holds Series Seed, warrants, and restricted stock. Strategic board presence with significant financial stake aligned with lender interests.</div>
+          </div>
+          <div class="mgmt-card">
+            <div class="mgmt-name">Charlie Paparelli</div>
+            <div class="mgmt-title">Series Seed Investor</div>
+            <div class="mgmt-bio">Lead seed investor via personal and Paparelli Partners vehicles. Combined 1,544,000 Series Seed shares (10.1% FD). Experienced angel investor in SaaS and edtech.</div>
+          </div>
+          <div class="mgmt-card">
+            <div class="mgmt-name">Rock Creek Capital, LLC</div>
+            <div class="mgmt-title">Institutional Investor (Series A Lead)</div>
+            <div class="mgmt-bio">Series A lead investor. Post-closing, holds 1,962,373 FD shares (12.8%), including 261,096 Series A shares and 713,332 warrants. Largest institutional equity holder.</div>
+          </div>
+          <div class="mgmt-card">
+            <div class="mgmt-name">Will McCallum</div>
+            <div class="mgmt-title">President — Founder Funding, LLC (Lender Rep)</div>
+            <div class="mgmt-bio">President of Founder Funding, LLC. Signatory on the March 28, 2025 Amendment to Loan Agreement and Secured Promissory Note. Primary lender-side decision maker and relationship manager.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <div style="padding:16px 0;text-align:center;font-size:0.72rem;color:var(--text-tertiary);border-top:1px solid var(--border);margin-top:8px;">
+        <strong>CONFIDENTIAL — FOR LENDER USE ONLY</strong> &nbsp;|&nbsp; Founder Funding, LLC &nbsp;|&nbsp; MobileMind Technologies, Inc. Credit Memo &nbsp;|&nbsp; Prepared: March 2025 &nbsp;|&nbsp;
+        Sources: Novated Promissory Note (3/28/25), Amendment to Loan Agreement (3/28/25), RBF Term Sheet (4/24/23), Cap Table (Apr 2025), Income Statement (Jan–Aug 2023), Allonge Endorsement (5/23/23), UCC Filing, Top 23 Customer List (Apr 2025), Overview Deck 2025, Compliance Certificate &amp; Borrowing Base (May 2025) &nbsp;|&nbsp;
+        <a href="https://esapiens.ai" target="_blank" style="color:var(--teal);text-decoration:none;">Powered by eSapiens.AI</a>
+      </div>
+
+    </div><!-- end main-scroll -->
+
+    <!-- ── AI CHAT PANEL ── -->
+    <div class="ai-panel" id="aiPanel">
+      <div class="ai-panel-header">
+        <div class="ai-panel-avatar"><i class="fas fa-robot" style="font-size:14px;color:#fff"></i></div>
+        <div>
+          <div class="ai-panel-title">Memo Assistant</div>
+          <div class="ai-panel-sub">MobileMind Credit Analysis</div>
+        </div>
+        <div class="ai-panel-pill"><span style="width:6px;height:6px;border-radius:50%;background:#10b981;display:inline-block"></span> Ready</div>
+      </div>
+      <div class="ai-chip-strip">
+        <button class="ai-chip" onclick="aiQuickAsk('facility')"><i class="fas fa-file-contract" style="font-size:9px"></i> Facility</button>
+        <button class="ai-chip" onclick="aiQuickAsk('covenants')"><i class="fas fa-check-double" style="font-size:9px"></i> Covenants</button>
+        <button class="ai-chip" onclick="aiQuickAsk('financials')"><i class="fas fa-chart-bar" style="font-size:9px"></i> Financials</button>
+        <button class="ai-chip" onclick="aiQuickAsk('risks')"><i class="fas fa-exclamation-triangle" style="font-size:9px"></i> Risks</button>
+        <button class="ai-chip" onclick="aiQuickAsk('collateral')"><i class="fas fa-shield-alt" style="font-size:9px"></i> Collateral</button>
+        <button class="ai-chip" onclick="aiQuickAsk('customers')"><i class="fas fa-school" style="font-size:9px"></i> Customers</button>
+      </div>
+      <div class="ai-messages" id="aiMessages">
+        <div class="ai-idle" id="aiIdle">
+          <div class="ai-idle-icon"><i class="fas fa-brain"></i></div>
+          <h3>MobileMind AI Assistant</h3>
+          <p>Ask me anything about this credit facility, financials, covenants, or the borrower.</p>
+          <div class="ai-idle-tips">
+            <div class="ai-idle-tip" onclick="aiSendTip(this)">
+              <span class="ai-idle-tip-icon">💰</span>
+              <span class="ai-idle-tip-text">What are the key facility terms?</span>
+            </div>
+            <div class="ai-idle-tip" onclick="aiSendTip(this)">
+              <span class="ai-idle-tip-icon">📊</span>
+              <span class="ai-idle-tip-text">What is the current outstanding balance?</span>
+            </div>
+            <div class="ai-idle-tip" onclick="aiSendTip(this)">
+              <span class="ai-idle-tip-icon">⚠️</span>
+              <span class="ai-idle-tip-text">What are the top credit risks?</span>
+            </div>
+            <div class="ai-idle-tip" onclick="aiSendTip(this)">
+              <span class="ai-idle-tip-icon">🏫</span>
+              <span class="ai-idle-tip-text">Who are MobileMind's top customers?</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ai-input-area">
+        <div class="ai-input-row">
+          <textarea class="ai-textarea" id="aiInput" placeholder="Ask about this credit facility…" rows="1"
+            onkeydown="aiHandleKey(event)" oninput="aiAutoResize(this)"></textarea>
+          <button class="ai-send-btn" onclick="aiSendMessage()"><i class="fas fa-paper-plane" style="font-size:11px"></i></button>
+        </div>
+      </div>
+    </div><!-- end ai-panel -->
+
+  </div><!-- end body-wrap -->
+</div><!-- end mainPage -->
+
+<script>
+// ── GATE ──
+const PASS = '77002';
+function unlockGate() {
+  sessionStorage.setItem('derek_unlocked', '1');
+  document.getElementById('gate').style.display = 'none';
+  document.getElementById('mainPage').style.display = 'flex';
+  setTimeout(initCharts, 150);
+}
+function checkGate(){
+  const v = document.getElementById('gateInput').value.trim();
+  if(v===PASS){
+    unlockGate();
+  } else {
+    const e=document.getElementById('gateErr');
+    e.style.display='block';
+    document.getElementById('gateInput').style.borderColor='#ef4444';
+    setTimeout(()=>{ e.style.display='none'; document.getElementById('gateInput').style.borderColor=''; },2500);
+  }
+}
+// Auto-unlock if already authenticated this session
+if (sessionStorage.getItem('derek_unlocked') === '1') unlockGate();
+
+// ── NAV ──
+function navTo(id){
+  const el=document.getElementById(id);
+  if(el){ el.scrollIntoView({behavior:'smooth',block:'start'}); }
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+// ── DROPDOWN ──
+function toggleDd(){
+  document.getElementById('navDdMenu').classList.toggle('open');
+}
+document.addEventListener('click',function(e){
+  if(!document.getElementById('navDd').contains(e.target)){
+    document.getElementById('navDdMenu').classList.remove('open');
+  }
+});
+
+// ── CHARTS ──
+function initCharts(){
+  const ctx = document.getElementById('revenueChart');
+  if(!ctx) return;
+  new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels:['Jan 23','Feb 23','Mar 23','Apr 23','May 23','Jun 23','Jul 23','Aug 23'],
+      datasets:[
+        {label:'Total Revenue',data:[106964,107779,108779,107666,109969,113130,154904,162784],backgroundColor:'rgba(14,116,144,0.75)',borderRadius:4},
+        {label:'Gross Profit',data:[81456,87752,89235,87133,88269,92094,134351,136217],backgroundColor:'rgba(5,150,105,0.65)',borderRadius:4}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'top',labels:{font:{size:11},boxWidth:12}},tooltip:{callbacks:{label:ctx=>` $${ctx.raw.toLocaleString()}`}}},
+      scales:{y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'K',font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},x:{grid:{display:false},ticks:{font:{size:10}}}}
+    }
+  });
+}
+
+// ══════════════════════════════════════
+// AI CHAT — MobileMind Knowledge Base
+// ══════════════════════════════════════
+const AI_KB_MM = {
+  facility: {
+    html: `<h4>Facility Terms — Revenue-Based Term Loan</h4>
+    <p><strong>Lender:</strong> Founder Funding, LLC (808 Travis St., Suite 1406, Houston TX 77002)<br>
+    <strong>Note Date:</strong> March 28, 2025 (Novated / Amended)</p>
+    <ul>
+      <li><strong>Outstanding Balance:</strong> $1,355,499.40 (novated principal)</li>
+      <li><strong>Original Commitment:</strong> $1,500,000 revolving credit (converted to term loan)</li>
+      <li><strong>Interest Rate:</strong> 14.75% per annum (360-day basis)</li>
+      <li><strong>Revenue Share:</strong> 0.50% of monthly gross revenue billings</li>
+      <li><strong>Minimum Payment:</strong> Greater of 6.5% of monthly gross revenue or accrued interest</li>
+      <li><strong>ACH Date:</strong> 12th day of each month</li>
+      <li><strong>Maturity:</strong> May 22, 2026</li>
+      <li><strong>Prepayment Penalty:</strong> 2% of maximum principal amount ever outstanding (no time limit — applies any time prior to maturity)</li>
+      <li><strong>Closing Fee:</strong> 1.5% of commitment</li>
+      <li><strong>Security:</strong> First priority senior lien — All Assets (UCC filed)</li>
+      <li><strong>Draw Cap:</strong> 40% of trailing 3-month annualized revenue</li>
+      <li><strong>Allonge:</strong> Note endorsed to First Financial Bank, N.A.</li>
+      <li><strong>Amendment (3/24/25):</strong> Converted LOC to term loan; novated $1,500,000 note to $1,355,499.40</li>
+    </ul>`
+  },
+  covenants: {
+    html: `<h4>Covenant Monitoring — As of May 2025</h4>
+    <ul>
+      <li>✅ <strong>Min Cash Balance:</strong> Required ≥ $100,000 — Pass (cash held in operating account)</li>
+      <li>✅ <strong>Monthly Reporting:</strong> Compliance Certificate, borrowing base, bank statements provided</li>
+      <li>✅ <strong>Borrowing Base:</strong> 40% of trailing 3-mo ann. revenue — estimated ~$864K ceiling vs $1.355M balance (AMBER — over borrowing base)</li>
+      <li>⚠️ <strong>Series A Raise:</strong> Originally required closing by a certain date — MONITOR status, raise in progress with Rock Creek Capital as Series A lead</li>
+      <li>✅ <strong>No Additional Debt:</strong> No new senior secured debt without lender consent</li>
+      <li>✅ <strong>ACH Authorization:</strong> Recurring ACH established for monthly payments</li>
+    </ul>
+    <p><strong>Key watch item:</strong> Outstanding balance ($1.355M) may exceed borrowing base ceiling (~$864K based on ~$1.08M trailing 3-mo revenue × 40%). Reflects conversion from revolving to term loan — balance locked in on conversion date.</p>`
+  },
+  financials: {
+    html: `<h4>Financial Snapshot — MobileMind Technologies</h4>
+    <p><strong>FY2023 YTD (Jan–Aug 2023):</strong></p>
+    <ul>
+      <li>Total Revenue: $971,975 YTD · $162,784 in August</li>
+      <li>Gross Profit: $796,507 YTD (82% margin) · $136,217 in August</li>
+      <li>G&A Salaries: $224,167 YTD (largest OpEx line)</li>
+      <li>Interest Expense: $31,603 YTD (rising with debt service)</li>
+    </ul>
+    <p><strong>Monthly Revenue Trend (2023):</strong></p>
+    <ul>
+      <li>Jan: $106,964 · Feb: $107,779 · Mar: $108,779 · Apr: $107,666</li>
+      <li>May: $109,969 · Jun: $113,130 · Jul: $154,904 · Aug: $162,784</li>
+      <li>Run rate Aug: ~$1.55M annualized — steady growth trend</li>
+    </ul>
+    <p><strong>ARR (April 2025):</strong> Top 23 customers = ~$1.36M. Total ARR estimated $2.5M–$3.0M based on customer base. Richland County SD2 ($207K), Douglas County ($186K) are largest accounts.</p>
+    <p><strong>Gross Margin:</strong> ~82% on subscription revenue — strong SaaS metrics. Cost structure dominated by personnel (G&A salaries + contract labor).</p>`
+  },
+  risks: {
+    html: `<h4>Top Credit Risks — MobileMind</h4>
+    <ul>
+      <li>🔴 <strong>Borrowing Base Deficiency:</strong> $1.355M balance vs ~$864K BBC ceiling — LOC-to-term conversion locked in excess. Term structure mitigates draw risk but not balance risk.</li>
+      <li>🔴 <strong>Revenue Concentration:</strong> Top 2 customers = ~$393K ARR (~16% of estimated total ARR). Top 5 = ~$745K (30%). K-12 budget cycles and ESSER cliff create renewal risk.</li>
+      <li>🔴 <strong>Small Team / Key Person:</strong> Tyce Miller (CEO, 23.2% FD) is primary contact. EdTech SaaS founder — execution and sales leadership dependent on him.</li>
+      <li>🟡 <strong>ESSER Funding Cliff:</strong> Federal COVID relief (ESSER) funded many ed-tech purchases 2021–2024. Districts may cut discretionary PD spending post-cliff. Company has navigated this — multi-year contracts and sticky platform help.</li>
+      <li>🟡 <strong>Series A Timing:</strong> Series A raise with Rock Creek Capital in progress. Delay or failure to close would pressure liquidity and debt service capacity.</li>
+      <li>🟡 <strong>K-12 Budget Seasonality:</strong> School districts procure in spring; summer is renewal/implementation season. Revenue can be lumpy with Q3/Q4 back-to-school ramp.</li>
+      <li>🟢 <strong>Patented Technology:</strong> 40,000+ hours of proprietary development. Patent protection reduces replication risk.</li>
+      <li>🟢 <strong>Geographic Diversification:</strong> 15+ states, 20+ districts — no single customer >15% of ARR. Resilient to individual district budget cuts.</li>
+    </ul>`
+  },
+  collateral: {
+    html: `<h4>Collateral &amp; Lien Position</h4>
+    <p><strong>Security:</strong> First priority senior lien on all assets of MobileMind Technologies, Inc. via Security Agreement and UCC-1 Financing Statement.</p>
+    <p><strong>Key collateral value:</strong></p>
+    <ul>
+      <li>Accounts Receivable: ~$80K–$150K estimated (SaaS subscription billings)</li>
+      <li>Proprietary platform software (40,000+ dev hours, patented)</li>
+      <li>ReadyMade Marketplace: 28,000+ courses, 33% QoQ growth</li>
+      <li>Customer contracts (ARR ~$2.5M–$3.0M, multi-year K-12 agreements)</li>
+      <li>All bank accounts, IP, general intangibles, equipment</li>
+    </ul>
+    <p><strong>Allonge:</strong> Promissory Note endorsed to First Financial Bank, N.A. via Allonge dated May 23, 2023 — confirm current assignment status with lender counsel.</p>
+    <p><strong>UCC Filing:</strong> UCC-1 filed and recorded — perfects lien against third parties. Filing confirms senior priority.</p>
+    <p><strong>Note:</strong> No other senior secured lenders identified from documents reviewed. Subordinate obligations include deferred compensation, accounts payable.</p>`
+  },
+  customers: {
+    html: `<h4>Top Customers by ARR (April 2025)</h4>
+    <ul>
+      <li>Richland County SD2, SC — <strong>$206,719</strong></li>
+      <li>Douglas County School System, GA — <strong>$185,850</strong></li>
+      <li>Irving ISD, TX — <strong>$81,000</strong></li>
+      <li>Racine USD, WI — <strong>$89,171</strong></li>
+      <li>Dougherty County SS, GA — <strong>$74,100</strong></li>
+      <li>Edgefield County SD, SC — <strong>$73,950</strong></li>
+      <li>Arlington ISD, TX — <strong>$71,391</strong></li>
+      <li>Pharr-San Juan-Alamo ISD, TX — <strong>$57,951</strong></li>
+      <li>Royse City ISD, TX — <strong>$51,845</strong></li>
+      <li>Alabaster City Schools, AL — <strong>$50,018</strong></li>
+    </ul>
+    <p><strong>Top 23 combined ARR:</strong> ~$1.36M across 15 states. Texas is largest state (5 districts). No single customer exceeds 15% of total ARR. Multi-year K-12 contracts provide strong renewal predictability.</p>`
+  },
+  business: {
+    html: `<h4>Business Overview — MobileMind Technologies</h4>
+    <p><strong>MobileMind</strong> is a K-12 professional learning (PD) SaaS platform, founded 2018, HQ in Ponte Vedra, FL.</p>
+    <ul>
+      <li><strong>Product:</strong> Mobile-first "Professional Learning Hub" — bite-sized courses, personalized PD paths, admin reporting, all-in-one teacher development from hire to retire</li>
+      <li><strong>Differentiation:</strong> Patented platform, 40,000+ dev hours, 28,000+ ReadyMade courses, integrations with ClassLink / Google Workspace / Learning.com / 20+ ed-tech partners</li>
+      <li><strong>Market:</strong> ~$8B U.S. K-12 PD market. 97% of teachers report lacking support. 54% considering leaving. Post-ESSER urgency for cost-effective, comprehensive solutions.</li>
+      <li><strong>GTM:</strong> Direct sales to school districts / ISDs. 15+ states, 23+ districts.</li>
+      <li><strong>Model:</strong> Annual SaaS subscription (per-district, per-seat). Multi-year K-12 contracts. Professional services upsell. ~82% gross margin.</li>
+      <li><strong>Valuation:</strong> Implied $20M pre-money (Series A). Series A share price $1.3405. Rock Creek Capital leading Series A.</li>
+      <li><strong>Cap Table:</strong> Tyce Miller 23.2% FD, Rock Creek 12.8%, Todd Koetje 12.4%, Paparelli 10.1%.</li>
+    </ul>`
+  },
+  'borrowing base': { ref: 'covenants' },
+  'cash': { ref: 'covenants' },
+  'covenant': { ref: 'covenants' },
+  'interest rate': { ref: 'facility' },
+  'terms': { ref: 'facility' },
+  'note': { ref: 'facility' },
+  'amendment': { ref: 'facility' },
+  'revenue': { ref: 'financials' },
+  'p&l': { ref: 'financials' },
+  'income': { ref: 'financials' },
+  'arr': { ref: 'customers' },
+  'risk': { ref: 'risks' },
+  'esser': { ref: 'risks' },
+  'lien': { ref: 'collateral' },
+  'ucc': { ref: 'collateral' },
+  'security': { ref: 'collateral' },
+  'mobilemind': { ref: 'business' },
+  'product': { ref: 'business' },
+  'tyce': { ref: 'business' },
+  'district': { ref: 'customers' },
+  'customer': { ref: 'customers' }
+};
+
+function aiGetResponse(text) {
+  const t = text.toLowerCase();
+  for (const [k, v] of Object.entries(AI_KB_MM)) {
+    if (!v.ref && t.includes(k)) return v;
+  }
+  for (const [k, v] of Object.entries(AI_KB_MM)) {
+    if (v.ref && t.includes(k)) return AI_KB_MM[v.ref];
+  }
+  return {
+    html: `<h4>MobileMind Credit Memo</h4>
+    <p>I have full knowledge of this Founder Funding credit facility including:</p>
+    <ul>
+      <li>Revenue-Based Term Loan terms (novated Mar 28, 2025)</li>
+      <li>Covenant compliance (borrowing base, reporting, cash)</li>
+      <li>FY2021–FY2023 financials + monthly revenue trend</li>
+      <li>Collateral, UCC filing, and allonge to First Financial Bank</li>
+      <li>Cap table (Series A pro-forma), top customers by ARR</li>
+      <li>Management team and business model</li>
+    </ul>
+    <p>Try asking about: <em>facility terms, covenants, financials, risks, collateral, customers, or the business.</em></p>`
+  };
+}
+
+function aiAddMessage(role, html) {
+  const idle = document.getElementById('aiIdle');
+  if (idle) idle.remove();
+  const msgs = document.getElementById('aiMessages');
+  const isBot = role === 'bot';
+  const div = document.createElement('div');
+  div.className = 'ai-msg ' + role;
+  div.innerHTML = `
+    <div class="ai-msg-avatar ${role === 'bot' ? 'bot' : 'usr'}">${isBot ? '<i class="fas fa-robot"></i>' : '<i class="fas fa-user"></i>'}</div>
+    <div class="ai-msg-bubble">${html}</div>
+  `;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function aiShowTyping() {
+  const idle = document.getElementById('aiIdle');
+  if (idle) idle.remove();
+  const msgs = document.getElementById('aiMessages');
+  const div = document.createElement('div');
+  div.className = 'ai-msg bot';
+  div.id = 'aiTyping';
+  div.innerHTML = '<div class="ai-msg-avatar bot"><i class="fas fa-robot"></i></div><div class="ai-typing"><span></span><span></span><span></span></div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function aiSendMessage() {
+  const input = document.getElementById('aiInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  input.style.height = '';
+  aiAddMessage('user', text);
+  aiShowTyping();
+  setTimeout(() => {
+    const typing = document.getElementById('aiTyping');
+    if (typing) typing.remove();
+    const resp = aiGetResponse(text);
+    aiAddMessage('bot', resp.html);
+  }, 500 + Math.random() * 300);
+}
+
+function aiSendTip(el) {
+  const text = el.querySelector('.ai-idle-tip-text').textContent;
+  document.getElementById('aiInput').value = text;
+  aiSendMessage();
+}
+
+function aiQuickAsk(key) {
+  document.querySelectorAll('.ai-chip').forEach(c => c.classList.remove('active'));
+  event.target.closest('.ai-chip').classList.add('active');
+  const resp = AI_KB_MM[key];
+  if (!resp || resp.ref) { aiAddMessage('bot', aiGetResponse(key).html); return; }
+  aiAddMessage('user', key.charAt(0).toUpperCase() + key.slice(1));
+  aiShowTyping();
+  setTimeout(() => {
+    const typing = document.getElementById('aiTyping');
+    if (typing) typing.remove();
+    aiAddMessage('bot', resp.html);
+  }, 400);
+}
+
+function aiHandleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSendMessage(); }
+}
+
+function aiAutoResize(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(Math.max(ta.scrollHeight, 56), 100) + 'px';
+}
+
+// ── PDF EXPORT ──
+async function exportPDF() {
+  const btn = document.getElementById('pdfBtn');
+  btn.classList.add('loading');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating…';
+
+  try {
+    const { jsPDF } = window.jspdf;
+
+    // ── Page geometry ──────────────────────────────────────────
+    const PAGE_W      = 210;
+    const PAGE_H      = 297;
+    const MARGIN      = 14;
+    const HEADER_H    = 18;
+    const FOOTER_H    = 14;
+    const CONTENT_W   = PAGE_W - MARGIN * 2;
+    const CONTENT_AREA = PAGE_H - HEADER_H - FOOTER_H - 4;
+
+    // ── Colour palette ─────────────────────────────────────────
+    const NAVY    = [12, 35, 64];
+    const TEAL_B  = [14, 116, 144];
+    const TEAL    = [6, 148, 162];
+    const CYAN_L  = [186, 230, 253];
+    const SLATE   = [148, 163, 184];
+    const GRAY    = [100, 116, 139];
+    const GRAY_L  = [226, 232, 240];
+    const WHITE   = [255, 255, 255];
+    const BG_PAGE = [245, 248, 251];
+    const GREEN   = [5, 150, 105];
+    const AMBER   = [180, 83, 9];
+    const RED_D   = [185, 28, 28];
+    const PURPLE  = [99, 102, 241];
+
+    const getToday = () => new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+
+    // ── HELPER: header + footer on every content page ──────────
+    function drawHeaderFooter(pageNum, totalPages, chapterLabel) {
+      pdf.setFillColor(...NAVY);
+      pdf.rect(0, 0, PAGE_W, HEADER_H, 'F');
+      pdf.setFillColor(...TEAL_B);
+      pdf.rect(0, HEADER_H - 2.5, PAGE_W, 2.5, 'F');
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(9.5);
+      pdf.setTextColor(...WHITE);
+      pdf.text('MobileMind Technologies — Lender Credit Memo', MARGIN, 8.5);
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(...CYAN_L);
+      pdf.text('Founder Funding, LLC  ·  Revenue-Based Term Loan  ·  Novated Mar 28, 2025  ·  CONFIDENTIAL', MARGIN, 14.5);
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(...SLATE);
+      pdf.text(`Page ${pageNum} of ${totalPages}`, PAGE_W - MARGIN, 8.5, { align: 'right' });
+
+      pdf.setFontSize(6);
+      pdf.setTextColor(...CYAN_L);
+      pdf.text(chapterLabel, PAGE_W - MARGIN, 14.5, { align: 'right' });
+
+      const footerY = PAGE_H - FOOTER_H;
+      pdf.setFillColor(241, 245, 249);
+      pdf.rect(0, footerY, PAGE_W, FOOTER_H, 'F');
+      pdf.setDrawColor(...GRAY_L);
+      pdf.setLineWidth(0.25);
+      pdf.line(0, footerY, PAGE_W, footerY);
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6);
+      pdf.setTextColor(...GRAY);
+      pdf.text('Prepared for Founder Funding, LLC  ·  Strictly Confidential — Not for Distribution', MARGIN, footerY + 5);
+      pdf.setFontSize(6);
+      pdf.setTextColor(79, 70, 229);
+      pdf.text('Powered by eSapiens.AI', PAGE_W - MARGIN, footerY + 5, { align: 'right' });
+      pdf.setFontSize(5.5);
+      pdf.setTextColor(156, 163, 175);
+      pdf.text(
+        `Generated ${getToday()}  ·  Sources: Novated Note (3/28/25), Amendment (3/24/25), RBF Term Sheet, Cap Table (Apr 2025), Income Stmt (Jan–Aug 2023), UCC Filing, Top 23 Customers`,
+        MARGIN, footerY + 9.5
+      );
+    }
+
+    // ════════════════════════════════════════════════════════════
+    // PAGE 1 — COVER PAGE
+    // ════════════════════════════════════════════════════════════
+    pdf.setFillColor(...NAVY);
+    pdf.rect(0, 0, PAGE_W, 160, 'F');
+    pdf.setFillColor(...BG_PAGE);
+    pdf.rect(0, 160, PAGE_W, PAGE_H - 160, 'F');
+    pdf.setFillColor(...TEAL_B);
+    pdf.rect(0, 157, PAGE_W, 3, 'F');
+    pdf.setFillColor(...TEAL_B);
+    pdf.rect(0, 0, PAGE_W, 4, 'F');
+
+    // Logo icon — brain / EdTech symbol
+    const cx = PAGE_W / 2, logoY = 40;
+    pdf.setFillColor(...TEAL_B);
+    pdf.circle(cx, logoY, 14, 'F');
+    pdf.setFillColor(...WHITE);
+    // Simplified brain shape using rectangles
+    pdf.roundedRect(cx - 7, logoY - 5, 14, 10, 3, 3, 'F');
+    pdf.setFillColor(...TEAL_B);
+    pdf.rect(cx - 0.5, logoY - 5, 1, 10, 'F');
+
+    // Company name
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(22);
+    pdf.setTextColor(...WHITE);
+    pdf.text('MobileMind Technologies, Inc.', cx, 68, { align: 'center' });
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(11);
+    pdf.setTextColor(...CYAN_L);
+    pdf.text('Lender Credit Memorandum', cx, 77, { align: 'center' });
+
+    pdf.setDrawColor(...TEAL_B);
+    pdf.setLineWidth(0.5);
+    pdf.line(MARGIN + 30, 82, PAGE_W - MARGIN - 30, 82);
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(7.5);
+    pdf.setTextColor(...CYAN_L);
+    pdf.text('FACILITY', cx, 90, { align: 'center' });
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(14);
+    pdf.setTextColor(...WHITE);
+    pdf.text('$1,355,499  Revenue-Based Term Loan', cx, 100, { align: 'center' });
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(9);
+    pdf.setTextColor(186, 230, 253);
+    pdf.text('14.75% p.a.  ·  Maturity May 22, 2026  ·  Revenue Share 0.50%', cx, 109, { align: 'center' });
+
+    pdf.setFontSize(8);
+    pdf.setTextColor(...SLATE);
+    pdf.text('Original Close: May 18, 2023   |   Novated: March 28, 2025', cx, 118, { align: 'center' });
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(9);
+    pdf.setTextColor(...WHITE);
+    pdf.text('Prepared for:  Founder Funding, LLC  ·  Houston, TX 77002', cx, 128, { align: 'center' });
+
+    // Tags row
+    const tags = [
+      { txt: 'K-12 EdTech SaaS',      bg: TEAL_B },
+      { txt: 'Senior Secured',         bg: GREEN },
+      { txt: 'Revenue-Based TL',       bg: PURPLE },
+      { txt: 'Ponte Vedra, FL',        bg: [71, 85, 105] },
+      { txt: 'Delaware C-Corp',        bg: [180, 83, 9] },
+    ];
+    const tagPadX = 5, tagH = 7, tagGap = 3;
+    const tagWidths = tags.map(t => pdf.getStringUnitWidth(t.txt) * 6.5 / pdf.internal.scaleFactor + tagPadX * 2);
+    const totalTagW = tagWidths.reduce((a, b) => a + b, 0) + tagGap * (tags.length - 1);
+    let tx = (PAGE_W - totalTagW) / 2;
+    const ty = 137;
+    tags.forEach((tag, i) => {
+      const tw = tagWidths[i];
+      pdf.setFillColor(...tag.bg);
+      pdf.roundedRect(tx, ty, tw, tagH, 1.5, 1.5, 'F');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(...WHITE);
+      pdf.text(tag.txt, tx + tw / 2, ty + 4.7, { align: 'center' });
+      tx += tw + tagGap;
+    });
+
+    // KPI boxes on light lower half
+    const kpis = [
+      { label: 'Outstanding Balance', value: '$1,355,499',    sub: 'Novated Term Loan · Mar 28, 2025',     color: TEAL_B },
+      { label: 'TTM Revenue (Ann.)',  value: '~$1.55M',       sub: 'Based on Aug 2023 run rate',           color: GREEN },
+      { label: 'Borrowing Base',      value: '~$864K',        sub: '40% × trail. 3-mo ann. rev.',          color: PURPLE },
+      { label: 'Interest Rate',       value: '14.75% p.a.',   sub: '+ 0.50% revenue share',                color: TEAL },
+      { label: 'Maturity Date',       value: 'May 22, 2026',  sub: '36-month term from original close',    color: [180, 83, 9] },
+      { label: 'Gross Margin',        value: '~82%',          sub: 'SaaS subscription revenue · YTD 2023', color: GREEN },
+    ];
+    const cols = 3;
+    const kpiBoxW = (CONTENT_W - (cols - 1) * 4) / cols;
+    const kpiBoxH = 22;
+    kpis.forEach((k, i) => {
+      const col = i % cols, row = Math.floor(i / cols);
+      const bx = MARGIN + col * (kpiBoxW + 4);
+      const by = 167 + row * (kpiBoxH + 4);
+      pdf.setFillColor(...WHITE);
+      pdf.setDrawColor(...GRAY_L);
+      pdf.setLineWidth(0.3);
+      pdf.roundedRect(bx, by, kpiBoxW, kpiBoxH, 2, 2, 'FD');
+      pdf.setFillColor(...k.color);
+      pdf.roundedRect(bx, by, 2.5, kpiBoxH, 1, 1, 'F');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(6);
+      pdf.setTextColor(...GRAY);
+      pdf.text(k.label.toUpperCase(), bx + 6, by + 5.5);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(11.5);
+      pdf.setTextColor(...NAVY);
+      pdf.text(k.value, bx + 6, by + 13.5);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(5.5);
+      pdf.setTextColor(...GRAY);
+      pdf.text(k.sub, bx + 6, by + 18.5);
+    });
+
+    // Confidential notice
+    pdf.setDrawColor(...RED_D);
+    pdf.setLineWidth(0.25);
+    pdf.roundedRect(MARGIN + 20, 222, CONTENT_W - 40, 8, 2, 2, 'D');
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(7);
+    pdf.setTextColor(...RED_D);
+    pdf.text('CONFIDENTIAL  —  LENDER USE ONLY  —  NOT FOR DISTRIBUTION', cx, 227.5, { align: 'center' });
+
+    // Bottom footer strip
+    pdf.setFillColor(...NAVY);
+    pdf.rect(0, PAGE_H - 8, PAGE_W, 8, 'F');
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6.5);
+    pdf.setTextColor(...CYAN_L);
+    pdf.text('Powered by eSapiens.AI', MARGIN, PAGE_H - 3.5);
+    pdf.setTextColor(...SLATE);
+    pdf.text(`Generated ${getToday()}`, PAGE_W - MARGIN, PAGE_H - 3.5, { align: 'right' });
+
+    // ════════════════════════════════════════════════════════════
+    // PAGE 2 — TABLE OF CONTENTS
+    // ════════════════════════════════════════════════════════════
+    pdf.addPage();
+
+    pdf.setFillColor(...NAVY);
+    pdf.rect(0, 0, PAGE_W, 26, 'F');
+    pdf.setFillColor(...TEAL_B);
+    pdf.rect(0, 23.5, PAGE_W, 2.5, 'F');
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(15);
+    pdf.setTextColor(...WHITE);
+    pdf.text('Table of Contents', MARGIN, 12);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7);
+    pdf.setTextColor(...CYAN_L);
+    pdf.text('MobileMind Technologies, Inc.  —  Lender Credit Memorandum', MARGIN, 20);
+
+    const chapters = [
+      { num: '01', title: 'Credit Overview & Key Metrics',      sub: 'Facility summary, TTM revenue, outstanding balance, borrowing base' },
+      { num: '02', title: 'Facility Terms',                     sub: 'Revenue-based term loan economics, novation, payment structure, security' },
+      { num: '03', title: 'Covenant Monitoring',                sub: 'Reporting, borrowing base, payment, UCC, Series A raise progress' },
+      { num: '04', title: 'Borrowing Base & Payment Mechanics', sub: 'BBC ceiling vs. outstanding balance, monthly payment estimate' },
+      { num: '05', title: 'Annual P&L  —  FY2021–FY2023 YTD',  sub: 'Subscription revenue, gross profit, OpEx, net loss — actuals' },
+      { num: '06', title: 'Monthly Revenue Trend  —  Jan–Aug 2023', sub: 'Month-by-month revenue, gross profit, margin, interest expense ramp' },
+      { num: '07', title: 'Balance Sheet Analysis',             sub: 'Assets, liabilities, deferred revenue, equity deficit' },
+      { num: '08', title: 'Financial Projections  (FY2024–2027)', sub: 'Management proforma: ARR growth, margins, cash position' },
+      { num: '09', title: 'Collateral & UCC Filing',            sub: 'Security agreement, first lien, allonge to First Financial Bank' },
+      { num: '10', title: 'Cap Table  —  Series A Pro Forma',   sub: 'Shareholder structure, Series A pricing, implied valuation $20M' },
+      { num: '11', title: 'Risk Assessment',                    sub: 'Credit risk factors — HIGH / MEDIUM / LOW — with lender commentary' },
+      { num: '12', title: 'Business Overview',                  sub: 'K-12 PD SaaS product, market, competitive moat, GTM, model' },
+      { num: '13', title: 'Top 23 Customers by ARR',            sub: 'District accounts with ARR values, geographic diversification' },
+      { num: '14', title: 'Management Team',                    sub: 'CEO, co-founders, key investors, lender representative' },
+    ];
+
+    const chColors = [TEAL_B, GREEN, PURPLE, TEAL, [180,83,9], TEAL_B, GREEN, PURPLE, TEAL, RED_D, [180,83,9], TEAL_B, GREEN, PURPLE];
+
+    let tocY = 32;
+    const ROW_H = 15.5;
+    chapters.forEach((ch, i) => {
+      const rowBg = i % 2 === 0 ? [249, 250, 251] : [255, 255, 255];
+      pdf.setFillColor(...rowBg);
+      pdf.setDrawColor(...GRAY_L);
+      pdf.setLineWidth(0.15);
+      pdf.rect(MARGIN - 3, tocY - 0.5, CONTENT_W + 6, ROW_H, 'FD');
+
+      pdf.setFillColor(...chColors[i]);
+      pdf.roundedRect(MARGIN, tocY + 2, 10, 9, 1.5, 1.5, 'F');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(...WHITE);
+      pdf.text(ch.num, MARGIN + 5, tocY + 7.5, { align: 'center' });
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8.5);
+      pdf.setTextColor(...NAVY);
+      pdf.text(ch.title, MARGIN + 13.5, tocY + 6.5);
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.5);
+      pdf.setTextColor(...GRAY);
+      pdf.text(ch.sub, MARGIN + 13.5, tocY + 11.5);
+
+      tocY += ROW_H;
+    });
+
+    // TOC footer
+    const footerY2 = PAGE_H - FOOTER_H;
+    pdf.setFillColor(241, 245, 249);
+    pdf.rect(0, footerY2, PAGE_W, FOOTER_H, 'F');
+    pdf.setDrawColor(...GRAY_L);
+    pdf.setLineWidth(0.25);
+    pdf.line(0, footerY2, PAGE_W, footerY2);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6);
+    pdf.setTextColor(...GRAY);
+    pdf.text('Prepared for Founder Funding, LLC  ·  Strictly Confidential', MARGIN, footerY2 + 5);
+    pdf.setTextColor(79, 70, 229);
+    pdf.text('Powered by eSapiens.AI', PAGE_W - MARGIN, footerY2 + 5, { align: 'right' });
+
+    // ════════════════════════════════════════════════════════════
+    // PAGES 3+ — CAPTURE MAIN SCROLL CONTENT via html2canvas
+    // ════════════════════════════════════════════════════════════
+    const sectionMeta = [
+      { id: 'overview',    chapter: '01 · Credit Overview' },
+      { id: 'facility',    chapter: '02 · Facility Terms' },
+      { id: 'covenants',   chapter: '03 · Covenant Monitoring' },
+      { id: 'bbc',         chapter: '04 · Borrowing Base' },
+      { id: 'annual',      chapter: '05 · Annual P&L' },
+      { id: 'monthly',     chapter: '06 · Monthly Revenue 2023' },
+      { id: 'balance',     chapter: '07 · Balance Sheet' },
+      { id: 'projections', chapter: '08 · Projections' },
+      { id: 'collateral',  chapter: '09 · Collateral & UCC' },
+      { id: 'captable',    chapter: '10 · Cap Table' },
+      { id: 'risks',       chapter: '11 · Risk Assessment' },
+      { id: 'business',    chapter: '12 · Business Overview' },
+      { id: 'customers',   chapter: '13 · Top Customers' },
+      { id: 'management',  chapter: '14 · Management Team' },
+    ];
+
+    const source = document.getElementById('mainScroll');
+    const origOverflow = source.style.overflow;
+    const origHeight   = source.style.height;
+    source.style.overflow = 'visible';
+    source.style.height   = 'auto';
+    await new Promise(r => setTimeout(r, 300));
+
+    const canvas = await html2canvas(source, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#f0f4f8',
+      logging: false,
+      scrollX: 0,
+      scrollY: -window.scrollY,
+      windowWidth: 960,
+      windowHeight: source.scrollHeight,
+      imageTimeout: 15000,
+      onclone: (doc) => {
+        // Expand main scroll to fill page — no sidebar clipping
+        const el = doc.getElementById('mainScroll');
+        if (el) {
+          el.style.overflow = 'visible';
+          el.style.height = 'auto';
+          el.style.maxHeight = 'none';
+          el.style.width = '960px';
+          el.style.flex = 'none';
+        }
+        // Hide chrome elements from PDF capture
+        const aiPanel = doc.getElementById('aiPanel');
+        if (aiPanel) aiPanel.style.display = 'none';
+        const leftNav = doc.querySelector('.left-nav');
+        if (leftNav) leftNav.style.display = 'none';
+        const topbar = doc.querySelector('.topbar');
+        if (topbar) topbar.style.display = 'none';
+        const bodyWrap = doc.querySelector('.body-wrap');
+        if (bodyWrap) { bodyWrap.style.overflow = 'visible'; bodyWrap.style.height = 'auto'; }
+      }
+    });
+
+    source.style.overflow = origOverflow;
+    source.style.height   = origHeight;
+
+    const PX_TO_MM      = CONTENT_W / canvas.width;
+    const imgH_mm       = canvas.height * PX_TO_MM;
+    const contentPages  = Math.ceil(imgH_mm / CONTENT_AREA);
+    const totalPdfPages = 2 + contentPages;
+
+    // Map section offsets → chapter labels using offsetTop (reliable in scroll containers)
+    const sectionOffsets = sectionMeta.map(s => {
+      const el = document.getElementById(s.id);
+      if (!el) return { mmOffset: 0, chapter: s.chapter };
+      // Walk up from element to source container, accumulating offsetTop
+      let pxOffset = 0;
+      let node = el;
+      while (node && node !== source) {
+        pxOffset += node.offsetTop;
+        node = node.offsetParent;
+      }
+      return { mmOffset: pxOffset * PX_TO_MM, chapter: s.chapter };
+    }).sort((a, b) => a.mmOffset - b.mmOffset);
+
+    function getChapterLabel(pageMmStart) {
+      // Find the last section that has started at or before this page's midpoint
+      const mid = pageMmStart + CONTENT_AREA / 2;
+      let label = sectionOffsets[0]?.chapter || '01 · Credit Overview';
+      for (const s of sectionOffsets) {
+        if (s.mmOffset <= mid) label = s.chapter;
+        else break;
+      }
+      return label;
+    }
+
+    for (let page = 0; page < contentPages; page++) {
+      pdf.addPage();
+      const yOffsetMM = page * CONTENT_AREA;
+      drawHeaderFooter(page + 3, totalPdfPages, getChapterLabel(yOffsetMM));
+
+      const srcY  = yOffsetMM / PX_TO_MM;
+      const srcH  = Math.min(CONTENT_AREA / PX_TO_MM, canvas.height - srcY);
+      if (srcH <= 0) continue;
+      const sliceH = srcH * PX_TO_MM;
+
+      const slice = document.createElement('canvas');
+      slice.width  = canvas.width;
+      slice.height = Math.ceil(srcH);
+      slice.getContext('2d').drawImage(canvas, 0, srcY, canvas.width, srcH, 0, 0, canvas.width, srcH);
+
+      pdf.addImage(slice.toDataURL('image/jpeg', 0.95), 'JPEG', MARGIN, HEADER_H + 2, CONTENT_W, sliceH, undefined, 'FAST');
+    }
+
+    // ── Save ──────────────────────────────────────────────────────
+    pdf.save(`MobileMind_CreditMemo_FF_${new Date().toISOString().slice(0, 10)}.pdf`);
+
+  } catch (err) {
+    console.error('PDF export failed:', err);
+    alert('PDF export failed. Please try again.');
+  } finally {
+    btn.classList.remove('loading');
+    btn.innerHTML = '<i class="fas fa-file-pdf"></i> Export PDF';
+  }
+}
+</script>
+</body>
+</html>
